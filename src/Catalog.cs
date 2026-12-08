@@ -1,0 +1,221 @@
+// 앱 목록(카탈로그): exe 에 넣은 catalog.json + 웹사이트의 최신 catalog.json (새 앱이 나오면 런처 업데이트 없이 보임).
+// 설치 상태는 '설치된 앱' 레지스트리(Uninstall\<key>, 모든 사용자 · 나만)에서, 최신 버전은 GitHub 릴리스에서 읽는다.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Win32;
+using NowKit;
+
+namespace LauncherNow
+{
+    public sealed class ModifyItem { public string Label, On, Off, Status; public bool Admin; }
+
+    public sealed class AppEntry
+    {
+        public string Id, Name, Repo, Desc, DescEn, Group, Key, Exe, Cli, InstallType, AssetPattern, InstallArgs, UninstallArgs, Site;
+        public Color Color;
+        public string[] Flags = new string[9];
+        public List<ModifyItem> Modify = new List<ModifyItem>();
+        public Dictionary<string, object> Raw;
+
+        // 상태
+        public bool Installed;
+        public string InstalledVersion, InstallDir, QuietUninstall, Uninstall;
+        public bool AllUsers;
+        public ReleaseInfo Latest;
+        public string LatestAssetUrl; public long LatestAssetSize; public string LatestAssetName;
+        public string Busy;     // 진행 중인 작업 글 (null = 쉬는 중)
+
+        public bool Flag(int i) => Flags[i] != null && Flags[i].StartsWith("O");
+        public string FlagNote(int i) { var f = Flags[i] ?? ""; int c = f.IndexOf(':'); return c < 0 ? null : f.Substring(c + 1); }
+        public bool CanRun => Flag(2) && Installed;
+        public bool CanManage => Flag(3);
+        public bool CanUpdate => Flag(4);
+        public bool IsPc => InstallType == "setup" || InstallType == "exe";
+        public string ExePath => InstallDir == null || Exe == null ? null : Path.Combine(InstallDir, Exe);
+        public string CliPath => InstallDir == null || Cli == null ? null : Path.Combine(InstallDir, Cli + ".com");
+        public Version InstalledVer => Updater.Parse(InstalledVersion);
+        public bool HasUpdate => Installed && Latest?.Ver != null && InstalledVer != null && Latest.Ver > InstalledVer && LatestAssetUrl != null;
+        public bool Released => Latest != null && Latest.Error == null && LatestAssetUrl != null;
+        public string DescText => I18n.En && !string.IsNullOrEmpty(DescEn) ? DescEn : Desc;
+    }
+
+    public static class Catalog
+    {
+        public const string RemoteUrl = "https://kgy9948.github.io/LauncherNow/catalog.json";
+        public static List<AppEntry> Apps = new List<AppEntry>();
+        public static string[] FlagNames = new string[9];
+        public static event Action Changed;
+        public static void RaiseChanged() => Changed?.Invoke();
+
+        static string CachePath => Path.Combine(Kit.DataDir, "catalog.json");
+
+        public static void LoadLocal()
+        {
+            string json = null;
+            try { if (File.Exists(CachePath)) json = File.ReadAllText(CachePath, Encoding.UTF8); } catch { }
+            string embedded;
+            using (var s = typeof(Catalog).Assembly.GetManifestResourceStream("catalog.json"))
+            using (var r = new StreamReader(s, Encoding.UTF8)) embedded = r.ReadToEnd();
+            // 받아 둔 것이 내장본보다 옛 형식이면 내장본
+            if (json == null || MiniJson.Num(MiniJson.Parse(json), 0, "version") < MiniJson.Num(MiniJson.Parse(embedded), 0, "version")) json = embedded;
+            if (!Apply(json)) Apply(embedded);
+            RefreshInstalled();
+        }
+
+        public static async Task FetchRemoteAsync()
+        {
+            try
+            {
+                string j = await Updater.Http.GetStringAsync(RemoteUrl + "?t=" + DateTime.UtcNow.Ticks / TimeSpan.TicksPerHour).ConfigureAwait(false);
+                var keep = Apps;
+                if (MiniJson.Obj(MiniJson.Parse(j)) != null && Apply(j))
+                {
+                    // 이미 받은 릴리스 정보는 유지
+                    foreach (var a in Apps) { var o = keep.FirstOrDefault(x => x.Id == a.Id); if (o != null) { a.Latest = o.Latest; a.LatestAssetUrl = o.LatestAssetUrl; a.LatestAssetSize = o.LatestAssetSize; a.LatestAssetName = o.LatestAssetName; } }
+                    File.WriteAllText(CachePath, j, new UTF8Encoding(false));
+                    RefreshInstalled();
+                    Changed?.Invoke();
+                }
+            }
+            catch (Exception ex) { Kit.Log("카탈로그 받기 실패: " + ex.Message); }
+        }
+
+        static bool Apply(string json)
+        {
+            try
+            {
+                var root = MiniJson.Parse(json);
+                var names = MiniJson.Arr(MiniJson.Get(root, "flagNames"));
+                if (names != null) FlagNames = names.Select(x => x as string).ToArray();
+                var list = new List<AppEntry>();
+                foreach (var o in MiniJson.Arr(MiniJson.Get(root, "apps")))
+                {
+                    var a = new AppEntry
+                    {
+                        Raw = MiniJson.Obj(o),
+                        Id = MiniJson.Str(o, "id"), Name = MiniJson.Str(o, "name"), Repo = MiniJson.Str(o, "repo"),
+                        Desc = MiniJson.Str(o, "desc") ?? "", DescEn = MiniJson.Str(o, "descEn"), Group = MiniJson.Str(o, "group") ?? "pc",
+                        Key = MiniJson.Str(o, "key"), Exe = MiniJson.Str(o, "exe"), Cli = MiniJson.Str(o, "cli"), Site = MiniJson.Str(o, "site"),
+                        InstallType = MiniJson.Str(o, "install", "type") ?? "mobile", AssetPattern = MiniJson.Str(o, "install", "asset"),
+                        InstallArgs = MiniJson.Str(o, "install", "args") ?? "", UninstallArgs = MiniJson.Str(o, "uninstallArgs"),
+                    };
+                    try { a.Color = ColorTranslator.FromHtml(MiniJson.Str(o, "color") ?? "#777777"); } catch { a.Color = Color.Gray; }
+                    var fl = MiniJson.Arr(MiniJson.Get(o, "flags"));
+                    for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
+                    foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
+                        a.Modify.Add(new ModifyItem { Label = MiniJson.Str(m, "label"), On = MiniJson.Str(m, "on"), Off = MiniJson.Str(m, "off"), Status = MiniJson.Str(m, "status"), Admin = MiniJson.Bool(m, false, "admin") });
+                    if (a.Id != null && a.Name != null) list.Add(a);
+                }
+                if (list.Count == 0) return false;
+                Apps = list;
+                return true;
+            }
+            catch (Exception ex) { Kit.Log("카탈로그 읽기 실패: " + ex.Message); return false; }
+        }
+
+        const string Uninst = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
+
+        /// <summary>레지스트리에서 설치 상태 다시 읽기</summary>
+        public static void RefreshInstalled()
+        {
+            foreach (var a in Apps)
+            {
+                a.Installed = false; a.InstalledVersion = a.InstallDir = a.QuietUninstall = a.Uninstall = null; a.AllUsers = false;
+                if (a.InstallType == "minecraft") { IronSight.FillState(a); continue; }
+                if (a.Key == null) continue;
+                foreach (var (hive, all) in new[] { (Registry.LocalMachine, true), (Registry.CurrentUser, false) })
+                {
+                    try
+                    {
+                        using (var k = hive.OpenSubKey(Uninst + a.Key))
+                        {
+                            if (k == null) continue;
+                            string dir = k.GetValue("InstallLocation") as string;
+                            if (string.IsNullOrEmpty(dir))
+                            {
+                                string icon = (k.GetValue("DisplayIcon") as string ?? "").Split(',')[0].Trim('"');
+                                if (icon.Length > 0) dir = Path.GetDirectoryName(icon);
+                            }
+                            if (dir == null || (a.Exe != null && !File.Exists(Path.Combine(dir, a.Exe)))) continue;
+                            a.Installed = true; a.AllUsers = all; a.InstallDir = dir;
+                            a.InstalledVersion = k.GetValue("DisplayVersion") as string;
+                            a.QuietUninstall = k.GetValue("QuietUninstallString") as string;
+                            a.Uninstall = k.GetValue("UninstallString") as string;
+                            break;
+                        }
+                    }
+                    catch { }
+                }
+            }
+        }
+
+        // ── 최신 릴리스 (저장소마다 한 번, 30분 캐시) ──
+        static readonly Dictionary<string, (DateTime at, ReleaseInfo r)> _rel = new Dictionary<string, (DateTime, ReleaseInfo)>();
+        static readonly SemaphoreSlim _relLock = new SemaphoreSlim(1, 1);
+
+        public static async Task FetchReleasesAsync(bool force)
+        {
+            var repos = Apps.Where(a => a.Repo != null && a.InstallType != "mobile").Select(a => a.Repo).Distinct().ToList();
+            await Task.WhenAll(repos.Select(r => ReleaseFor(r, force))).ConfigureAwait(false);
+            foreach (var a in Apps) ApplyRelease(a);
+            Changed?.Invoke();
+        }
+
+        static async Task<ReleaseInfo> ReleaseFor(string repo, bool force)
+        {
+            lock (_rel) if (!force && _rel.TryGetValue(repo, out var c) && (DateTime.UtcNow - c.at).TotalMinutes < 30 && c.r.Error == null) return c.r;
+            var r = await Updater.LatestAsync(repo, "-").ConfigureAwait(false);
+            if (r.Error != null) Kit.Log("릴리스 확인 실패 " + repo + ": " + r.Error);
+            lock (_rel) _rel[repo] = (DateTime.UtcNow, r);
+            return r;
+        }
+
+        public static void ApplyRelease(AppEntry a)
+        {
+            if (a.Repo == null) return;
+            lock (_rel) { if (!_rel.TryGetValue(a.Repo, out var c)) return; a.Latest = c.r; }
+            a.LatestAssetUrl = null; a.LatestAssetName = null; a.LatestAssetSize = 0;
+            if (a.Latest.Error != null) return;
+            if (a.InstallType == "minecraft")
+            {
+                string dp = MiniJson.Str(a.Raw, "install", "datapack");
+                if (a.Latest.Assets.Any(x => x.Key == dp)) a.LatestAssetUrl = a.Latest.Url;
+                return;
+            }
+            if (a.AssetPattern == null) { a.LatestAssetUrl = a.Latest.Url; return; }
+            foreach (var kv in a.Latest.Assets)
+                if (Regex.IsMatch(kv.Key, a.AssetPattern, RegexOptions.IgnoreCase)) { a.LatestAssetUrl = kv.Value; a.LatestAssetName = kv.Key; break; }
+        }
+
+        public static Image Icon(AppEntry a)
+        {
+            try
+            {
+                var s = typeof(Catalog).Assembly.GetManifestResourceStream("icon." + a.Id + ".png");
+                if (s != null) return Image.FromStream(s);
+            }
+            catch { }
+            // 아이콘이 없는 앱: 브랜드 색 타일 + 첫 글자
+            var bmp = new Bitmap(112, 112);
+            using (var g = Graphics.FromImage(bmp))
+            {
+                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                using (var p = NowKit.UI.Theme.RoundRect(new RectangleF(0, 0, 111, 111), 25))
+                using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, 112, 112), Kit.Mix(a.Color, Color.White, 0.18), Kit.Mix(a.Color, Color.Black, 0.18), 45f))
+                    g.FillPath(b, p);
+                using (var f = new Font("Segoe UI", 44, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                    g.DrawString(a.Name.Substring(0, 1), f, Brushes.White, new RectangleF(0, 2, 112, 112), sf);
+            }
+            return bmp;
+        }
+    }
+}

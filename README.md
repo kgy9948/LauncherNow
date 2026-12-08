@@ -1,0 +1,33 @@
+# LauncherNow
+
+**Now 시리즈의 런처 · 컴패니언** — 설치 · 업데이트 · 제거 · 앱 연결을 한곳에서.
+**Launcher and companion for the Now series** — install, update, remove and connect every Now app.
+
+**[🌐 웹사이트 · Website](https://kgy9948.github.io/LauncherNow/)** · [다운로드 · Download](../../releases/latest)
+
+## 기능
+- Now 시리즈 앱 설치 · 업데이트(모두 업데이트) · 재설치 · 제거 · 수정 · 실행
+- 모든 사용자용 설치는 관리자 권한 요청 한 번 (여러 앱도 한 번), 받은 파일 SHA-256 확인
+- 앱 연결 자동 설정: Claude Code ↔ ClaNotiNow · ServerNow ↔ ClientNow · ReNow ↔ DeckNow ↔ ClaNotiNow
+- IRONSIGHT(마인크래프트) 설치 · 자동 업데이트 — 공식 런처 / 제3자 런처(Prism, MultiMC, CurseForge, Modrinth, ATLauncher, GDLauncher)
+- 심플 다크 / 심플 라이트(시스템 따름) + 추가 테마, 한국어 / English, 자체 자동 업데이트
+
+## 앱 성격
+| 항목 | LauncherNow |
+|---|---|
+| 관리자 권한 | X (업데이트 · 설치 때만) |
+| 자동 실행 | X |
+| LauncherNow 실행 · 관리 · 업데이트 | X (LauncherNow 자신) |
+| 앱 자체 자동 업데이트 | O |
+| 추가 테마 | O |
+| 클로드 에디션 테마 | X |
+| CLI | X |
+
+## 빌드
+.NET SDK 6 이상: `dotnet build -c Release` → `bin\Release\LauncherNow.exe` (.NET Framework 4.8, 런타임 설치 불필요).
+공용 코드 `src\Kit` 는 NowKit(NAMU.LABS 공용 UI · 업데이트 · CLI)에서 옵니다.
+
+## English
+LauncherNow installs, updates, reinstalls and removes Now series apps from their GitHub releases, asks for admin rights only once per batch, wires up apps that work together, and installs/updates the IRONSIGHT Minecraft packs for the official or third-party launchers. Windows 10/11, ~0.4 MB, no runtime to install.
+
+MIT License · NAMU.LABS

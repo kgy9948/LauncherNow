@@ -1,0 +1,89 @@
+{
+  "version": 1,
+  "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
+  "apps": [
+    {
+      "id": "StoraNow", "name": "StoraNow", "repo": "kgy9948/StoraNow", "color": "#F59A12", "group": "pc",
+      "desc": "찌꺼기 · 중복 · 큰 파일 · 안 쓰는 파일 · 덤프를 찾아 정리하는 저장 공간 관리", "descEn": "Storage cleaner: junk, duplicates, large, unused files and dumps",
+      "flags": ["O:필수", "X", "X", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^StoraNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "StoraNow", "exe": "StoraNow.exe", "cli": "StoraNow"
+    },
+    {
+      "id": "MemNow", "name": "MemNow", "repo": "kgy9948/MemNow", "color": "#C548D0", "group": "pc",
+      "desc": "램 모델 · 슬롯 · 속도 정보와 프로세스 메모리 · 누수 감시 · 최적화 프리셋", "descEn": "RAM info, slots and speed, per-process memory, leak watch and presets",
+      "flags": ["O:필수", "X", "X", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^MemNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "MemNow", "exe": "MemNow.exe", "cli": "MemNow"
+    },
+    {
+      "id": "QSetNow", "name": "QSetNow", "repo": "kgy9948/QSetNow", "color": "#1DB3A0", "group": "pc",
+      "desc": "윈도우 설치 후 필수 프로그램 · 드라이버 설치와 게임 · 작업 · 사무용 최적화", "descEn": "Post-install setup: essential apps, drivers and Windows tuning presets",
+      "flags": ["O:필수", "X", "X", "X", "O", "O", "X", "X", "X"],
+      "install": { "type": "setup", "asset": "^QSetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "QSetNow", "exe": "QSetNow.exe"
+    },
+    {
+      "id": "ZipNow", "name": "ZipNow", "repo": "kgy9948/ZipNow", "color": "#EA4577", "group": "pc",
+      "desc": "가볍고 빠른 압축 · 압축 풀기 (모든 코어 사용, CLI 지원)", "descEn": "Light, fast archiver using every core, with a CLI",
+      "flags": ["O:선택적", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^ZipNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ZipNow", "exe": "ZipNow.exe", "cli": "ZipNow",
+      "modify": [
+        { "label": "탐색기 오른쪽 클릭 메뉴", "on": "shell on", "off": "shell off", "status": "shell status" },
+        { "label": "압축 파일 연결 (.zip .7z .tar …)", "on": "assoc on", "off": "assoc off", "status": "assoc status" }
+      ]
+    },
+    {
+      "id": "ServerNow", "name": "ServerNow", "repo": "kgy9948/ServerNow", "color": "#4D5F94", "group": "pc",
+      "desc": "SMB · FTP · SFTP · WebDAV · SCP · NowLink 파일 서버 (가볍고 효율적)", "descEn": "Lightweight SMB, FTP, SFTP, WebDAV, SCP and NowLink file server",
+      "flags": ["O", "O", "X", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^ServerNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ServerNow", "exe": "ServerNow.exe", "cli": "ServerNow",
+      "modify": [
+        { "label": "Windows 시작 시 서버 자동 실행", "on": "autostart on", "off": "autostart off", "status": "autostart status", "admin": true }
+      ]
+    },
+    {
+      "id": "ClientNow", "name": "ClientNow", "repo": "kgy9948/ServerNow", "color": "#1F95E8", "group": "pc",
+      "desc": "ServerNow 전용 연결 + SMB · FTP · SFTP · WebDAV · SCP 파일 전송 클라이언트", "descEn": "File transfer client for ServerNow, SMB, FTP, SFTP, WebDAV and SCP",
+      "flags": ["X", "X", "O", "O", "O", "O", "O", "X", "O"],
+      "install": { "type": "setup", "asset": "^ClientNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ClientNow", "exe": "ClientNow.exe", "cli": "ClientNow"
+    },
+    {
+      "id": "ReNow", "name": "ReNow", "repo": "kgy9948/ReNow", "color": "#E8333B", "group": "pc",
+      "desc": "방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기", "descEn": "A replay recorder that saves the moment you just missed",
+      "flags": ["X", "O", "O", "O", "O", "O", "O", "X", "X"],
+      "install": { "type": "setup", "asset": "^ReNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ReNow", "exe": "ReNow.exe"
+    },
+    {
+      "id": "DeckNow", "name": "DeckNow", "repo": "kgy9948/DeckNow", "color": "#7A66F2", "group": "pc",
+      "desc": "태블릿 · 폰을 PC 의 컨트롤 데크로 (PC 호스트)", "descEn": "Your tablet or phone as a control deck for your PC (PC host)",
+      "flags": ["X:가상 모니터 드라이버 설치 때만", "O", "O", "O", "O", "O", "O", "X", "X"],
+      "install": { "type": "setup", "asset": "^DeckNow-[\\d.]+-Setup\\.exe$", "args": "/S /noextra" },
+      "key": "DeckNow", "exe": "DeckNow.exe", "site": "https://kgy9948.github.io/DeckNow/"
+    },
+    {
+      "id": "ClaNotiNow", "name": "ClaNotiNow", "repo": "kgy9948/ClaNotiNow", "color": "#2FA866", "group": "pc",
+      "desc": "Claude Code 가 일을 마치면 폰으로 알림 (PC 연결 프로그램)", "descEn": "A phone alert when Claude Code is done (PC side)",
+      "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "exe", "asset": "^ClaNotiNow\\.exe$", "args": "mode installed" },
+      "uninstallArgs": "uninstall --quiet",
+      "key": "ClaNotiNow", "exe": "ClaNotiNow.exe"
+    },
+    {
+      "id": "IRONSIGHT", "name": "IRONSIGHT", "repo": "kgy9948/IRONSIGHT", "color": "#1FB8D6", "group": "minecraft",
+      "desc": "바닐라 마인크래프트를 전술 FPS 로 바꾸는 데이터팩 + 리소스팩", "descEn": "Data pack + resource pack that turn vanilla Minecraft into a tactical FPS",
+      "flags": ["X", "X", "X", "O", "O", "X:런처가 대신 업데이트", "X", "X", "X"],
+      "install": { "type": "minecraft", "datapack": "IRONSIGHT_datapack.zip", "resourcepack": "IRONSIGHT_resourcepack.zip" }
+    },
+    {
+      "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",
+      "desc": "AI 보정 없이 찍힌 그대로 남기는 카메라 (Android)", "descEn": "A camera that keeps it as shot, no AI retouching (Android)",
+      "flags": ["X", "X", "X", "X", "X", "O", "X", "X", "X"],
+      "install": { "type": "mobile" }
+    }
+  ]
+}

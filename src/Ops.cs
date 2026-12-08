@@ -1,0 +1,238 @@
+// 설치 · 업데이트 · 재설치 · 제거 · 수정 · 실행.
+// 관리자 권한이 필요한 일(모든 사용자용 설치 · 제거 · 시스템 PATH · 서버 자동 실행)은 모아서 '작업자'(LauncherNow --worker)
+// 한 번만 UAC 로 띄워 처리한다 → 여러 앱을 한꺼번에 업데이트해도 권한 요청은 한 번.
+// 작업 파일의 SHA-256 은 명령줄로 넘기고, 실행할 파일도 해시를 확인한 뒤 쓰기 잠금을 건 채 실행한다 (바꿔치기 방지).
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using NowKit;
+
+namespace LauncherNow
+{
+    public sealed class Job
+    {
+        public string Exe, Args, Hash, Label;
+        public bool Elevate;
+        public int Timeout = 600000;
+        public int Code = int.MinValue;
+        public string Output;
+    }
+
+    public static class Ops
+    {
+        public static string DownDir => Path.Combine(Path.GetTempPath(), "NAMU.LABS", "LauncherNow");
+        /// <summary>새로 설치할 때 위치: 모든 사용자(Program Files) 기본</summary>
+        public static bool DefaultAllUsers => Kit.Get("install.scope", "all") == "all";
+
+        public static string Sha256(string path)
+        {
+            using (var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+            using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(s)).Replace("-", "");
+        }
+
+        /// <summary>최신 설치 파일 받기</summary>
+        public static async Task<string> DownloadAsync(AppEntry a, Action<double, string> progress, CancellationToken ct)
+        {
+            if (a.LatestAssetUrl == null) throw new InvalidOperationException(a.Name + " 은(는) 아직 받을 수 있는 릴리스가 없습니다.");
+            string path = Path.Combine(DownDir, a.Latest.VerText, a.LatestAssetName ?? Path.GetFileName(new Uri(a.LatestAssetUrl).LocalPath));
+            progress(0, a.Name + " v" + a.Latest.VerText + " 받는 중…");
+            await Updater.DownloadAsync(a.LatestAssetUrl, path, a.LatestAssetSize, new Progress<double>(p => progress(p * 0.8, null)), ct);
+            return path;
+        }
+
+        /// <summary>설치 또는 업데이트 작업 만들기 (받은 파일로)</summary>
+        public static Job InstallJob(AppEntry a, string file)
+        {
+            if (a.InstallType == "exe")
+                return new Job { Exe = file, Args = a.InstallArgs, Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false };
+            bool all = a.Installed ? a.AllUsers : DefaultAllUsers;
+            return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
+        }
+
+        public static Job UninstallJob(AppEntry a)
+        {
+            if (!a.Installed) return null;
+            if (a.InstallType == "exe" && a.UninstallArgs != null && File.Exists(a.ExePath))
+                return new Job { Exe = a.ExePath, Args = a.UninstallArgs, Label = a.Name + " 제거" };
+            string cmd = a.QuietUninstall ?? (a.Uninstall != null ? a.Uninstall + " /S" : null);
+            if (cmd == null) return null;
+            SplitCommand(cmd, out string exe, out string args);
+            return new Job { Exe = exe, Args = args, Label = a.Name + " 제거", Elevate = a.AllUsers && !Kit.IsAdmin };
+        }
+
+        public static void SplitCommand(string cmd, out string exe, out string args)
+        {
+            cmd = cmd.Trim();
+            if (cmd.StartsWith("\"")) { int e = cmd.IndexOf('"', 1); exe = cmd.Substring(1, e - 1); args = cmd.Substring(e + 1).Trim(); }
+            else { int sp = cmd.IndexOf(".exe ", StringComparison.OrdinalIgnoreCase); if (sp < 0) { exe = cmd; args = ""; } else { exe = cmd.Substring(0, sp + 4); args = cmd.Substring(sp + 5); } }
+        }
+
+        /// <summary>작업들 실행: 권한이 필요 없는 것은 바로, 필요한 것은 작업자 하나로 모아서</summary>
+        public static async Task RunJobsAsync(List<Job> jobs, Action<double, string> progress, CancellationToken ct)
+        {
+            var plain = jobs.Where(j => !j.Elevate).ToList();
+            var elev = jobs.Where(j => j.Elevate).ToList();
+            int i = 0;
+            foreach (var j in plain)
+            {
+                ct.ThrowIfCancellationRequested();
+                progress(0.8 + 0.2 * i++ / jobs.Count, j.Label + " 중…");
+                await Task.Run(() => RunOne(j));
+            }
+            if (elev.Count > 0)
+            {
+                progress(0.85, "관리자 권한 요청 중 (UAC)…");
+                await Task.Run(() => RunElevated(elev));
+            }
+            foreach (var j in jobs) Kit.Log(j.Label + ": " + j.Exe + " " + j.Args + " → " + j.Code);
+        }
+
+        static void RunOne(Job j)
+        {
+            try
+            {
+                FileStream guard = null;
+                if (j.Hash != null)
+                {
+                    guard = new FileStream(j.Exe, FileMode.Open, FileAccess.Read, FileShare.Read);
+                    using (var h = SHA256.Create()) if (BitConverter.ToString(h.ComputeHash(guard)).Replace("-", "") != j.Hash) { guard.Dispose(); j.Code = -10; j.Output = "파일 해시가 맞지 않습니다"; return; }
+                }
+                try
+                {
+                    var psi = new ProcessStartInfo(j.Exe, j.Args ?? "") { UseShellExecute = false, CreateNoWindow = true, WorkingDirectory = Path.GetDirectoryName(j.Exe) };
+                    using (var p = Process.Start(psi))
+                    {
+                        if (!p.WaitForExit(j.Timeout)) { try { p.Kill(); } catch { } j.Code = -1; j.Output = "시간 초과"; return; }
+                        j.Code = p.ExitCode;
+                    }
+                }
+                finally { guard?.Dispose(); }
+            }
+            catch (Exception ex) { j.Code = -2; j.Output = ex.Message; }
+        }
+
+        /// <summary>작업자(관리자)로 실행. 사용자가 UAC 를 거절하면 모든 작업 코드 = -1223</summary>
+        static void RunElevated(List<Job> jobs)
+        {
+            Directory.CreateDirectory(DownDir);
+            string jobFile = Path.Combine(DownDir, "job-" + Guid.NewGuid().ToString("N") + ".json");
+            var arr = jobs.Select(j => (object)MiniJson.O("exe", j.Exe, "args", j.Args ?? "", "hash", j.Hash ?? "", "timeout", (double)j.Timeout)).ToList();
+            File.WriteAllText(jobFile, MiniJson.Write(arr), new UTF8Encoding(false));
+            string hash = Sha256(jobFile), result = jobFile + ".result";
+            try
+            {
+                var p = Process.Start(new ProcessStartInfo(Kit.ExePath, "--worker " + Kit.Quote(jobFile) + " " + hash) { UseShellExecute = true, Verb = "runas" });
+                p.WaitForExit();
+                var res = File.Exists(result) ? MiniJson.Arr(MiniJson.Parse(File.ReadAllText(result, Encoding.UTF8))) : null;
+                for (int i = 0; i < jobs.Count; i++) { jobs[i].Code = res != null && i < res.Count ? (int)MiniJson.Num(res[i], -3, "code") : -3; jobs[i].Output = res != null && i < res.Count ? MiniJson.Str(res[i], "out") : "작업자 결과 없음"; }
+            }
+            catch (System.ComponentModel.Win32Exception) { foreach (var j in jobs) { j.Code = -1223; j.Output = "관리자 권한 요청이 취소되었습니다"; } }
+            finally { try { File.Delete(jobFile); File.Delete(result); } catch { } }
+        }
+
+        /// <summary>작업자 모드 (관리자): 작업 파일 해시 확인 → 각 작업 실행 → 결과 파일</summary>
+        public static int Worker(string jobFile, string hash)
+        {
+            var results = new List<object>();
+            try
+            {
+                if (!Kit.IsAdmin || Sha256(jobFile) != hash) return 5;
+                var jobs = MiniJson.Arr(MiniJson.Parse(File.ReadAllText(jobFile, Encoding.UTF8)));
+                foreach (var o in jobs)
+                {
+                    var j = new Job { Exe = MiniJson.Str(o, "exe"), Args = MiniJson.Str(o, "args"), Hash = MiniJson.Str(o, "hash"), Timeout = (int)MiniJson.Num(o, 600000, "timeout") };
+                    if (string.IsNullOrEmpty(j.Hash)) j.Hash = null;
+                    // 해시 없는 실행은 관리자만 쓸 수 있는 폴더(Program Files · Windows)의 파일만
+                    if (j.Exe.StartsWith("internal:")) { j.Code = Internal(j.Exe.Substring(9), j.Args); }
+                    else if (j.Hash == null && !UnderProtected(j.Exe)) { j.Code = -11; j.Output = "보호된 폴더 밖의 파일은 해시 없이 실행하지 않습니다"; }
+                    else RunOne(j);
+                    results.Add(MiniJson.O("code", (double)j.Code, "out", j.Output ?? ""));
+                }
+            }
+            catch (Exception ex) { results.Add(MiniJson.O("code", -4.0, "out", ex.Message)); }
+            try { File.WriteAllText(jobFile + ".result", MiniJson.Write(results), new UTF8Encoding(false)); } catch { }
+            return 0;
+        }
+
+        static bool UnderProtected(string path)
+        {
+            try
+            {
+                string f = Path.GetFullPath(path);
+                return new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.Windows }
+                    .Select(Environment.GetFolderPath).Where(d => !string.IsNullOrEmpty(d)).Any(d => f.StartsWith(d.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
+            }
+            catch { return false; }
+        }
+
+        /// <summary>작업자 안에서 하는 일: path-add / path-remove (시스템 PATH)</summary>
+        static int Internal(string what, string arg)
+        {
+            if (what == "path-add" || what == "path-remove") return PathEdit(true, arg, what == "path-add") ? 0 : 1;
+            return -12;
+        }
+
+        // ── PATH ──
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, string l, int flags, int timeout, out IntPtr result);
+        public static bool PathHas(bool machine, string dir) => PathRead(machine).Split(';').Any(x => string.Equals(x.TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
+        static string PathRead(bool machine)
+        {
+            try
+            {
+                using (var k = machine ? Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment") : Microsoft.Win32.Registry.CurrentUser.OpenSubKey("Environment"))
+                    return (k?.GetValue("Path", "", Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames) as string) ?? "";
+            }
+            catch { return ""; }
+        }
+        public static bool PathEdit(bool machine, string dir, bool add)
+        {
+            try
+            {
+                using (var k = machine ? Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", true) : Microsoft.Win32.Registry.CurrentUser.CreateSubKey("Environment"))
+                {
+                    string cur = (k.GetValue("Path", "", Microsoft.Win32.RegistryValueOptions.DoNotExpandEnvironmentNames) as string) ?? "";
+                    var parts = cur.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Where(x => !string.Equals(x.TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (add) parts.Add(dir);
+                    k.SetValue("Path", string.Join(";", parts), Microsoft.Win32.RegistryValueKind.ExpandString);
+                }
+                SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, "Environment", 2, 3000, out _);
+                return true;
+            }
+            catch (Exception ex) { Kit.Log("PATH 수정 실패: " + ex.Message); return false; }
+        }
+
+        // ── 바로 가기 ──
+        public static string DesktopLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory), a.Name + ".lnk");
+        public static string StartLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonPrograms : Environment.SpecialFolder.Programs), a.Name + ".lnk");
+        public static void MakeShortcut(string lnk, string target, string desc) => ShellLink.Create(lnk, target, "", desc);
+
+        /// <summary>수정 항목 상태 (앱 CLI: 종료 코드 0 = 켜짐)</summary>
+        public static bool? ModifyState(AppEntry a, ModifyItem m)
+        {
+            if (!File.Exists(a.ExePath) || m.Status == null) return null;
+            int code = Kit.Run(a.ExePath, m.Status, out _, 15000);
+            return code == 0 ? true : code == 1 ? false : (bool?)null;
+        }
+        public static Job ModifyJob(AppEntry a, ModifyItem m, bool on) => new Job { Exe = a.ExePath, Args = on ? m.On : m.Off, Label = a.Name + " · " + m.Label, Elevate = m.Admin && !Kit.IsAdmin, Timeout = 60000 };
+
+        public static string Explain(int code)
+        {
+            switch (code)
+            {
+                case 0: return null;
+                case -1223: return "관리자 권한 요청이 취소되었습니다";
+                case -1: return "시간 안에 끝나지 않았습니다";
+                case -10: return "받은 파일이 바뀌었습니다 (해시 불일치)";
+                case 1223: return "사용자가 취소했습니다";
+                default: return "종료 코드 " + code;
+            }
+        }
+    }
+}
