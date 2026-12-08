@@ -46,7 +46,7 @@
     },
     {
       "id": "ClientNow", "name": "ClientNow", "repo": "kgy9948/ServerNow", "color": "#1F95E8", "group": "pc",
-      "desc": "ServerNow 전용 연결 + SMB · FTP · SFTP · WebDAV · SCP 파일 전송 클라이언트", "descEn": "File transfer client for ServerNow, SMB, FTP, SFTP, WebDAV and SCP",
+      "desc": "ServerNow 전용 고속 연결 + SFTP · FTP(S) · WebDAV · SMB 두 창 파일 전송", "descEn": "Dual-pane transfers over SFTP, FTP(S), WebDAV and SMB, plus a fast link to ServerNow",
       "flags": ["X", "X", "O", "O", "O", "O", "O", "X", "O"],
       "install": { "type": "setup", "asset": "^ClientNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ClientNow", "exe": "ClientNow.exe", "cli": "ClientNow"

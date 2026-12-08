@@ -119,6 +119,9 @@ public static class I18n
         }
     }
 
+    /// <summary>틀을 옮긴 뒤 값을 채움: F("{0}개 지움", n)</summary>
+    public static string F(string fmt, params object[] a) { try { return string.Format(T(fmt), a); } catch { return string.Format(fmt, a); } }
+
     /// <summary>표에 꼭 맞는 것만 (사용자가 지은 이름 등은 조각 바꾸기를 하지 않음)</summary>
     public static string Exactly(string s)
     {

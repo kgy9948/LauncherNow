@@ -16,6 +16,10 @@ namespace NowKit.UI
         public IComparable[] Keys;
         public bool Checked;
         public Color? Fore;
+        /// <summary>막대 열에 그릴 비율 (0~1)</summary>
+        public double Bar;
+        /// <summary>묶음 머리 줄 (굵게, 체크 없음)</summary>
+        public bool Header;
         public object Tag;
         public TRow(object tag, params string[] cells) { Tag = tag; Cells = cells; }
         public TRow K(params IComparable[] keys) { Keys = keys; return this; }
@@ -29,6 +33,13 @@ namespace NowKit.UI
         List<TRow> _rows = new List<TRow>();
         public IReadOnlyList<TRow> Rows => _rows;
         public bool Checkable;
+        /// <summary>막대를 그릴 열 (-1 = 없음)</summary>
+        public int BarColumn = -1;
+        /// <summary>머리글 눌러 정렬 (묶음 목록은 끔)</summary>
+        public bool Sortable = true;
+        /// <summary>마지막 열을 남은 폭에 맞춰 늘림</summary>
+        public bool FillLast = true;
+        public Color? BarColor;
         public event Action CheckedChanged;
         public event Action<TRow> RowActivated;
         public Func<TRow, ContextMenuStrip> RowMenu;
@@ -50,25 +61,43 @@ namespace NowKit.UI
             DrawColumnHeader += OnHeader;
             DrawItem += (s, e) => { };
             DrawSubItem += OnCell;
-            ColumnClick += (s, e) => { if (_sortCol == e.Column) _sortDesc = !_sortDesc; else { _sortCol = e.Column; _sortDesc = e.Column > 0 && _rows.Count > 0 && _rows[0].Keys != null && e.Column < _rows[0].Keys.Length && !(_rows[0].Keys[e.Column] is string); } Sort(); };
+            ColumnClick += (s, e) => { if (!Sortable) return; if (_sortCol == e.Column) _sortDesc = !_sortDesc; else { _sortCol = e.Column; _sortDesc = e.Column > 0 && _rows.Count > 0 && _rows[0].Keys != null && e.Column < _rows[0].Keys.Length && !(_rows[0].Keys[e.Column] is string); } DoSort(); };
             MouseClick += (s, e) =>
             {
                 var hit = HitTest(e.Location);
-                if (e.Button == MouseButtons.Left && Checkable && hit.Item != null && e.X < T.Dpi(28)) { Toggle(hit.Item.Index); }
+                if (e.Button == MouseButtons.Left && Checkable && hit.Item != null && e.X < T.Dpi(28) && !_rows[hit.Item.Index].Header) { Toggle(hit.Item.Index); }
                 if (e.Button == MouseButtons.Right && hit.Item != null && RowMenu != null) { var m = RowMenu(_rows[hit.Item.Index]); if (m != null) { I18n.HookStrip(m); m.Renderer = new TMenuRenderer(); m.Show(this, e.Location); } }
             };
             MouseDoubleClick += (s, e) => { var hit = HitTest(e.Location); if (hit.Item != null && !(Checkable && e.X < T.Dpi(28))) RowActivated?.Invoke(_rows[hit.Item.Index]); };
             KeyDown += (s, e) =>
             {
-                if (e.KeyCode == Keys.Space && Checkable) { var sel = SelectedIndices.Cast<int>().ToList(); bool to = sel.Count > 0 && !_rows[sel[0]].Checked; foreach (int i in sel) _rows[i].Checked = to; Invalidate(); CheckedChanged?.Invoke(); e.Handled = true; }
+                if (e.KeyCode == Keys.Space && Checkable) { var sel = SelectedIndices.Cast<int>().ToList(); bool to = sel.Count > 0 && !_rows[sel[0]].Checked; foreach (int i in sel) if (!_rows[i].Header) _rows[i].Checked = to; Invalidate(); CheckedChanged?.Invoke(); e.Handled = true; }
                 else if (e.KeyCode == Keys.Enter && SelectedIndices.Count > 0) RowActivated?.Invoke(_rows[SelectedIndices[0]]);
                 else if (e.Control && e.KeyCode == Keys.A) { for (int i = 0; i < _rows.Count; i++) Items[i].Selected = true; e.Handled = true; }
             };
         }
 
+        bool _fitting;
+        void FitLast()
+        {
+            if (!FillLast || _fitting || Columns.Count == 0 || !IsHandleCreated) return;
+            _fitting = true;
+            try
+            {
+                int used = 0; for (int i = 0; i < Columns.Count - 1; i++) used += Columns[i].Width;
+                int w = ClientSize.Width - used - 1;
+                var last = Columns[Columns.Count - 1];
+                last.Width = Math.Max(T.Dpi(140), w);
+            }
+            finally { _fitting = false; }
+        }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); FitLast(); }
+        protected override void OnColumnWidthChanged(ColumnWidthChangedEventArgs e) { base.OnColumnWidthChanged(e); if (e.ColumnIndex != Columns.Count - 1) FitLast(); }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            FitLast();
             if (T.Cur.Dark) { SetWindowTheme(Handle, "DarkMode_Explorer", null); var hdr = SendMessage(Handle, 0x101F, IntPtr.Zero, IntPtr.Zero); if (hdr != IntPtr.Zero) SetWindowTheme(hdr, "DarkMode_ItemsView", null); }
             else SetWindowTheme(Handle, "Explorer", null);
         }
@@ -94,10 +123,10 @@ namespace NowKit.UI
 
         public IEnumerable<TRow> CheckedRows => _rows.Where(r => r.Checked);
         public IEnumerable<TRow> SelectedRows => SelectedIndices.Cast<int>().Where(i => i < _rows.Count).Select(i => _rows[i]).ToList();
-        public void CheckAll(bool on) { foreach (var r in _rows) r.Checked = on; Invalidate(); CheckedChanged?.Invoke(); }
+        public void CheckAll(bool on) { foreach (var r in _rows) if (!r.Header) r.Checked = on; Invalidate(); CheckedChanged?.Invoke(); }
         void Toggle(int i) { _rows[i].Checked = !_rows[i].Checked; RedrawItems(i, i, false); CheckedChanged?.Invoke(); }
 
-        void Sort() { SortList(); Invalidate(); Columns[0].Text = Columns[0].Text; }
+        void DoSort() { SortList(); Invalidate(); Columns[0].Text = Columns[0].Text; }
         void SortList()
         {
             int c = _sortCol; bool d = _sortDesc;
@@ -133,10 +162,10 @@ namespace NowKit.UI
             if (e.ItemIndex >= _rows.Count) return;
             var row = _rows[e.ItemIndex];
             bool sel = SelectedIndices.Contains(e.ItemIndex);
-            Color bg = sel ? Kit.Mix(t.Surface, t.Accent, t.Dark ? 0.30 : 0.16) : (e.ItemIndex % 2 == 1 ? Kit.Mix(t.Surface, t.Surface2, 0.5) : t.Surface);
+            Color bg = sel ? Kit.Mix(t.Surface, t.Accent, t.Dark ? 0.30 : 0.16) : row.Header ? t.Surface2 : (e.ItemIndex % 2 == 1 ? Kit.Mix(t.Surface, t.Surface2, 0.5) : t.Surface);
             using (var b = new SolidBrush(bg)) g.FillRectangle(b, e.Bounds);
             var r = Rectangle.Inflate(e.Bounds, -T.Dpi(8), 0);
-            if (e.ColumnIndex == 0 && Checkable)
+            if (e.ColumnIndex == 0 && Checkable && !row.Header)
             {
                 var cb = new Rectangle(e.Bounds.X + T.Dpi(8), e.Bounds.Y + (e.Bounds.Height - T.Dpi(14)) / 2, T.Dpi(14), T.Dpi(14));
                 Theme.HQ(g);
@@ -148,10 +177,15 @@ namespace NowKit.UI
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.None;
                 r.X += T.Dpi(24); r.Width -= T.Dpi(24);
             }
+            if (e.ColumnIndex == BarColumn && row.Bar > 0)
+            {
+                var br = new Rectangle(r.X, e.Bounds.Y + e.Bounds.Height / 2 - T.Dpi(9), Math.Max(2, (int)(r.Width * Math.Min(1, row.Bar))), T.Dpi(18));
+                using (var b = new SolidBrush(Kit.Mix(bg, BarColor ?? t.Accent, t.Dark ? 0.45 : 0.28))) g.FillRectangle(b, br);
+            }
             string txt = e.ColumnIndex < row.Cells.Length ? row.Cells[e.ColumnIndex] : "";
             Color fc = row.Fore ?? (e.ColumnIndex == 0 ? t.Text : t.SubText);
             if (sel && row.Fore == null) fc = t.Text;
-            TextRenderer.DrawText(g, txt, t.Font, r, fc, Flags(e.ColumnIndex) | TextFormatFlags.VerticalCenter);
+            TextRenderer.DrawText(g, txt, row.Header ? t.Bold : t.Font, r, row.Header ? t.Text : fc, Flags(e.ColumnIndex) | TextFormatFlags.VerticalCenter);
         }
 
         /// <summary>줄 높이 (이미지 목록으로 키움)</summary>
