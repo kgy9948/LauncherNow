@@ -187,3 +187,11 @@ uninstall <앱>...	uninstall <app>...
 취소했습니다	Cancelled
 알 수 없는 명령: {0}	Unknown command: {0}
 Windows 에 로그인하면 자동 실행	Start when I sign in to Windows
+목록	List
+타일	Tiles
+그리드	Grid
+설치됨 먼저	Installed first
+설치 안 됨 먼저	Not installed first
+이름 (가나다)	Name (A–Z)
+최신 릴리스 순	Latest release
+업데이트 있는 것 먼저	Updates first

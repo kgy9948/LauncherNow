@@ -17,19 +17,39 @@ namespace LauncherNow
         readonly AppEntry _a;
         readonly Image _icon;
         public readonly FlowLayoutPanel Buttons;
-        public AppRow(AppEntry a)
+        public readonly string Mode;   // list · tile · grid
+        public AppRow(AppEntry a, string mode = "list")
         {
-            _a = a; _icon = Catalog.Icon(a);
+            _a = a; _icon = Catalog.Icon(a); Mode = mode;
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             var t = T.Cur;
             BackColor = t.Surface;
-            Height = T.Fh(104); MinimumSize = new Size(0, Height);
-            Margin = new Padding(0, 0, 0, T.Dpi(10));
-            Padding = new Padding(0, T.Dpi(30), T.Dpi(16), T.Dpi(30));
-            Buttons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Color.Transparent, FlowDirection = FlowDirection.LeftToRight };
+            if (mode == "list")
+            {
+                Height = T.Fh(104); MinimumSize = new Size(0, Height);
+                Margin = new Padding(0, 0, 0, T.Dpi(10));
+                Padding = new Padding(0, T.Dpi(30), T.Dpi(16), T.Dpi(30));
+                Buttons = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false, BackColor = Color.Transparent, FlowDirection = FlowDirection.LeftToRight };
+                Tag = "full";
+            }
+            else
+            {
+                Size = mode == "tile" ? new Size(T.Dpi(380), T.Fh(158)) : new Size(T.Dpi(200), T.Fh(262));
+                Margin = new Padding(0, 0, T.Dpi(12), T.Dpi(12));
+                Buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, FlowDirection = FlowDirection.LeftToRight };
+                Buttons.SizeChanged += (s, e) => PlaceButtons();
+            }
             Controls.Add(Buttons);
-            Tag = "full";
         }
+        void PlaceButtons()
+        {
+            if (Mode == "list") return;
+            int pad = T.Dpi(14);
+            Buttons.MaximumSize = new Size(Math.Max(T.Dpi(60), Width - pad * 2 + T.Dpi(6)), 0);
+            int x = Mode == "grid" ? Math.Max(pad, (Width - Buttons.Width + T.Dpi(6)) / 2) : pad;
+            Buttons.Location = new Point(x, Height - Buttons.Height - pad + T.Dpi(6));
+        }
+        protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (Buttons != null) PlaceButtons(); }
         protected override void Dispose(bool d) { if (d) _icon?.Dispose(); base.Dispose(d); }
 
         protected override void OnPaintBackground(PaintEventArgs e)
@@ -39,21 +59,60 @@ namespace LauncherNow
             using (var b = new SolidBrush(T.BackOf(Parent))) g.FillRectangle(b, ClientRectangle);
             using (var p = Theme.RoundRect(new RectangleF(0.5f, 0.5f, Width - 1.5f, Height - 1.5f), t.CardRadius))
             { using (var b = new SolidBrush(t.Surface)) g.FillPath(b, p); using (var pen = new Pen(t.Border)) g.DrawPath(pen, p); }
+            if (Mode != "list") { PaintCard(g); return; }
             int s = T.Dpi(56), x = T.Dpi(18), y = (Height - s) / 2;
             g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
             g.DrawImage(_icon, x, y, s, s);
             int tx = x + s + T.Dpi(16), right = Buttons.Left - T.Dpi(12);
             var a = _a;
+            string ver = VerText(a);
+            int ty = T.Dpi(14);
+            TextRenderer.DrawText(g, a.Name, t.CardTitle, new Point(tx, ty), t.Text, TextFormatFlags.NoPadding);
+            int nw = TextRenderer.MeasureText(g, a.Name, t.CardTitle, Size.Empty, TextFormatFlags.NoPadding).Width;
+            TextRenderer.DrawText(g, I18n.T(ver), t.Small, new Point(tx + nw + T.Dpi(10), ty + T.Dpi(4)), VerColor(a), TextFormatFlags.NoPadding);
+            PaintRest(g, tx, ty, right);
+        }
+
+        static string VerText(AppEntry a)
+        {
             string ver = a.Installed ? "v" + a.InstalledVersion : a.InstallType == "mobile" ? "Android 앱" : "설치 안 됨";
             if (a.HasUpdate) ver += "  →  v" + a.Latest.VerText;
             else if (!a.Installed && a.Latest?.Ver != null) ver += " · 최신 v" + a.Latest.VerText;
             else if (a.Latest != null && a.Latest.Error != null && a.InstallType != "mobile") ver += " · " + (a.Latest.Error == "아직 릴리스가 없습니다" ? "출시 준비 중" : "확인 실패");
             if (a.Busy != null) ver = a.Busy;
-            int ty = T.Dpi(14);
-            TextRenderer.DrawText(g, a.Name, t.CardTitle, new Point(tx, ty), t.Text, TextFormatFlags.NoPadding);
-            int nw = TextRenderer.MeasureText(g, a.Name, t.CardTitle, Size.Empty, TextFormatFlags.NoPadding).Width;
-            Color vc = a.Busy != null ? t.Accent : a.HasUpdate ? t.Warn : a.Installed ? t.Good : t.SubText;
-            TextRenderer.DrawText(g, I18n.T(ver), t.Small, new Point(tx + nw + T.Dpi(10), ty + T.Dpi(4)), vc, TextFormatFlags.NoPadding);
+            return ver;
+        }
+        static Color VerColor(AppEntry a) { var t = T.Cur; return a.Busy != null ? t.Accent : a.HasUpdate ? t.Warn : a.Installed ? t.Good : t.SubText; }
+
+        /// <summary>타일 · 그리드 카드</summary>
+        void PaintCard(Graphics g)
+        {
+            var t = T.Cur; var a = _a; int pad = T.Dpi(16);
+            g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+            string ver = I18n.T(VerText(a));
+            if (Mode == "tile")
+            {
+                int s = T.Dpi(48);
+                g.DrawImage(_icon, pad, pad, s, s);
+                int tx = pad + s + T.Dpi(14);
+                TextRenderer.DrawText(g, a.Name, t.CardTitle, new Rectangle(tx, pad, Width - tx - pad, T.Fh(24)), t.Text, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, ver, t.Small, new Rectangle(tx, pad + T.Fh(26), Width - tx - pad, T.Fh(18)), VerColor(a), TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                TextRenderer.DrawText(g, I18n.T(a.DescText), t.Small, new Rectangle(pad, pad + s + T.Dpi(10), Width - pad * 2, t.Small.Height * 2), t.SubText, TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.TextBoxControl);
+            }
+            else
+            {
+                int s = T.Dpi(64), cy = T.Dpi(18);
+                g.DrawImage(_icon, (Width - s) / 2, cy, s, s);
+                var f = TextFormatFlags.NoPadding | TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis;
+                TextRenderer.DrawText(g, a.Name, t.CardTitle, new Rectangle(T.Dpi(8), cy + s + T.Dpi(10), Width - T.Dpi(16), T.Fh(24)), t.Text, f);
+                TextRenderer.DrawText(g, ver, t.Small, new Rectangle(T.Dpi(8), cy + s + T.Dpi(10) + T.Fh(26), Width - T.Dpi(16), T.Fh(18)), VerColor(a), f);
+                TextRenderer.DrawText(g, I18n.T(a.DescText), t.Small, new Rectangle(pad, cy + s + T.Dpi(14) + T.Fh(46), Width - pad * 2, t.Small.Height * 2), t.SubText, f | TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
+            }
+        }
+
+        void PaintRest(Graphics g, int tx, int ty, int right)
+        {
+            var t = T.Cur; var a = _a;
             TextRenderer.DrawText(g, I18n.T(a.DescText), t.Font, new Rectangle(tx, ty + T.Fh(26), Math.Max(10, right - tx), T.Fh(20)), t.SubText, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
             // 성격 칩: 관리자 · 자동 실행 · 추가 테마 · CLI (켜진 것만)
             int cx = tx, cy = ty + T.Fh(52);
@@ -126,23 +185,61 @@ namespace LauncherNow
             all.Click += async (s, e) => await Do(ups, "update");
             var re = new TButton("새로 고침", BtnKind.Normal, "");
             re.Click += async (s, e) => { re.Enabled = false; Catalog.RefreshInstalled(); await Catalog.FetchReleasesAsync(true); };
-            var bar = L.Row(all, re); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
+            var view = new TSegment(ViewNames.Select(I18n.T).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(ViewIds, View)), Margin = new Padding(T.Dpi(18), 0, T.Dpi(8), 0) };
+            view.SelectedIndexChanged += (s, e) => { if (view.SelectedIndex >= 0) { Kit.Set("view", ViewIds[view.SelectedIndex]); RefreshPage(); } };
+            var sort = new TCombo(T.Dpi(190), SortNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(SortIds, SortBy)) };
+            sort.SelectedIndexChanged += (s, e) => { Kit.Set("sort", SortIds[sort.SelectedIndex]); RefreshPage(); };
+            var bar = L.Row(all, re, view, sort); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
             f.Controls.Add(bar);
-            foreach (var grp in new[] { ("pc", "PC 프로그램"), ("minecraft", "마인크래프트"), ("mobile", "모바일") })
+            // IRONSIGHT 는 어느 정렬에서든 맨 끝 (그래서 마인크래프트 묶음도 맨 끝)
+            foreach (var grp in new[] { ("pc", "PC 프로그램"), ("mobile", "모바일"), ("minecraft", "마인크래프트") })
             {
-                var apps = Catalog.Apps.Where(a => a.Group == grp.Item1).OrderByDescending(a => a.Installed).ToList();
+                var apps = Sorted(Catalog.Apps.Where(a => a.Group == grp.Item1));
                 if (apps.Count == 0) continue;
                 f.Controls.Add(new Label { Text = grp.Item2, AutoSize = true, Font = t.Bold, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(8)) });
-                foreach (var a in apps) f.Controls.Add(MakeRow(a));
+                if (View == "list") { foreach (var a in apps) f.Controls.Add(MakeRow(a)); continue; }
+                // 타일 · 그리드: 폭에 맞춰 칸 수와 카드 폭을 정함
+                var wrap = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, T.Dpi(4)), Tag = "full" };
+                foreach (var a in apps) wrap.Controls.Add(MakeRow(a));
+                int min = View == "tile" ? T.Dpi(340) : T.Dpi(190), gap = T.Dpi(12);
+                wrap.SizeChanged += (s, e) =>
+                {
+                    int w = wrap.MaximumSize.Width > 0 ? wrap.MaximumSize.Width : wrap.Width;
+                    int cols = Math.Max(1, (w + gap) / (min + gap)), cw = (w - gap * cols) / cols;
+                    foreach (Control c in wrap.Controls) if (c.Width != cw) c.Width = cw;
+                };
+                f.Controls.Add(wrap);
             }
+        }
+
+        static readonly string[] ViewIds = { "list", "tile", "grid" }, ViewNames = { "목록", "타일", "그리드" };
+        static readonly string[] SortIds = { "installed", "notinstalled", "name", "released", "updates" };
+        static readonly string[] SortNames = { "설치됨 먼저", "설치 안 됨 먼저", "이름 (가나다)", "최신 릴리스 순", "업데이트 있는 것 먼저" };
+        static string View => Array.IndexOf(ViewIds, Kit.Get("view", "list")) >= 0 ? Kit.Get("view", "list") : "list";
+        static string SortBy => Kit.Get("sort", "installed");
+        static readonly StringComparer Ko = StringComparer.Create(new System.Globalization.CultureInfo("ko-KR"), true);
+        /// <summary>정렬 (같으면 카탈로그 순서). IRONSIGHT 는 항상 맨 끝</summary>
+        static List<AppEntry> Sorted(IEnumerable<AppEntry> src)
+        {
+            var l = src.Select((a, i) => (a, i)).ToList();
+            IEnumerable<(AppEntry a, int i)> q;
+            switch (SortBy)
+            {
+                case "notinstalled": q = l.OrderBy(x => x.a.Installed).ThenBy(x => x.i); break;
+                case "name": q = l.OrderBy(x => x.a.Name, Ko); break;
+                case "released": q = l.OrderByDescending(x => x.a.Latest?.Published ?? DateTime.MinValue).ThenBy(x => x.i); break;
+                case "updates": q = l.OrderByDescending(x => x.a.HasUpdate).ThenByDescending(x => x.a.Installed).ThenBy(x => x.i); break;
+                default: q = l.OrderByDescending(x => x.a.Installed).ThenBy(x => x.i); break;
+            }
+            return q.Select(x => x.a).OrderBy(a => a.Id == "IRONSIGHT" ? 1 : 0).ToList();
         }
 
         AppRow MakeRow(AppEntry a)
         {
-            var row = new AppRow(a);
+            var row = new AppRow(a, View);
             TButton B(string text, BtnKind k, string icon, Func<Task> act)
             {
-                var b = new TButton(text, k, icon) { Margin = new Padding(T.Dpi(6), 0, 0, 0), Enabled = a.Busy == null };
+                var b = new TButton(text, k, icon) { Margin = View == "list" ? new Padding(T.Dpi(6), 0, 0, 0) : new Padding(0, 0, T.Dpi(6), T.Dpi(6)), Enabled = a.Busy == null };
                 b.Click += async (s, e) => await act();
                 row.Buttons.Controls.Add(b);
                 return b;
