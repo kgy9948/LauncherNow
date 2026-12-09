@@ -5,14 +5,14 @@
     {
       "id": "StoraNow", "name": "StoraNow", "repo": "kgy9948/StoraNow", "color": "#F59A12", "group": "pc",
       "desc": "찌꺼기 · 중복 · 큰 파일 · 안 쓰는 파일 · 빈 폴더 · 덤프를 찾아 정리하는 저장 공간 관리", "descEn": "Storage cleaner: junk, duplicates, large, unused files, empty folders and dumps",
-      "flags": ["O:필수", "X", "X", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^StoraNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "StoraNow", "exe": "StoraNow.exe", "cli": "StoraNow"
     },
     {
       "id": "MemNow", "name": "MemNow", "repo": "kgy9948/MemNow", "color": "#C548D0", "group": "pc",
       "desc": "램 모델 · 슬롯 · 속도 정보와 프로세스 메모리 · 누수 감시 · 메모리 경고 · 최적화 프리셋", "descEn": "RAM info, slots and speed, per-process memory, leak watch, memory alerts and presets",
-      "flags": ["O:필수", "X", "X", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^MemNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "MemNow", "exe": "MemNow.exe", "cli": "MemNow",
       "modify": [
@@ -22,7 +22,7 @@
     {
       "id": "QSetNow", "name": "QSetNow", "repo": "kgy9948/QSetNow", "color": "#1DB3A0", "group": "pc",
       "desc": "윈도우 설치 후 필수 프로그램 · 드라이버 설치, 게임 · 작업 · 사무용 최적화, 시작 프로그램 관리", "descEn": "Post-install setup: essential apps, drivers, Windows tuning presets and startup apps",
-      "flags": ["O:필수", "X", "X", "X", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "X", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^QSetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"
     },
@@ -40,7 +40,7 @@
     {
       "id": "ServerNow", "name": "ServerNow", "repo": "kgy9948/ServerNow", "color": "#4D5F94", "group": "pc",
       "desc": "SMB · FTP · SFTP · WebDAV · SCP · NowLink 파일 서버 (가볍고 효율적)", "descEn": "Lightweight SMB, FTP, SFTP, WebDAV, SCP and NowLink file server",
-      "flags": ["O", "O", "X", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O", "O", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^ServerNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ServerNow", "exe": "ServerNow.exe", "cli": "ServerNow",
       "modify": [

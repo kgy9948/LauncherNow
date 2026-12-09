@@ -14,7 +14,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Product>LauncherNow</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>LauncherNow</AssemblyTitle>
@@ -41,4 +41,8 @@
     <EmbeddedResource Include="catalog.json" LogicalName="catalog.json" />
     <EmbeddedResource Include="icons\*.png" LogicalName="icon.%(Filename).png" />
   </ItemGroup>
+  <!-- 웹사이트(런처가 받아 가는 카탈로그)를 내장본과 항상 같게 -->
+  <Target Name="SyncSiteCatalog" AfterTargets="Build">
+    <Copy SourceFiles="catalog.json" DestinationFiles="docs\catalog.json" SkipUnchangedFiles="true" />
+  </Target>
 </Project>

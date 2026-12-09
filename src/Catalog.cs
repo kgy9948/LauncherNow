@@ -63,11 +63,14 @@ namespace LauncherNow
             string embedded;
             using (var s = typeof(Catalog).Assembly.GetManifestResourceStream("catalog.json"))
             using (var r = new StreamReader(s, Encoding.UTF8)) embedded = r.ReadToEnd();
-            // 받아 둔 것이 내장본보다 옛 형식이면 내장본
-            if (json == null || MiniJson.Num(MiniJson.Parse(json), 0, "version") < MiniJson.Num(MiniJson.Parse(embedded), 0, "version")) json = embedded;
+            // 받아 둔 것은 내장본보다 새 판(version 이 더 큼)일 때만. 같은 판이면 내장본 (받아 둔 것이 옛 내용일 수 있음 — 최신은 곧 FetchRemoteAsync 가 받음)
+            _embeddedVer = MiniJson.Num(MiniJson.Parse(embedded), 0, "version");
+            if (json == null || MiniJson.Num(MiniJson.Parse(json), 0, "version") <= _embeddedVer) json = embedded;
             if (!Apply(json)) Apply(embedded);
             RefreshInstalled();
         }
+
+        static double _embeddedVer;
 
         public static async Task FetchRemoteAsync()
         {
@@ -75,7 +78,8 @@ namespace LauncherNow
             {
                 string j = await Updater.Http.GetStringAsync(RemoteUrl + "?t=" + DateTime.UtcNow.Ticks / TimeSpan.TicksPerHour).ConfigureAwait(false);
                 var keep = Apps;
-                if (MiniJson.Obj(MiniJson.Parse(j)) != null && Apply(j))
+                // 내장본보다 옛 판이면 무시 (웹사이트가 아직 옛 카탈로그일 때)
+                if (MiniJson.Obj(MiniJson.Parse(j)) != null && MiniJson.Num(MiniJson.Parse(j), 0, "version") >= _embeddedVer && Apply(j))
                 {
                     // 이미 받은 릴리스 정보는 유지
                     foreach (var a in Apps) { var o = keep.FirstOrDefault(x => x.Id == a.Id); if (o != null) { a.Latest = o.Latest; a.LatestAssetUrl = o.LatestAssetUrl; a.LatestAssetSize = o.LatestAssetSize; a.LatestAssetName = o.LatestAssetName; } }
