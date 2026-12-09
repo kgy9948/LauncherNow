@@ -31,6 +31,9 @@ namespace LauncherNow
 
         static string Roaming => Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        /// <summary>DevShot: 화면에 실제 사용자 이름 대신 예시 이름</summary>
+        public static bool Demo;
+        public static string Show(string p) => Demo && p != null && p.StartsWith(Home, StringComparison.OrdinalIgnoreCase) ? @"C:\Users\minji" + p.Substring(Home.Length) : p;
 
         // ── 상태 저장 (LauncherNow 설정) ──
         public static string LauncherKey { get => Kit.Get("ironsight.launcher", ""); set => Kit.Set("ironsight.launcher", value); }

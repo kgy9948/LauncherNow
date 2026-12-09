@@ -360,7 +360,7 @@ namespace LauncherNow
             var st = new TCard("상태");
             string cur = IronSight.InstalledTag;
             Full(st, L.Color_(cur.Length > 0 ? "설치됨: " + cur + (a.HasUpdate || (a.Latest?.Tag != null && a.Latest.Tag != cur) ? "  →  새 버전 " + a.Latest.Tag : "  (최신)") : "설치 안 됨" + (a.Latest?.Tag != null ? " · 최신 " + a.Latest.Tag : ""), cur.Length > 0 ? t.Good : t.SubText, true));
-            foreach (var tg in IronSight.Targets) Full(st, Sub("• " + (tg.Label ?? "") + "  " + tg.GameDir + (tg.Worlds.Count > 0 ? "  (세계 " + tg.Worlds.Count + "개)" : "")));
+            foreach (var tg in IronSight.Targets) Full(st, Sub("• " + (tg.Label ?? "") + "  " + IronSight.Show(tg.GameDir) + (tg.Worlds.Count > 0 ? "  (세계 " + tg.Worlds.Count + "개)" : "")));
             var auto = new TCheck("LauncherNow 를 켤 때 새 버전으로 자동 업데이트") { Checked = IronSight.AutoUpdate };
             auto.CheckedChanged += (s, e) => IronSight.AutoUpdate = auto.Checked;
             Full(st, auto);
@@ -402,7 +402,7 @@ namespace LauncherNow
                 foreach (var (label, dir) in dirs)
                 {
                     var kt = known.FirstOrDefault(x => string.Equals(x.GameDir, dir, StringComparison.OrdinalIgnoreCase));
-                    var dc = new TCheck(label + "   (" + dir + ")") { Checked = kt != null || dirs.Count == 1, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(2)) };
+                    var dc = new TCheck(label + "   (" + IronSight.Show(dir) + ")") { Checked = kt != null || dirs.Count == 1, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(2)) };
                     body.Controls.Add(dc);
                     var wl = new List<(TCheck, string)>();
                     var worlds = IronSight.Worlds(dir);
