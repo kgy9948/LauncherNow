@@ -166,7 +166,7 @@ namespace LauncherNow
                     if (string.IsNullOrEmpty(j.Hash)) j.Hash = null;
                     // 해시 없는 실행은 관리자만 쓸 수 있는 폴더(Program Files · Windows)의 파일만
                     if (j.Exe.StartsWith("internal:")) { j.Code = Internal(j.Exe.Substring(9), j.Args); }
-                    else if (j.Hash == null && !UnderProtected(j.Exe)) { j.Code = -11; j.Output = "보호된 폴더 밖의 파일은 해시 없이 실행하지 않습니다"; }
+                    else if (j.Hash == null && !UnderProtected(j.Exe) && !RegisteredApp(j.Exe)) { j.Code = -11; j.Output = "보호된 폴더 밖의 파일은 해시 없이 실행하지 않습니다"; }
                     else RunOne(j);
                     results.Add(MiniJson.O("code", (double)j.Code, "out", j.Output ?? ""));
                 }
@@ -174,6 +174,44 @@ namespace LauncherNow
             catch (Exception ex) { results.Add(MiniJson.O("code", -4.0, "out", ex.Message)); }
             try { File.WriteAllText(jobFile + ".result", MiniJson.Write(results), new UTF8Encoding(false)); } catch { }
             return 0;
+        }
+
+        /// <summary>
+        /// 모든 사용자용(HKLM) '설치된 앱' 항목이 가리키는 제거 프로그램인가. 그 레지스트리는 관리자만 쓸 수 있고,
+        /// Windows 설정의 '제거' 도 같은 파일을 관리자 권한으로 실행한다 (설치 위치를 Program Files 밖으로 고른 경우)
+        /// </summary>
+        static bool RegisteredApp(string path)
+        {
+            try
+            {
+                string f = Path.GetFullPath(path);
+                foreach (var view in new[] { Microsoft.Win32.RegistryView.Registry64, Microsoft.Win32.RegistryView.Registry32 })
+                using (var hk = Microsoft.Win32.RegistryKey.OpenBaseKey(Microsoft.Win32.RegistryHive.LocalMachine, view))
+                using (var root = hk.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall"))
+                {
+                    if (root == null) continue;
+                    foreach (var n in root.GetSubKeyNames())
+                        try
+                        {
+                            using (var k = root.OpenSubKey(n))
+                            {
+                                if (k == null) continue;
+                                foreach (var v in new[] { "QuietUninstallString", "UninstallString" })
+                                    if (k.GetValue(v) is string cmd && cmd.Length > 0)
+                                    {
+                                        SplitCommand(cmd, out string exe, out _);
+                                        if (string.Equals(Path.GetFullPath(exe), f, StringComparison.OrdinalIgnoreCase)) return true;
+                                    }
+                                // 같은 항목의 설치 폴더 안 실행 파일 (LauncherNow '수정' 의 관리자 명령: 예 ServerNow autostart)
+                                if (k.GetValue("InstallLocation") is string loc && loc.Trim('"').Length > 3
+                                    && f.StartsWith(Path.GetFullPath(loc.Trim('"')).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return true;
+                            }
+                        }
+                        catch { }
+                }
+            }
+            catch { }
+            return false;
         }
 
         static bool UnderProtected(string path)
