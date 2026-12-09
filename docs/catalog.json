@@ -55,6 +55,13 @@
       "key": "ClientNow", "exe": "ClientNow.exe", "cli": "ClientNow"
     },
     {
+      "id": "RemoteNow", "name": "RemoteNow", "repo": "kgy9948/RemoteNow", "color": "#2E8BFF", "group": "pc",
+      "desc": "터치 마우스 · 터치 · 트랙패드 · 제스처로 다루는 원격 데스크톱 (서비스로 UAC · 잠금 화면까지, 폰 · 브라우저에서 접속)", "descEn": "Remote desktop by touch mouse, touch, trackpad or gestures (as a service: UAC and the lock screen too; connect from a phone or browser)",
+      "flags": ["O:선택 (일반 · 관리자 · 서비스)", "O:선택", "O", "O", "O", "X:업데이트 확인만", "X", "X", "X"],
+      "install": { "type": "setup", "asset": "^RemoteNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "RemoteNow", "exe": "RemoteNow.exe", "site": "https://kgy9948.github.io/RemoteNow/"
+    },
+    {
       "id": "ReNow", "name": "ReNow", "repo": "kgy9948/ReNow", "color": "#E8333B", "group": "pc",
       "desc": "방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기", "descEn": "A replay recorder that saves the moment you just missed",
       "flags": ["X", "O", "O", "O", "O", "O", "O", "X", "X"],
