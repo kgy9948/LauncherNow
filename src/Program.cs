@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Linq;
+using System.Threading;
 using NowKit;
 
 namespace LauncherNow
@@ -13,15 +16,128 @@ namespace LauncherNow
             {
                 Name = "LauncherNow", Repo = "kgy9948/LauncherNow", Brand = Color.FromArgb(0x4F, 0x6B, 0xFF),
                 DescKo = "Now 시리즈 런처 · 컴패니언", DescEn = "Now series launcher and companion",
-                NeedsAdmin = false, ExtraThemes = true, Cli = false,
+                NeedsAdmin = false, ExtraThemes = true, Cli = true,
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 3 && args[0] == "--worker") return Ops.Worker(args[1], args[2]);
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { Catalog.LoadLocal(); return new MainForm(); }); return 0; }
+            if (args.Length > 0 && (!args[0].StartsWith("--") || args[0] == "--help" || args[0] == "-h")) return CliMain(args);
             if (!Kit.SingleInstance()) return 0;
             Catalog.LoadLocal();
             Kit.RunGui(() => new MainForm());
             return 0;
+        }
+
+        // ═══════════ CLI: 목록 · 설치 · 업데이트 · 제거 (스크립트로 Now 시리즈 관리) ═══════════
+        static int CliMain(string[] argv)
+        {
+            Cli.Begin();
+            var a = Cli.Parse(argv);
+            string cmd = a.Count > 0 ? a[0].ToLowerInvariant() : "help"; if (a.Count > 0) a.RemoveAt(0);
+            var cts = new CancellationTokenSource();
+            Console.CancelKeyPress += (s, e) => { e.Cancel = true; cts.Cancel(); };
+            try
+            {
+                switch (cmd)
+                {
+                    case "list": case "ls": return ListCmd(a);
+                    case "install": return DoCmd(a, "install", cts.Token);
+                    case "update": case "upgrade": return DoCmd(a, "update", cts.Token);
+                    case "uninstall": case "remove": return DoCmd(a, "uninstall", cts.Token);
+                    case "version": Cli.Out("LauncherNow " + Kit.Version); return 0;
+                    case "help": case "-h": case "--help": case "/?": Help(); return 0;
+                    default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
+                }
+            }
+            catch (OperationCanceledException) { Cli.ProgressEnd(); Cli.Err(I18n.T("취소했습니다")); return 130; }
+            catch (Exception ex) { Cli.ProgressEnd(); Cli.Err(I18n.T(ex.GetBaseException().Message)); return 1; }
+        }
+
+        static void Help()
+        {
+            Cli.Out("LauncherNow " + Kit.Version + " — " + I18n.T("Now 시리즈 런처 · 컴패니언"));
+            Cli.Out("");
+            Cli.Out(I18n.T("사용법: launchernow <명령> [옵션] [--json] [-y]"));
+            Cli.Out("");
+            foreach (var (u, d) in new[] {
+                ("list [--offline]", "Now 시리즈 앱: 설치한 버전 · 최신 버전 · 업데이트 (--offline: 릴리스 확인 안 함)"),
+                ("install <앱>...", "설치 (모든 사용자용은 관리자 권한 요청 한 번)"),
+                ("update [<앱>... | --all]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두)"),
+                ("uninstall <앱>...", "제거") })
+            { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
+        }
+
+        static void Load(bool online)
+        {
+            Catalog.LoadLocal();
+            if (!online) return;
+            try { Catalog.FetchRemoteAsync().Wait(); } catch { }
+            Catalog.RefreshInstalled();
+            Catalog.FetchReleasesAsync(true).Wait();
+        }
+        static IEnumerable<AppEntry> PcApps => Catalog.Apps.Where(x => x.IsPc);
+
+        static int ListCmd(List<string> a)
+        {
+            bool online = !Cli.Flag(a, "--offline");
+            Load(online);
+            var apps = PcApps.ToList();
+            if (Cli.Json)
+            {
+                Cli.JsonOut(apps.Select(x => (object)new Dictionary<string, object> { ["id"] = x.Id, ["installed"] = x.Installed, ["version"] = x.InstalledVersion, ["latest"] = x.Latest?.Ver?.ToString(3), ["update"] = x.HasUpdate, ["allUsers"] = x.AllUsers, ["dir"] = x.InstallDir }).ToList());
+                return 0;
+            }
+            Cli.Table(new[] { I18n.T("앱"), I18n.T("설치한 버전"), I18n.T("최신"), "" }, apps.Select(x => (IList<string>)new[]
+            {
+                x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (x.AllUsers ? "" : " (" + I18n.T("사용자") + ")") : "-",
+                x.Latest == null ? (online ? "?" : "") : x.Latest.Error != null ? I18n.T("릴리스 없음") : x.Latest.VerText,
+                x.HasUpdate ? I18n.T("업데이트 있음") : ""
+            }));
+            int n = apps.Count(x => x.HasUpdate);
+            if (n > 0) Cli.Out(I18n.F("업데이트 {0}개 — launchernow update --all", n));
+            return 0;
+        }
+
+        static AppEntry Find(string id) => PcApps.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Name, id, StringComparison.OrdinalIgnoreCase));
+
+        static int DoCmd(List<string> a, string op, CancellationToken ct)
+        {
+            bool all = Cli.Flag(a, "--all");
+            Load(op != "uninstall");
+            var apps = new List<AppEntry>();
+            foreach (var id in a)
+            {
+                var x = Find(id);
+                if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", id)); return 2; }
+                apps.Add(x);
+            }
+            if (op == "update" && (all || apps.Count == 0)) apps = PcApps.Where(x => x.HasUpdate).ToList();
+            if (apps.Count == 0) { Cli.Out(op == "update" ? I18n.T("모두 최신입니다.") : I18n.T("앱 이름을 주세요.")); return op == "update" ? 0 : 2; }
+            foreach (var x in apps.ToList())
+            {
+                string why = op == "install" && x.Installed ? I18n.T("이미 설치됨 (업데이트는 update)") : op != "install" && !x.Installed ? I18n.T("설치되어 있지 않음") : op != "uninstall" && !x.Released ? I18n.T("받을 수 있는 릴리스가 없음") : op == "update" && !x.HasUpdate ? I18n.T("이미 최신") : null;
+                if (why != null) { Cli.Out(x.Name + ": " + why); apps.Remove(x); }
+            }
+            if (apps.Count == 0) return 0;
+            if (op == "uninstall" && !Cli.Confirm(I18n.F("{0} 을(를) 제거할까요?", string.Join(", ", apps.Select(x => x.Name))))) return 1;
+            var jobs = new List<(AppEntry a, Job j)>();
+            var errors = new List<string>();
+            Action<double, string> prog = (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); };
+            for (int i = 0; i < apps.Count; i++)
+            {
+                var x = apps[i];
+                if (op == "uninstall") { var j = Ops.UninstallJob(x); if (j != null) jobs.Add((x, j)); else errors.Add(x.Name + ": " + I18n.T("제거 방법을 찾지 못했습니다")); continue; }
+                string file = Ops.DownloadAsync(x, prog, ct).GetAwaiter().GetResult();
+                jobs.Add((x, Ops.InstallJob(x, file)));
+            }
+            Ops.RunJobsAsync(jobs.Select(j => j.j).ToList(), prog, ct).GetAwaiter().GetResult();
+            Cli.ProgressEnd();
+            foreach (var (x, j) in jobs) { string why = Ops.Explain(j.Code); if (why != null) errors.Add(x.Name + ": " + I18n.T(why) + (string.IsNullOrEmpty(j.Output) ? "" : " — " + I18n.T(j.Output))); }
+            Catalog.RefreshInstalled();
+            foreach (var (x, j) in jobs.Where(j => Ops.Explain(j.j.Code) == null))
+                Cli.Out(x.Name + ": " + (op == "uninstall" ? I18n.T("제거함") : I18n.F("설치함 v{0}", x.InstalledVersion ?? "?")));
+            foreach (var e in errors) Cli.Err("! " + e);
+            return errors.Count > 0 ? 1 : 0;
         }
     }
 }

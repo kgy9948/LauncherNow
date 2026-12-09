@@ -7,4 +7,6 @@
 - 앱 연결 자동 설정: Claude Code ↔ ClaNotiNow, ServerNow ↔ ClientNow, ReNow ↔ DeckNow, ClaNotiNow → DeckNow
 - IRONSIGHT: 공식 / 제3자 런처(Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher · 직접 폴더) 선택, 게임 폴더 · 세계 찾기, 리소스팩 켜기, 자동 업데이트
 - 카탈로그는 웹사이트에서 받아 새 앱이 나오면 런처 업데이트 없이 보임
+- CLI: list · install · update(--all) · uninstall (`--json`)
+- 앱별 수정 항목: ZipNow 탐색기 메뉴 · 연결, ServerNow 자동 실행, MemNow 메모리 경고
 - 자체 자동 업데이트(받아 두었다가 창을 닫을 때 설치), 심플 다크/라이트 + 추가 테마, 한국어/English
