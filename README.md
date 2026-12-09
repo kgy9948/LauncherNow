@@ -10,6 +10,7 @@
 - 모든 사용자용 설치는 관리자 권한 요청 한 번 (여러 앱도 한 번), 받은 파일 SHA-256 확인
 - 앱 연결 자동 설정: Claude Code ↔ ClaNotiNow · ServerNow ↔ ClientNow · ReNow ↔ DeckNow ↔ ClaNotiNow
 - IRONSIGHT(마인크래프트) 설치 · 자동 업데이트 — 공식 런처 / 제3자 런처(Prism, MultiMC, CurseForge, Modrinth, ATLauncher, GDLauncher)
+- 보기: 목록 · 타일 · 그리드, 정렬: 설치됨 먼저 · 설치 안 됨 먼저 · 이름(가나다) · 최신 릴리스 · 업데이트 있는 것 먼저 (IRONSIGHT 는 늘 맨 끝)
 - CLI: `launchernow list` · `install` · `update --all` · `uninstall` — 스크립트로 Now 시리즈 관리
 - 심플 다크 / 심플 라이트(시스템 따름) + 추가 테마, 한국어 / English, 자체 자동 업데이트
 
