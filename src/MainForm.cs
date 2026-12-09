@@ -202,17 +202,19 @@ namespace LauncherNow
                     if (op == "uninstall") { var j = Ops.UninstallJob(a); if (j != null) jobs.Add((a, j)); else errors.Add(a.Name + ": 제거 방법을 찾지 못했습니다"); continue; }
                     int k = i++;
                     string file = await Ops.DownloadAsync(a, (p, m) => progress((k + p) / apps.Count * 0.8, m), ct);
-                    jobs.Add((a, Ops.InstallJob(a, file)));
+                    jobs.Add((a, Ops.InstallJob(a, file, op == "install" && !a.Installed)));
                 }
                 await Ops.RunJobsAsync(jobs.Select(x => x.j).ToList(), progress, ct);
             });
             foreach (var a in apps) a.Busy = null;
-            foreach (var (a, j) in jobs) { string why = Ops.Explain(j.Code); if (why != null) errors.Add(a.Name + ": " + why + (string.IsNullOrEmpty(j.Output) ? "" : " — " + j.Output)); }
+            var cancelled = jobs.Where(x => Ops.Cancelled(x.j)).Select(x => x.a).ToList();
+            foreach (var (a, j) in jobs.Where(x => !Ops.Cancelled(x.j))) { string why = Ops.Explain(j.Code); if (why != null) errors.Add(a.Name + ": " + why + (string.IsNullOrEmpty(j.Output) ? "" : " — " + j.Output)); }
             History(op, apps, errors);
             Catalog.RefreshInstalled();
             OnCatalog();
             if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors));
-            else if (ok) Banner(I18n.T(string.Join(", ", apps.Select(a => a.Name)) + (op == "uninstall" ? " 제거를 마쳤습니다." : " 설치를 마쳤습니다.")), ("닫기", () => Banner(null), false));
+            else if (ok && cancelled.Count == apps.Count) Banner(null);
+            else if (ok) Banner(I18n.T(string.Join(", ", apps.Except(cancelled).Select(a => a.Name)) + (op == "uninstall" ? " 제거를 마쳤습니다." : " 설치를 마쳤습니다.")), ("닫기", () => Banner(null), false));
         }
 
         void ModifyDialog(AppEntry a)
@@ -230,6 +232,8 @@ namespace LauncherNow
                 string l = Ops.StartLink(a, false);
                 if (on) Ops.MakeShortcut(l, a.ExePath, a.DescText); else foreach (var x in new[] { Ops.StartLink(a, false), Ops.StartLink(a, true) }) if (File.Exists(x)) { try { File.Delete(x); } catch { } }
             }));
+            if (!a.Flag(1) && a.InstallType == "setup" && File.Exists(a.ExePath))
+                items.Add(("Windows 에 로그인하면 자동 실행", () => Ops.AutoRun(a), null, on => Ops.SetAutoRun(a, on)));
             if (a.Flag(8) && a.Cli != null && File.Exists(a.CliPath))
                 items.Add(("명령줄에서 쓰기 (PATH 등록: " + a.Cli + ")", () => Ops.PathHas(a.AllUsers, a.InstallDir), on => new Job { Exe = "internal:" + (on ? "path-add" : "path-remove"), Args = a.InstallDir, Label = "PATH", Elevate = a.AllUsers && !Kit.IsAdmin }, a.AllUsers ? (Action<bool>)null : on => Ops.PathEdit(false, a.InstallDir, on)));
             foreach (var m in a.Modify) { var mm = m; items.Add((m.Label, () => Ops.ModifyState(a, mm), on => Ops.ModifyJob(a, mm, on), null)); }

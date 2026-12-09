@@ -186,3 +186,4 @@ uninstall <앱>...	uninstall <app>...
 설치함 v{0}	installed v{0}
 취소했습니다	Cancelled
 알 수 없는 명령: {0}	Unknown command: {0}
+Windows 에 로그인하면 자동 실행	Start when I sign in to Windows

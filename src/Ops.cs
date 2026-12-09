@@ -18,7 +18,7 @@ namespace LauncherNow
     public sealed class Job
     {
         public string Exe, Args, Hash, Label;
-        public bool Elevate;
+        public bool Elevate, Interactive;
         public int Timeout = 600000;
         public int Code = int.MinValue;
         public string Output;
@@ -47,8 +47,11 @@ namespace LauncherNow
         }
 
         /// <summary>설치 또는 업데이트 작업 만들기 (받은 파일로)</summary>
-        public static Job InstallJob(AppEntry a, string file)
+        public static Job InstallJob(AppEntry a, string file, bool interactive = false)
         {
+            // 새로 설치 (창에서): 설치 프로그램의 창을 그대로 — 나만/모든 사용자 · 설치 위치 · 바탕 화면 · 자동 실행을 사용자가 고름 (UAC 는 설치 프로그램이 직접)
+            if (interactive && a.InstallType == "setup")
+                return new Job { Exe = file, Args = "/lang=" + (I18n.En ? "en" : "ko"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false, Interactive = true, Timeout = 3 * 3600 * 1000 };
             if (a.InstallType == "exe")
                 return new Job { Exe = file, Args = a.InstallArgs, Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false };
             bool all = a.Installed ? a.AllUsers : DefaultAllUsers;
@@ -64,6 +67,19 @@ namespace LauncherNow
             if (cmd == null) return null;
             SplitCommand(cmd, out string exe, out string args);
             return new Job { Exe = exe, Args = args, Label = a.Name + " 제거", Elevate = a.AllUsers && !Kit.IsAdmin };
+        }
+
+        // ── 로그온할 때 자동 실행 (HKCU Run, 앱 이름 — 설치 프로그램 · 제거와 같은 값) ──
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        public static bool AutoRun(AppEntry a)
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))
+                return k?.GetValue(a.Name) is string s && a.ExePath != null && s.Trim('"').StartsWith(a.ExePath, StringComparison.OrdinalIgnoreCase);
+        }
+        public static void SetAutoRun(AppEntry a, bool on)
+        {
+            using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey))
+                if (on) k.SetValue(a.Name, "\"" + a.ExePath + "\""); else k.DeleteValue(a.Name, false);
         }
 
         public static void SplitCommand(string cmd, out string exe, out string args)
@@ -221,6 +237,9 @@ namespace LauncherNow
             return code == 0 ? true : code == 1 ? false : (bool?)null;
         }
         public static Job ModifyJob(AppEntry a, ModifyItem m, bool on) => new Job { Exe = a.ExePath, Args = on ? m.On : m.Off, Label = a.Name + " · " + m.Label, Elevate = m.Admin && !Kit.IsAdmin, Timeout = 60000 };
+
+        /// <summary>설치 창에서 사용자가 취소 (설치 프로그램 종료 코드 2)</summary>
+        public static bool Cancelled(Job j) => j.Interactive && j.Code == 2;
 
         public static string Explain(int code)
         {
