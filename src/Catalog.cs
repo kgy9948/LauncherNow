@@ -87,8 +87,34 @@ namespace LauncherNow
                     RefreshInstalled();
                     Changed?.Invoke();
                 }
+                if (await FetchIconsAsync().ConfigureAwait(false)) Changed?.Invoke();
             }
             catch (Exception ex) { Kit.Log("카탈로그 받기 실패: " + ex.Message); }
+        }
+
+        public const string IconBaseUrl = "https://kgy9948.github.io/LauncherNow/icons/";
+        static string IconCachePath(string id) => Path.Combine(Kit.DataDir, "icons", string.Concat((id ?? "").Where(char.IsLetterOrDigit)) + ".png");
+
+        /// <summary>exe 에 아이콘이 없는 앱(런처보다 늦게 나온 앱)은 웹사이트의 icons/<앱>.png 를 받아 둔다. 새로 받은 게 있으면 true</summary>
+        static async Task<bool> FetchIconsAsync()
+        {
+            bool any = false;
+            foreach (var a in Apps.ToList())
+            {
+                try
+                {
+                    if (typeof(Catalog).Assembly.GetManifestResourceInfo("icon." + a.Id + ".png") != null) continue;
+                    string f = IconCachePath(a.Id);
+                    if (File.Exists(f) && File.GetLastWriteTimeUtc(f) > DateTime.UtcNow.AddDays(-7)) continue;
+                    var bytes = await Updater.Http.GetByteArrayAsync(IconBaseUrl + Uri.EscapeDataString(a.Id) + ".png").ConfigureAwait(false);
+                    if (bytes.Length < 8 || bytes[0] != 0x89 || bytes[1] != (byte)'P') continue;   // PNG 만
+                    Directory.CreateDirectory(Path.GetDirectoryName(f));
+                    File.WriteAllBytes(f, bytes);
+                    any = true;
+                }
+                catch { }
+            }
+            return any;
         }
 
         static bool Apply(string json)
@@ -204,6 +230,9 @@ namespace LauncherNow
             {
                 var s = typeof(Catalog).Assembly.GetManifestResourceStream("icon." + a.Id + ".png");
                 if (s != null) return Image.FromStream(s);
+                // 런처를 만든 뒤에 나온 앱: 웹사이트에서 받아 둔 아이콘 (FetchIconsAsync)
+                string f = IconCachePath(a.Id);
+                if (File.Exists(f)) using (var fs = File.OpenRead(f)) return new Bitmap(Image.FromStream(fs));
             }
             catch { }
             // 아이콘이 없는 앱: 브랜드 색 타일 + 첫 글자

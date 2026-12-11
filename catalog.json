@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -56,7 +56,7 @@
     },
     {
       "id": "RemoteNow", "name": "RemoteNow", "repo": "kgy9948/RemoteNow", "color": "#2E8BFF", "group": "pc",
-      "desc": "터치 마우스 · 터치 · 트랙패드 · 제스처로 다루는 원격 데스크톱 (서비스로 UAC · 잠금 화면까지, 폰 · 브라우저에서 접속) 버전 1.0.1: 창 깜빡임, 설치 한글, 원격 화면 표시 수정.", "descEn": "Remote desktop by touch mouse, touch, trackpad or gestures (as a service: UAC and the lock screen too; connect from a phone or browser) Version 1.0.1 fixes window flicker, installer text and remote display icons.",
+      "desc": "터치 마우스 · 터치 · 트랙패드 · 제스처로 다루는 원격 데스크톱. 폰 · 브라우저에서 접속하고, 반투명 앱 키보드 · 소리 · 파일 보내기 지원. 서비스나 부팅 작업으로 UAC · 잠금 화면까지 조작", "descEn": "Remote desktop by touch mouse, touch, trackpad or gestures. Connect from a phone or browser, with a see-through app keyboard, sound and file transfer. As a service or boot task it reaches UAC and the lock screen too",
       "flags": ["O:선택 (일반 · 관리자 · 서비스)", "O:선택", "O", "O", "O", "X:업데이트 확인만", "X", "X", "X"],
       "install": { "type": "setup", "asset": "^RemoteNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "RemoteNow", "exe": "RemoteNow.exe", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/RemoteNow/"
