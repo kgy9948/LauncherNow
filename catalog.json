@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -82,6 +82,13 @@
       "install": { "type": "exe", "asset": "^ClaNotiNow\\.exe$", "args": "mode installed" },
       "uninstallArgs": "uninstall --quiet",
       "key": "ClaNotiNow", "exe": "ClaNotiNow.exe"
+    },
+    {
+      "id": "AlarmNow", "name": "AlarmNow", "repo": "kgy9948/AlarmNow", "color": "#F2A505", "group": "pc",
+      "desc": "PC 알람을 폰 · 워치 · 연결된 기기에서도 같이 울림 (하나만 · 고른 것 · 전부, 어디서 꺼도 전부 멈춤)", "descEn": "PC alarms that also ring on your phone, watch and devices (one, some or all; dismiss anywhere stops all)",
+      "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^AlarmNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "AlarmNow", "exe": "AlarmNow.exe", "cli": "AlarmNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/AlarmNow/"
     },
     {
       "id": "IRONSIGHT", "name": "IRONSIGHT", "repo": "kgy9948/IRONSIGHT", "color": "#1FB8D6", "group": "minecraft",
