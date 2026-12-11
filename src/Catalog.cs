@@ -72,11 +72,16 @@ namespace LauncherNow
 
         static double _embeddedVer;
 
+        /// <summary>마지막으로 웹 카탈로그를 받은 때 (창을 다시 볼 때 10분이 지났으면 또 받음)</summary>
+        public static DateTime LastFetch = DateTime.MinValue;
+
         public static async Task FetchRemoteAsync()
         {
+            LastFetch = DateTime.UtcNow;
             try
             {
-                string j = await Updater.Http.GetStringAsync(RemoteUrl + "?t=" + DateTime.UtcNow.Ticks / TimeSpan.TicksPerHour).ConfigureAwait(false);
+                // 10분 단위로 캐시를 넘김 (새 앱이 나오면 런처를 켜 둔 채로도 곧 보이게)
+                string j = await Updater.Http.GetStringAsync(RemoteUrl + "?t=" + DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * 10)).ConfigureAwait(false);
                 var keep = Apps;
                 // 내장본보다 옛 판이면 무시 (웹사이트가 아직 옛 카탈로그일 때)
                 if (MiniJson.Obj(MiniJson.Parse(j)) != null && MiniJson.Num(MiniJson.Parse(j), 0, "version") >= _embeddedVer && Apply(j))

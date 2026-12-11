@@ -145,6 +145,14 @@ namespace LauncherNow
             AddSettingsPage();
             Catalog.Changed += OnCatalog;
             FormClosed += (s, e) => Catalog.Changed -= OnCatalog;
+            // 켜 둔 채로 다시 앞으로 가져오면: 10분이 지났으면 새 앱 · 새 버전을 다시 확인
+            Activated += async (s, e) =>
+            {
+                if (!_startupDone || DateTime.UtcNow - Catalog.LastFetch < TimeSpan.FromMinutes(10)) return;
+                await Catalog.FetchRemoteAsync();
+                await Catalog.FetchReleasesAsync(false);
+                OnCatalog();
+            };
             Shown += async (s, e) =>
             {
                 if (_startupDone) return;
