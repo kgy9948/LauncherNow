@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -89,6 +89,13 @@
       "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^AlarmNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "AlarmNow", "exe": "AlarmNow.exe", "cli": "AlarmNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/AlarmNow/"
+    },
+    {
+      "id": "NetNow", "name": "NetNow", "repo": "kgy9948/NetNow", "color": "#6CA81C", "group": "pc",
+      "desc": "방화벽 상태 · 어떤 프로그램이 어떤 포트를 쓰는지 · 방화벽 규칙 관리 (추가 · 수정 · 삭제)", "descEn": "Firewall status, which program uses which port, and firewall rule management",
+      "flags": ["O:규칙을 바꿀 때", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^NetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "NetNow", "exe": "NetNow.exe", "cli": "NetNow", "site": "https://kgy9948.github.io/NetNow/"
     },
     {
       "id": "IRONSIGHT", "name": "IRONSIGHT", "repo": "kgy9948/IRONSIGHT", "color": "#1FB8D6", "group": "minecraft",
