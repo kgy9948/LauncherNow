@@ -79,7 +79,8 @@ namespace LauncherNow
         public static void SetAutoRun(AppEntry a, bool on)
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey))
-                if (on) k.SetValue(a.Name, "\"" + a.ExePath + "\""); else k.DeleteValue(a.Name, false);
+                if (on) k.SetValue(a.Name, ("\"" + a.ExePath + "\" " + (a.Raw != null ? MiniJson.Str(a.Raw, "autorunArgs") ?? "" : "")).Trim());   // 예: --tray (창 없이 트레이로 시작)
+                else k.DeleteValue(a.Name, false);
         }
 
         public static void SplitCommand(string cmd, out string exe, out string args)
