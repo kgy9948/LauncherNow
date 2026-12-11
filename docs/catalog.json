@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -96,6 +96,13 @@
       "flags": ["O:규칙을 바꿀 때", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^NetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "NetNow", "exe": "NetNow.exe", "cli": "NetNow", "site": "https://kgy9948.github.io/NetNow/"
+    },
+    {
+      "id": "ControlNow", "name": "ControlNow", "repo": "kgy9948/ControlNow", "color": "#9B4DFF", "group": "pc",
+      "desc": "게임 컨트롤러로 PC 를 조작 — 마우스 · 키 · 매크로 · 볼륨 · ReNow · DeckNow", "descEn": "Control the PC with a game controller — mouse, keys, macros, volume, ReNow, DeckNow",
+      "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^ControlNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/ControlNow/"
     },
     {
       "id": "IRONSIGHT", "name": "IRONSIGHT", "repo": "kgy9948/IRONSIGHT", "color": "#1FB8D6", "group": "minecraft",
