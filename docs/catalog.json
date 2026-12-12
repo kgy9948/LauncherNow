@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -103,12 +103,6 @@
       "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^ControlNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/ControlNow/"
-    },
-    {
-      "id": "IRONSIGHT", "name": "IRONSIGHT", "repo": "kgy9948/IRONSIGHT", "color": "#1FB8D6", "group": "minecraft",
-      "desc": "바닐라 마인크래프트를 전술 FPS 로 바꾸는 데이터팩 + 리소스팩", "descEn": "Data pack + resource pack that turn vanilla Minecraft into a tactical FPS",
-      "flags": ["X", "X", "X", "O", "O", "X:런처가 대신 업데이트", "X", "X", "X"],
-      "install": { "type": "minecraft", "datapack": "IRONSIGHT_datapack.zip", "resourcepack": "IRONSIGHT_resourcepack.zip" }
     },
     {
       "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",

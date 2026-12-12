@@ -139,7 +139,6 @@ namespace LauncherNow
         {
             AddPage("apps", "앱", "", BuildApps);
             AddPage("links", "연결", "", BuildLinks);
-            AddPage("ironsight", "IRONSIGHT", "", BuildIronSight);
             AddFillPage("updates", "업데이트 기록", "", BuildHistory);
             ExtraSettings = BuildLauncherSettings;
             AddSettingsPage();
@@ -159,8 +158,6 @@ namespace LauncherNow
                 _startupDone = true;
                 await Catalog.FetchRemoteAsync();
                 await Catalog.FetchReleasesAsync(false);
-                var irs = Catalog.Apps.FirstOrDefault(a => a.InstallType == "minecraft");
-                if (irs != null) { string m = await IronSight.AutoUpdateAsync(irs); if (m != null && !IsDisposed) { Banner(m, ("닫기", () => Banner(null), false)); Catalog.RefreshInstalled(); OnCatalog(); } }
                 if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.HasUpdate && a.CanUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
             };
         }
@@ -199,8 +196,7 @@ namespace LauncherNow
             sort.SelectedIndexChanged += (s, e) => { Kit.Set("sort", SortIds[sort.SelectedIndex]); RefreshPage(); };
             var bar = L.Row(all, re, view, sort); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
             f.Controls.Add(bar);
-            // IRONSIGHT 는 어느 정렬에서든 맨 끝 (그래서 마인크래프트 묶음도 맨 끝)
-            foreach (var grp in new[] { ("pc", "PC 프로그램"), ("mobile", "모바일"), ("minecraft", "마인크래프트") })
+            foreach (var grp in new[] { ("pc", "PC 프로그램"), ("mobile", "모바일") })
             {
                 var apps = Sorted(Catalog.Apps.Where(a => a.Group == grp.Item1));
                 if (apps.Count == 0) continue;
@@ -226,7 +222,7 @@ namespace LauncherNow
         static string View => Array.IndexOf(ViewIds, Kit.Get("view", "list")) >= 0 ? Kit.Get("view", "list") : "list";
         static string SortBy => Kit.Get("sort", "installed");
         static readonly StringComparer Ko = StringComparer.Create(new System.Globalization.CultureInfo("ko-KR"), true);
-        /// <summary>정렬 (같으면 카탈로그 순서). IRONSIGHT 는 항상 맨 끝</summary>
+        /// <summary>정렬 (같으면 카탈로그 순서)</summary>
         static List<AppEntry> Sorted(IEnumerable<AppEntry> src)
         {
             var l = src.Select((a, i) => (a, i)).ToList();
@@ -239,7 +235,7 @@ namespace LauncherNow
                 case "updates": q = l.OrderByDescending(x => x.a.HasUpdate).ThenByDescending(x => x.a.Installed).ThenBy(x => x.i); break;
                 default: q = l.OrderByDescending(x => x.a.Installed).ThenBy(x => x.i); break;
             }
-            return q.Select(x => x.a).OrderBy(a => a.Id == "IRONSIGHT" ? 1 : 0).ToList();
+            return q.Select(x => x.a).ToList();
         }
 
         AppRow MakeRow(AppEntry a)
@@ -255,12 +251,6 @@ namespace LauncherNow
             if (a.InstallType == "mobile")
             {
                 B("웹사이트", BtnKind.Normal, "", () => { Kit.Open(a.Site ?? "https://kgy9948.github.io/" + a.Id + "/"); return Task.CompletedTask; });
-                return row;
-            }
-            if (a.InstallType == "minecraft")
-            {
-                if (a.HasUpdate) B("업데이트", BtnKind.Primary, "", async () => await IronUpdate(a));
-                B(a.Installed ? "관리" : "설치", a.Installed ? BtnKind.Normal : BtnKind.Primary, "", () => { ShowPage("ironsight"); return Task.CompletedTask; });
                 return row;
             }
             if (!a.Installed)
@@ -456,112 +446,6 @@ namespace LauncherNow
                 Full(c, row);
                 f.Controls.Add(c);
             }
-        }
-
-        // ── IRONSIGHT ──
-        void BuildIronSight(FlowLayoutPanel f)
-        {
-            var t = T.Cur;
-            var a = Catalog.Apps.FirstOrDefault(x => x.InstallType == "minecraft");
-            Header(f, "IRONSIGHT", "마인크래프트 Java 데이터팩 + 리소스팩. 쓰는 런처를 고르면 게임 폴더를 찾아 설치하고, 새 버전이 나오면 자동으로 바꿔 넣습니다.");
-            if (a == null) { f.Controls.Add(L.Text("카탈로그에 IRONSIGHT 가 없습니다.")); return; }
-
-            var st = new TCard("상태");
-            string cur = IronSight.InstalledTag;
-            Full(st, L.Color_(cur.Length > 0 ? "설치됨: " + cur + (a.HasUpdate || (a.Latest?.Tag != null && a.Latest.Tag != cur) ? "  →  새 버전 " + a.Latest.Tag : "  (최신)") : "설치 안 됨" + (a.Latest?.Tag != null ? " · 최신 " + a.Latest.Tag : ""), cur.Length > 0 ? t.Good : t.SubText, true));
-            foreach (var tg in IronSight.Targets) Full(st, Sub("• " + (tg.Label ?? "") + "  " + IronSight.Show(tg.GameDir) + (tg.Worlds.Count > 0 ? "  (세계 " + tg.Worlds.Count + "개)" : "")));
-            var auto = new TCheck("LauncherNow 를 켤 때 새 버전으로 자동 업데이트") { Checked = IronSight.AutoUpdate };
-            auto.CheckedChanged += (s, e) => IronSight.AutoUpdate = auto.Checked;
-            Full(st, auto);
-            if (cur.Length > 0)
-            {
-                var up = new TButton("지금 업데이트 / 다시 넣기", BtnKind.Primary, ""); up.Click += async (s, e) => await IronUpdate(a);
-                var rm = new TButton("제거", BtnKind.Danger, "");
-                rm.Click += (s, e) => { if (Dialogs.Confirm(this, "넣어 둔 IRONSIGHT 데이터팩 · 리소스팩 파일을 지울까요?\n세계(저장 파일)는 지우지 않습니다.", "제거", "취소", true)) { IronSight.Remove(); Catalog.RefreshInstalled(); RefreshPage(); } };
-                Full(st, L.Row(up, rm));
-            }
-            f.Controls.Add(st);
-
-            // 1) 런처
-            var c1 = new TCard("1. 어떤 런처로 마인크래프트를 하나요?", "일반(공식) 마인크래프트 런처인지, 제3자 런처인지 골라 주세요");
-            var lk = new TCombo(300, IronSight.Launchers.Cast<object>().ToArray());
-            int li = Array.IndexOf(IronSight.LauncherKeys, IronSight.LauncherKey);
-            lk.SelectedIndex = li < 0 ? 0 : li;
-            Row(c1, "런처", lk);
-            f.Controls.Add(c1);
-
-            // 2) 게임 폴더 · 세계
-            var c2 = new TCard("2. 넣을 곳", "리소스팩은 게임 폴더에 넣고 켜 두며, 데이터팩은 고른 세계에 넣습니다");
-            var body = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, BackColor = Color.Transparent, Margin = Padding.Empty };
-            Full(c2, body);
-            f.Controls.Add(c2);
-            var targetChecks = new List<(TCheck dir, string path, string label, List<(TCheck c, string w)> worlds)>();
-            string customDir = Kit.Get("ironsight.custom", "");
-            Action fill = null;
-            fill = () =>
-            {
-                body.SuspendLayout();
-                foreach (Control c in body.Controls.Cast<Control>().ToList()) { body.Controls.Remove(c); c.Dispose(); }
-                targetChecks.Clear();
-                string key = IronSight.LauncherKeys[Math.Max(0, lk.SelectedIndex)];
-                var dirs = key == "custom" ? (customDir.Length > 0 && Directory.Exists(customDir) ? new List<(string, string)> { (Path.GetFileName(customDir), customDir) } : new List<(string, string)>()) : IronSight.FindGameDirs(key);
-                var known = IronSight.Targets;
-                if (dirs.Count == 0)
-                    body.Controls.Add(L.Text(key == "custom" ? "아래 '폴더 고르기' 로 .minecraft (또는 인스턴스의 게임 폴더)를 고르세요." : "이 런처의 게임 폴더를 찾지 못했습니다. 마인크래프트를 한 번 실행했는지 확인하거나 '직접 폴더 고르기' 를 쓰세요.", true, 760));
-                foreach (var (label, dir) in dirs)
-                {
-                    var kt = known.FirstOrDefault(x => string.Equals(x.GameDir, dir, StringComparison.OrdinalIgnoreCase));
-                    var dc = new TCheck(label + "   (" + IronSight.Show(dir) + ")") { Checked = kt != null || dirs.Count == 1, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(2)) };
-                    body.Controls.Add(dc);
-                    var wl = new List<(TCheck, string)>();
-                    var worlds = IronSight.Worlds(dir);
-                    if (worlds.Count == 0) body.Controls.Add(new Label { Text = I18n.T("      세계 없음 — 새 세계를 만들 때 데이터 팩 화면에서 넣으세요"), AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent });
-                    foreach (var w in worlds.Take(30))
-                    {
-                        var wc = new TCheck(w) { Checked = kt?.Worlds.Contains(w) == true, Margin = new Padding(T.Dpi(28), T.Dpi(1), 0, T.Dpi(1)) };
-                        body.Controls.Add(wc); wl.Add((wc, w));
-                    }
-                    targetChecks.Add((dc, dir, label, wl));
-                }
-                if (key == "custom")
-                {
-                    var pick = new TButton("폴더 고르기", BtnKind.Normal, "") { Margin = new Padding(0, T.Dpi(8), 0, 0) };
-                    pick.Click += (s, e) => { using (var d = new FolderBrowserDialog { Description = I18n.T("게임 폴더 (resourcepacks · saves 가 있는 폴더)") }) if (d.ShowDialog(this) == DialogResult.OK) { customDir = d.SelectedPath; Kit.Set("ironsight.custom", customDir); fill(); } };
-                    body.Controls.Add(pick);
-                }
-                body.ResumeLayout(true);
-            };
-            lk.SelectedIndexChanged += (s, e) => { IronSight.LauncherKey = IronSight.LauncherKeys[lk.SelectedIndex]; fill(); };
-            fill();
-
-            // 3) 설치
-            var c3 = new TCard("3. 설치");
-            Full(c3, Sub("새 세계에서 쓰려면: 세계 만들기 › 데이터 팩 › '팩 폴더 열기' 에 <게임 폴더>\\IRONSIGHT\\" + IronSight.Dp + " 를 끌어 넣으세요. 데이터팩과 리소스팩은 항상 같은 버전이어야 합니다."));
-            var go = new TButton(cur.Length > 0 ? "이 설정으로 다시 설치" : "설치", BtnKind.Primary, "") { Enabled = a.Released };
-            go.Click += async (s, e) =>
-            {
-                var targets = targetChecks.Where(x => x.dir.Checked).Select(x => new McTarget { GameDir = x.path, Label = x.label, Worlds = x.worlds.Where(w => w.c.Checked).Select(w => w.w).ToList() }).ToList();
-                if (targets.Count == 0) { Dialogs.Info(this, "넣을 게임 폴더를 하나 이상 고르세요."); return; }
-                if (IronSight.MinecraftRunning && !Dialogs.Confirm(this, "마인크래프트가 켜져 있습니다. 리소스팩 파일이 잠겨 있으면 실패할 수 있습니다. 계속할까요?")) return;
-                bool ok = Dialogs.Progress(this, "IRONSIGHT 설치", (p, ct) => IronSight.InstallAsync(a, targets, p, ct));
-                Catalog.RefreshInstalled(); OnCatalog();
-                if (ok) { History("install", new List<AppEntry> { a }, new List<string>()); Dialogs.Info(this, "IRONSIGHT " + a.Latest.Tag + " 를 넣었습니다.\n\n리소스팩은 켜 두었습니다 (다음에 게임을 켤 때 적용). 데이터팩은 고른 세계에 들어갔습니다."); }
-                RefreshPage();
-            };
-            var folder = new TButton("게임 폴더 열기", BtnKind.Normal, "");
-            folder.Click += (s, e) => { var x = targetChecks.FirstOrDefault(y => y.dir.Checked); if (x.path != null) Kit.Open(x.path); };
-            Full(c3, L.Row(go, folder));
-            f.Controls.Add(c3);
-        }
-
-        async Task IronUpdate(AppEntry a)
-        {
-            var targets = IronSight.Targets;
-            if (targets.Count == 0) { ShowPage("ironsight"); return; }
-            bool ok = Dialogs.Progress(this, "IRONSIGHT 업데이트", (p, ct) => IronSight.InstallAsync(a, targets, p, ct));
-            if (ok) History("update", new List<AppEntry> { a }, new List<string>());
-            Catalog.RefreshInstalled(); OnCatalog(); await Task.CompletedTask;
-            if (Page == "ironsight") RefreshPage();
         }
 
         // ── 런처 설정 ──

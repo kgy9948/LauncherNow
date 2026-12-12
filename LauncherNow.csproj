@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    LauncherNow : Now 시리즈 컴패니언 · 런처 (설치 · 제거 · 업데이트 · 앱끼리 연결 · IRONSIGHT 설치)
+    LauncherNow : Now 시리즈 컴패니언 · 런처 (설치 · 제거 · 업데이트 · 앱끼리 연결)
     .NET Framework 4.8 (Windows 10/11 기본 내장) → 런타임 설치 없이 실행.  빌드: dotnet build -c Release
   -->
   <PropertyGroup>
@@ -14,7 +14,7 @@
     <ApplicationIcon>app.ico</ApplicationIcon>
     <PlatformTarget>AnyCPU</PlatformTarget>
     <Prefer32Bit>false</Prefer32Bit>
-    <Version>1.0.9</Version>
+    <Version>1.0.10</Version>
     <Product>LauncherNow</Product>
     <Company>NAMU.LABS</Company>
     <AssemblyTitle>LauncherNow</AssemblyTitle>

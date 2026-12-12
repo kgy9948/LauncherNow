@@ -20,7 +20,7 @@ namespace LauncherNow
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 3 && args[0] == "--worker") return Ops.Worker(args[1], args[2]);
-            if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { IronSight.Demo = true; Catalog.LoadLocal(); return new MainForm(); }); return 0; }
+            if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { Catalog.LoadLocal(); return new MainForm(); }); return 0; }
             if (args.Length > 0 && (!args[0].StartsWith("--") || args[0] == "--help" || args[0] == "-h")) return CliMain(args);
             if (!Kit.SingleInstance()) return 0;
             Catalog.LoadLocal();

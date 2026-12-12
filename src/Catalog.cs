@@ -146,7 +146,8 @@ namespace LauncherNow
                     for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
                     foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
                         a.Modify.Add(new ModifyItem { Label = MiniJson.Str(m, "label"), On = MiniJson.Str(m, "on"), Off = MiniJson.Str(m, "off"), Status = MiniJson.Str(m, "status"), Admin = MiniJson.Bool(m, false, "admin") });
-                    if (a.Id != null && a.Name != null) list.Add(a);
+                    // 1.0.10: IRONSIGHT (마인크래프트 팩) 은 프로젝트가 삭제되어 지원하지 않음 — 예전 카탈로그에 남아 있어도 숨김
+                    if (a.Id != null && a.Name != null && a.InstallType != "minecraft") list.Add(a);
                 }
                 if (list.Count == 0) return false;
                 Apps = list;
@@ -163,7 +164,6 @@ namespace LauncherNow
             foreach (var a in Apps)
             {
                 a.Installed = false; a.InstalledVersion = a.InstallDir = a.QuietUninstall = a.Uninstall = null; a.AllUsers = false;
-                if (a.InstallType == "minecraft") { IronSight.FillState(a); continue; }
                 if (a.Key == null) continue;
                 foreach (var (hive, all) in new[] { (Registry.LocalMachine, true), (Registry.CurrentUser, false) })
                 {
@@ -218,12 +218,6 @@ namespace LauncherNow
             lock (_rel) { if (!_rel.TryGetValue(a.Repo, out var c)) return; a.Latest = c.r; }
             a.LatestAssetUrl = null; a.LatestAssetName = null; a.LatestAssetSize = 0;
             if (a.Latest.Error != null) return;
-            if (a.InstallType == "minecraft")
-            {
-                string dp = MiniJson.Str(a.Raw, "install", "datapack");
-                if (a.Latest.Assets.Any(x => x.Key == dp)) a.LatestAssetUrl = a.Latest.Url;
-                return;
-            }
             if (a.AssetPattern == null) { a.LatestAssetUrl = a.Latest.Url; return; }
             foreach (var kv in a.Latest.Assets)
                 if (Regex.IsMatch(kv.Key, a.AssetPattern, RegexOptions.IgnoreCase)) { a.LatestAssetUrl = kv.Value; a.LatestAssetName = kv.Key; break; }
