@@ -21,7 +21,7 @@
     },
     {
       "id": "QSetNow", "name": "QSetNow", "repo": "kgy9948/QSetNow", "color": "#1DB3A0", "group": "pc",
-      "desc": "윈도우 설치 후 필수 프로그램 · 드라이버 설치, 게임 · 작업 · 사무용 최적화, 시작 프로그램 관리", "descEn": "Post-install setup: essential apps, drivers, Windows tuning presets and startup apps",
+      "desc": "윈도우 설치 후 필수 프로그램 122종(오픈 소스 다수) · 드라이버 설치, 블로트웨어(Edge · Copilot 등) 삭제, 게임 · 작업 · 사무용 최적화, 시작 프로그램 관리", "descEn": "Post-install setup: 122 essential apps (many open source), drivers, bloatware removal (Edge, Copilot…), Windows tuning presets and startup apps",
       "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^QSetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"
