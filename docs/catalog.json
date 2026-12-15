@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -110,6 +110,13 @@
       "flags": ["O:선택 (관리자 모드)", "O", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^NoVRC-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "NoVRC", "exe": "NoVRC.exe", "cli": "NoVRC", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/NoVRC/"
+    },
+    {
+      "id": "GOptiNow", "name": "GOptiNow", "repo": "kgy9948/GOptiNow", "color": "#3B4FF0", "group": "pc",
+      "desc": "게임 최적화 설정 34가지(일반 · 시스템 · 보안 · UAC)를 지금 값 · 권장 값 · 위험도와 함께 바꾸고 전부 되돌리기, 게임 프로필(우선순위 · 코어 · 전원) · 메모리 관리", "descEn": "34 game optimization settings (general, system, security and UAC) with current and recommended values and risk, all revertible; game profiles (priority, cores, power) and memory management",
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^GOptiNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "GOptiNow", "exe": "GOptiNow.exe", "cli": "GOptiNow", "site": "https://kgy9948.github.io/GOptiNow/"
     },
     {
       "id": "TaskNow", "name": "TaskNow", "repo": "kgy9948/TaskNow", "color": "#0FB5D0", "group": "mobile",
