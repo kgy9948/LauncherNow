@@ -199,6 +199,33 @@ private fun SelfUpdate() {
     }
 }
 
+/** 설정 안: LauncherNow 자신의 버전 · 업데이트 확인 · 업데이트 */
+@Composable
+private fun SelfVersion() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val cur = Store.installed[ctx.packageName] ?: ""
+    val rel = Store.releases[Store.SELF]
+    val upd = rel?.apkUrl != null && newer(rel.version, parseVersion(cur))
+    val prog = Store.progress[Store.SELF]
+    Text(t("LauncherNow 업데이트", "LauncherNow updates"), fontWeight = FontWeight.Bold, color = p.text)
+    val line = when {
+        Store.loading -> t("확인하는 중…", "Checking…")
+        rel?.error != null -> t("확인하지 못했습니다: ", "Couldn't check: ") + rel.error
+        upd -> t("새 버전 v${rel!!.versionText} 이 있습니다 (지금 v$cur)", "Version ${rel!!.versionText} is available (now $cur)")
+        rel != null -> t("최신 버전입니다 · v$cur", "Up to date · v$cur")
+        else -> t("지금 v$cur", "Now v$cur")
+    }
+    Text(line, fontSize = 14.sp, color = if (upd) p.warn else if (rel?.error != null) p.warn else p.sub)
+    if (Store.checkedAt > 0) Text(t("마지막 확인 ", "Last checked ") + android.text.format.DateFormat.getTimeFormat(ctx).format(java.util.Date(Store.checkedAt)), fontSize = 12.sp, color = p.sub)
+    if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (upd) Button(onClick = { scope.launch { Store.install(ctx, Store.SELF, rel!!) } }, enabled = prog == null, shape = Btn) { Text(t("업데이트", "Update")) }
+        OutlinedButton(onClick = { scope.launch { Store.refresh(ctx, force = true) } }, enabled = !Store.loading && prog == null, shape = Btn) { Text(t("업데이트 확인", "Check for updates")) }
+    }
+}
+
 @Composable
 private fun Settings() {
     val p = LocalPal.current
@@ -210,6 +237,7 @@ private fun Settings() {
                 FilterChip(Store.theme == k, { Store.saveTheme(k) }, label = { Text(l) })
             }
         }
+        SelfVersion()
         Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[LauncherNow Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }

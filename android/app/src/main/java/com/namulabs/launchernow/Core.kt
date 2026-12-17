@@ -73,6 +73,8 @@ object Store {
     val progress = mutableStateMapOf<String, Int>()
     var status by mutableStateOf<String?>(null)
     var loading by mutableStateOf(false)
+    /** 마지막으로 새 버전을 확인한 시각 (ms, 0 = 아직) */
+    var checkedAt by mutableStateOf(0L)
     var theme by mutableStateOf("system")
 
     fun init(ctx: Context) {
@@ -121,7 +123,7 @@ object Store {
         checkInstalled(ctx)
         // 릴리스는 앱마다 (ServerNow · ClientNow 처럼 한 저장소에 APK 가 여럿이어도 각자 맞는 것). 같은 저장소는 한 번만 묻는다
         val keys = apps.filter { it.mobile }.map { it.id } + SELF
-        val fetched = HashMap<String, org.json.JSONObject?>()
+        val fetched = HashMap<String, org.json.JSONArray?>()
         for (key in keys) {
             val cachedAt = p.getLong("rel.at.$key", 0)
             if (!force && releases.containsKey(key) && System.currentTimeMillis() - cachedAt < 30 * 60_000) continue
@@ -131,6 +133,7 @@ object Store {
             releases[key] = r
             if (r.error == null) p.edit().putLong("rel.at.$key", System.currentTimeMillis()).apply()
         }
+        checkedAt = System.currentTimeMillis()
         for (a in apps) if (!icons.containsKey(a.id)) loadIcon(ctx, a.id)?.let { icons[a.id] = it }
         loading = false
     }
@@ -142,28 +145,36 @@ object Store {
     }
 
     /** 저장소의 최신 릴리스 (APK 는 패턴이 맞는 것, LauncherNow 자신은 LauncherNow-버전.apk) */
-    private suspend fun latest(repo: String, pattern: Regex?, memo: HashMap<String, JSONObject?>): Release = withContext(Dispatchers.IO) {
+    /**
+     * 저장소의 최근 릴리스들에서 패턴이 맞는 APK 중 가장 높은 버전.
+     * (PC 앱만 새로 낸 릴리스가 '최신'이어도, 그 전 릴리스의 APK 를 찾는다 — LauncherNow 자신도 마찬가지)
+     */
+    private suspend fun latest(repo: String, pattern: Regex?, memo: HashMap<String, org.json.JSONArray?>): Release = withContext(Dispatchers.IO) {
         try {
-            val j = if (memo.containsKey(repo)) memo[repo] ?: return@withContext Release("", null, null, null, 0, "HTTP") else {
-                val req = Request.Builder().url("https://api.github.com/repos/$repo/releases/latest").header("Accept", "application/vnd.github+json").header("User-Agent", "LauncherNow-Android").build()
+            val list = if (memo.containsKey(repo)) memo[repo] ?: return@withContext Release("", null, null, null, 0, "HTTP") else {
+                val req = Request.Builder().url("https://api.github.com/repos/$repo/releases?per_page=20").header("Accept", "application/vnd.github+json").header("User-Agent", "LauncherNow-Android").build()
                 val got = http.newCall(req).execute().use { r ->
                     if (r.code == 403) return@withContext Release("", null, null, null, 0, t("GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시", "GitHub rate limit reached. Try again later"))
                     if (!r.isSuccessful) { memo[repo] = null; return@withContext Release("", null, null, null, 0, "HTTP ${r.code}") }
-                    JSONObject(r.body!!.string())
+                    org.json.JSONArray(r.body!!.string())
                 }
                 memo[repo] = got; got
             }
-            run {
-                val tag = j.optString("tag_name")
-                var url: String? = null; var name: String? = null; var size = 0L
-                val assets = j.optJSONArray("assets")
-                if (assets != null) for (i in 0 until assets.length()) {
+            var best: Release? = null; var firstTag = ""
+            for (k in 0 until list.length()) {
+                val j = list.getJSONObject(k)
+                if (j.optBoolean("draft") || j.optBoolean("prerelease")) continue
+                val tag = j.optString("tag_name"); if (firstTag.isEmpty()) firstTag = tag
+                val assets = j.optJSONArray("assets") ?: continue
+                for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i); val n = a.optString("name")
-                    if (pattern?.matches(n) == true || (pattern == null && n.endsWith(".apk", true))) { url = a.optString("browser_download_url"); name = n; size = a.optLong("size") }
+                    if (pattern?.matches(n) == true || (pattern == null && n.endsWith(".apk", true))) {
+                        val r = Release(tag, parseVersion(n) ?: parseVersion(tag), a.optString("browser_download_url"), n, a.optLong("size"))
+                        if (best == null || newer(r.version, best!!.version)) best = r
+                    }
                 }
-                // 버전: APK 이름이 있으면 그 이름에서 (DeckNow 처럼 태그와 같지만, 안전하게)
-                Release(tag, parseVersion(name) ?: parseVersion(tag), url, name, size)
             }
+            best ?: Release(firstTag, null, null, null, 0)
         } catch (e: Exception) { Release("", null, null, null, 0, e.message ?: e.javaClass.simpleName) }
     }
 
