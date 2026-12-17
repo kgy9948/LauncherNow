@@ -198,15 +198,54 @@ namespace LauncherNow
         public static async Task FetchReleasesAsync(bool force)
         {
             var repos = Apps.Where(a => a.Repo != null && a.InstallType != "mobile").Select(a => a.Repo).Distinct().ToList();
-            await Task.WhenAll(repos.Select(r => ReleaseFor(r, force))).ConfigureAwait(false);
+            var man = await ManifestAsync().ConfigureAwait(false);
+            await Task.WhenAll(repos.Select(r => ReleaseFor(r, force, man))).ConfigureAwait(false);
             foreach (var a in Apps) ApplyRelease(a);
             Changed?.Invoke();
         }
 
-        static async Task<ReleaseInfo> ReleaseFor(string repo, bool force)
+        // 사이트가 30분마다 만드는 모든 저장소의 최근 릴리스 목록 (안드로이드 LauncherNow 와 같은 파일).
+        // 저장소 20개를 하나씩 GitHub API 로 물으면 시간당 60회 한도에 걸려 새 버전이 안 보이므로, 이 파일을 먼저 읽는다.
+        public const string ReleasesUrl = "https://kgy9948.github.io/releases.json";
+        const string Owner = "kgy9948";
+
+        /// <summary>releases.json 의 repos (저장소 이름 → 최근 릴리스 배열). 못 받았거나 3시간보다 오래됐으면 (자동 갱신이 멈춤) null → 저장소마다 API 로</summary>
+        static async Task<Dictionary<string, object>> ManifestAsync()
+        {
+            try
+            {
+                string j = await Updater.Http.GetStringAsync(ReleasesUrl + "?t=" + DateTime.UtcNow.Ticks / (TimeSpan.TicksPerMinute * 5)).ConfigureAwait(false);
+                var m = MiniJson.Parse(j);
+                if (MiniJson.Str(m, "owner") != Owner) return null;
+                long gen = (long)MiniJson.Num(m, 0, "generated");
+                if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() - gen > 3 * 3600) { Kit.Log("releases.json 이 오래됨 → 저장소마다 확인"); return null; }
+                return MiniJson.Obj(MiniJson.Get(m, "repos"));
+            }
+            catch (Exception ex) { Kit.Log("releases.json 받기 실패: " + ex.GetBaseException().Message); return null; }
+        }
+
+        /// <summary>releases.json 에서 저장소의 최신 정식 릴리스 (GitHub 의 releases/latest 와 같게: 초안 · 사전 릴리스 제외). 없으면 null</summary>
+        static ReleaseInfo FromManifest(Dictionary<string, object> man, string repo)
+        {
+            if (man == null || !repo.StartsWith(Owner + "/", StringComparison.OrdinalIgnoreCase)) return null;
+            if (!man.TryGetValue(repo.Substring(Owner.Length + 1), out var rels)) return null;
+            var rel = (MiniJson.Arr(rels) ?? new List<object>()).FirstOrDefault(x => !MiniJson.Bool(x, false, "prerelease"));
+            if (rel == null) return null;
+            var r = new ReleaseInfo { Url = MiniJson.Str(rel, "html_url") ?? "https://github.com/" + repo + "/releases" };
+            r.Tag = MiniJson.Str(rel, "tag_name") ?? "";
+            r.Ver = Updater.Parse(r.Tag);
+            if (r.Ver == null) return null;
+            r.Notes = MiniJson.Str(rel, "body") ?? "";
+            if (DateTime.TryParse(MiniJson.Str(rel, "published_at") ?? "", null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var pub)) r.Published = pub;
+            foreach (var a in MiniJson.Arr(MiniJson.Get(rel, "assets")) ?? new List<object>())
+                r.Assets.Add(new KeyValuePair<string, string>(MiniJson.Str(a, "name") ?? "", MiniJson.Str(a, "browser_download_url")));
+            return r;
+        }
+
+        static async Task<ReleaseInfo> ReleaseFor(string repo, bool force, Dictionary<string, object> man)
         {
             lock (_rel) if (!force && _rel.TryGetValue(repo, out var c) && (DateTime.UtcNow - c.at).TotalMinutes < 30 && c.r.Error == null) return c.r;
-            var r = await Updater.LatestAsync(repo, "-").ConfigureAwait(false);
+            var r = FromManifest(man, repo) ?? await Updater.LatestAsync(repo, "-").ConfigureAwait(false);
             if (r.Error != null) Kit.Log("릴리스 확인 실패 " + repo + ": " + r.Error);
             lock (_rel) _rel[repo] = (DateTime.UtcNow, r);
             return r;
