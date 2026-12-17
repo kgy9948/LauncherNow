@@ -1,5 +1,5 @@
 {
-  "version": 9,
+  "version": 10,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -123,6 +123,20 @@
       "desc": "휴대폰 관리: 배터리 먹는 앱 · 무거운 앱 · 파일 · 메모리 (Android)", "descEn": "Phone manager: battery drainers, heavy apps and files, memory (Android)",
       "flags": ["X", "X", "X", "X", "X", "X", "X", "X", "X"],
       "install": { "type": "mobile" }
+    },
+    {
+      "id": "ShareNow", "name": "ShareNow", "repo": "kgy9948/ShareNow", "color": "#2F7FEA", "group": "pc",
+      "desc": "어떤 기기든 주고받기 — 파일 · 글 · 클립보드를 QR · 링크 · 웹 · Wi-Fi · 블루투스로, 받는 쪽은 앱이 없어도", "descEn": "Send files, text and your clipboard to any device by QR, link, web, Wi-Fi or Bluetooth; no app needed on the other side",
+      "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^ShareNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "ShareNow", "exe": "ShareNow.exe", "site": "https://kgy9948.github.io/ShareNow/"
+    },
+    {
+      "id": "PlayNow", "name": "PlayNow", "repo": "kgy9948/PlayNow", "color": "#E84A9A", "group": "pc",
+      "desc": "원격 플레이 · 휴대용 게임기를 위한 PC 콘솔 홈 — 게임패드 메뉴 · 한글 화상 키보드 · 키 맵핑, Sunshine · Apollo · Parsec 감지, 잠금 화면부터", "descEn": "A PC console home for remote play and handhelds — gamepad menus, on-screen keyboard and key mapping; detects Sunshine, Apollo and Parsec; works from the lock screen",
+      "flags": ["O:선택", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^PlayNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "PlayNow", "exe": "PlayNow.exe", "cli": "PlayNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/PlayNow/"
     },
     {
       "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",
