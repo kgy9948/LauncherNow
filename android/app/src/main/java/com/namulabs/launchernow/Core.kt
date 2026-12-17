@@ -57,6 +57,8 @@ fun newer(a: List<Int>?, b: List<Int>?): Boolean {
 
 object Store {
     const val CATALOG_URL = "https://kgy9948.github.io/LauncherNow/catalog.json"
+    /** 사이트가 30분마다 만드는 모든 저장소의 최근 릴리스 목록 */
+    const val RELEASES_URL = "https://kgy9948.github.io/releases.json"
     const val ICON_URL = "https://kgy9948.github.io/LauncherNow/icons/"
     const val SELF_REPO = "kgy9948/LauncherNow"
     /** releases · progress 에서 LauncherNow 자신을 가리키는 키 */
@@ -124,6 +126,20 @@ object Store {
         // 릴리스는 앱마다 (ServerNow · ClientNow 처럼 한 저장소에 APK 가 여럿이어도 각자 맞는 것). 같은 저장소는 한 번만 묻는다
         val keys = apps.filter { it.mobile }.map { it.id } + SELF
         val fetched = HashMap<String, org.json.JSONArray?>()
+        // 먼저 사이트의 releases.json (모든 저장소의 최근 릴리스 · GitHub API 시간당 60회 한도와 무관). 없으면 저장소마다 API 로
+        withContext(Dispatchers.IO) {
+            runCatching {
+                http.newCall(Request.Builder().url(RELEASES_URL + "?t=" + System.currentTimeMillis() / 300_000).build()).execute().use { r ->
+                    if (r.isSuccessful) {
+                        val m = JSONObject(r.body!!.string())
+                        val repos = m.optJSONObject("repos")
+                        // 3시간보다 오래된 목록은 믿지 않는다 (자동 갱신이 멈췄을 때) → 저장소마다 API 로
+                        val fresh = System.currentTimeMillis() / 1000 - m.optLong("generated") < 3 * 3600
+                        if (repos != null && fresh) for (name in repos.keys()) fetched["kgy9948/$name"] = repos.getJSONArray(name)
+                    }
+                }
+            }
+        }
         for (key in keys) {
             val cachedAt = p.getLong("rel.at.$key", 0)
             if (!force && releases.containsKey(key) && System.currentTimeMillis() - cachedAt < 30 * 60_000) continue
