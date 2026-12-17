@@ -1,0 +1,241 @@
+package com.namulabs.launchernow
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import org.json.JSONObject
+import java.io.File
+import java.util.Locale
+import java.util.concurrent.TimeUnit
+
+class App : Application() {
+    override fun onCreate() { super.onCreate(); Store.init(this) }
+}
+
+/** 한국어 · English: 폰 언어를 따른다 */
+fun t(ko: String, en: String) = if (Locale.getDefault().language == "ko") ko else en
+
+/** 카탈로그의 앱 하나 (PC LauncherNow 와 같은 catalog.json — mobile 이 있으면 폰 앱) */
+data class AppItem(
+    val id: String, val name: String, val repo: String, val color: Long, val group: String,
+    val desc: String, val descEn: String, val site: String?, val pkg: String?, val apkPattern: Regex?,
+) {
+    val mobile get() = pkg != null
+    val description get() = t(desc, descEn.ifEmpty { desc })
+    val siteUrl get() = site ?: if (id == "ClientNow") "https://kgy9948.github.io/ServerNow/client/" else "https://kgy9948.github.io/$id/"
+}
+
+data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?, val apkName: String?, val apkSize: Long, val error: String? = null) {
+    val versionText get() = version?.joinToString(".") ?: tag
+}
+
+fun parseVersion(s: String?): List<Int>? {
+    val m = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(s ?: "") ?: return null
+    return listOf(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].ifEmpty { "0" }.toInt())
+}
+fun newer(a: List<Int>?, b: List<Int>?): Boolean {
+    if (a == null) return false; if (b == null) return true
+    for (i in 0 until 3) if (a[i] != b[i]) return a[i] > b[i]
+    return false
+}
+
+object Store {
+    const val CATALOG_URL = "https://kgy9948.github.io/LauncherNow/catalog.json"
+    const val ICON_URL = "https://kgy9948.github.io/LauncherNow/icons/"
+    const val SELF_REPO = "kgy9948/LauncherNow"
+    /** releases · progress 에서 LauncherNow 자신을 가리키는 키 */
+    const val SELF = "self"
+    private lateinit var p: SharedPreferences
+    private lateinit var appCtx: Context
+    val http: OkHttpClient by lazy { OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build() }
+
+    var apps by mutableStateOf<List<AppItem>>(emptyList()); private set
+    val releases = mutableStateMapOf<String, Release>()
+    val installed = mutableStateMapOf<String, String?>()     // 패키지 → 설치된 versionName (없으면 null)
+    val icons = mutableStateMapOf<String, Bitmap>()
+    /** 받는 중: 앱 id → 0..100 */
+    val progress = mutableStateMapOf<String, Int>()
+    var status by mutableStateOf<String?>(null)
+    var loading by mutableStateOf(false)
+    var theme by mutableStateOf("system")
+
+    fun init(ctx: Context) {
+        appCtx = ctx.applicationContext
+        p = ctx.getSharedPreferences("launchernow", Context.MODE_PRIVATE)
+        theme = p.getString("theme", "system") ?: "system"
+        // 받아 둔 카탈로그가 내장본보다 새 판이면 그것, 아니면 내장본
+        val builtIn = ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }
+        val cached = p.getString("catalog", null)
+        val use = if (cached != null && JSONObject(cached).optInt("version") > JSONObject(builtIn).optInt("version")) cached else builtIn
+        apps = parse(use)
+        File(ctx.cacheDir, "apk").listFiles()?.forEach { it.delete() }
+    }
+
+    fun saveTheme(v: String) { theme = v; p.edit().putString("theme", v).apply() }
+
+    private fun parse(json: String): List<AppItem> {
+        val a = JSONObject(json).optJSONArray("apps") ?: return emptyList()
+        return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
+            val m = o.optJSONObject("mobile")
+            AppItem(
+                id = o.optString("id"), name = o.optString("name"), repo = o.optString("repo"),
+                color = runCatching { java.lang.Long.parseLong(o.optString("color", "#4F6BFF").removePrefix("#"), 16) or 0xFF000000 }.getOrDefault(0xFF4F6BFF),
+                group = o.optString("group"), desc = o.optString("desc"), descEn = o.optString("descEn"),
+                site = o.optString("site").ifEmpty { null }, pkg = m?.optString("package")?.ifEmpty { null },
+                apkPattern = m?.optString("apk")?.ifEmpty { null }?.let { runCatching { Regex(it, RegexOption.IGNORE_CASE) }.getOrNull() })
+        }.filter { it.id.isNotEmpty() }
+    }
+
+    /** 웹 카탈로그 · 설치 상태 · 최신 릴리스 · 아이콘을 다시 읽는다 */
+    suspend fun refresh(ctx: Context, force: Boolean = false) {
+        loading = true
+        withContext(Dispatchers.IO) {
+            runCatching {
+                http.newCall(Request.Builder().url(CATALOG_URL + "?t=" + System.currentTimeMillis() / 600_000).build()).execute().use { r ->
+                    if (r.isSuccessful) {
+                        val j = r.body!!.string()
+                        if (JSONObject(j).optInt("version") >= JSONObject(ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }).optInt("version")) {
+                            val list = parse(j)
+                            if (list.isNotEmpty()) { p.edit().putString("catalog", j).apply(); withContext(Dispatchers.Main) { apps = list } }
+                        }
+                    }
+                }
+            }
+        }
+        checkInstalled(ctx)
+        // 릴리스는 앱마다 (ServerNow · ClientNow 처럼 한 저장소에 APK 가 여럿이어도 각자 맞는 것). 같은 저장소는 한 번만 묻는다
+        val keys = apps.filter { it.mobile }.map { it.id } + SELF
+        val fetched = HashMap<String, org.json.JSONObject?>()
+        for (key in keys) {
+            val cachedAt = p.getLong("rel.at.$key", 0)
+            if (!force && releases.containsKey(key) && System.currentTimeMillis() - cachedAt < 30 * 60_000) continue
+            val repo = if (key == SELF) SELF_REPO else apps.first { it.id == key }.repo
+            val pattern = if (key == SELF) Regex("^LauncherNow-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE) else apps.first { it.id == key }.apkPattern
+            val r = latest(repo, pattern, fetched)
+            releases[key] = r
+            if (r.error == null) p.edit().putLong("rel.at.$key", System.currentTimeMillis()).apply()
+        }
+        for (a in apps) if (!icons.containsKey(a.id)) loadIcon(ctx, a.id)?.let { icons[a.id] = it }
+        loading = false
+    }
+
+    fun checkInstalled(ctx: Context) {
+        val pm = ctx.packageManager
+        for (a in apps) a.pkg?.let { pkg -> installed[pkg] = runCatching { pm.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull() }
+        installed[ctx.packageName] = runCatching { pm.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
+    }
+
+    /** 저장소의 최신 릴리스 (APK 는 패턴이 맞는 것, LauncherNow 자신은 LauncherNow-버전.apk) */
+    private suspend fun latest(repo: String, pattern: Regex?, memo: HashMap<String, JSONObject?>): Release = withContext(Dispatchers.IO) {
+        try {
+            val j = if (memo.containsKey(repo)) memo[repo] ?: return@withContext Release("", null, null, null, 0, "HTTP") else {
+                val req = Request.Builder().url("https://api.github.com/repos/$repo/releases/latest").header("Accept", "application/vnd.github+json").header("User-Agent", "LauncherNow-Android").build()
+                val got = http.newCall(req).execute().use { r ->
+                    if (r.code == 403) return@withContext Release("", null, null, null, 0, t("GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시", "GitHub rate limit reached. Try again later"))
+                    if (!r.isSuccessful) { memo[repo] = null; return@withContext Release("", null, null, null, 0, "HTTP ${r.code}") }
+                    JSONObject(r.body!!.string())
+                }
+                memo[repo] = got; got
+            }
+            run {
+                val tag = j.optString("tag_name")
+                var url: String? = null; var name: String? = null; var size = 0L
+                val assets = j.optJSONArray("assets")
+                if (assets != null) for (i in 0 until assets.length()) {
+                    val a = assets.getJSONObject(i); val n = a.optString("name")
+                    if (pattern?.matches(n) == true || (pattern == null && n.endsWith(".apk", true))) { url = a.optString("browser_download_url"); name = n; size = a.optLong("size") }
+                }
+                // 버전: APK 이름이 있으면 그 이름에서 (DeckNow 처럼 태그와 같지만, 안전하게)
+                Release(tag, parseVersion(name) ?: parseVersion(tag), url, name, size)
+            }
+        } catch (e: Exception) { Release("", null, null, null, 0, e.message ?: e.javaClass.simpleName) }
+    }
+
+    private suspend fun loadIcon(ctx: Context, id: String): Bitmap? = withContext(Dispatchers.IO) {
+        val f = File(ctx.filesDir, "icons/$id.png")
+        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7 * 86400_000L) return@withContext BitmapFactory.decodeFile(f.path)
+        runCatching {
+            http.newCall(Request.Builder().url(ICON_URL + id + ".png").build()).execute().use { r ->
+                if (!r.isSuccessful) return@use null
+                val bytes = r.body!!.bytes()
+                f.parentFile?.mkdirs(); f.writeBytes(bytes)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        }.getOrNull() ?: if (f.exists()) BitmapFactory.decodeFile(f.path) else null
+    }
+
+    // ── 설치 · 열기 · 지우기 ──
+    fun open(ctx: Context, pkg: String) {
+        val i = ctx.packageManager.getLaunchIntentForPackage(pkg)
+        if (i == null) { status = t("열 수 있는 화면이 없는 앱입니다", "This app has no screen to open"); return }
+        ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
+    fun uninstall(ctx: Context, pkg: String) {
+        runCatching { ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    fun openUrl(ctx: Context, url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+
+    /** APK 를 받아 Android 설치 화면을 연다 (처음 한 번은 '이 출처의 앱 설치 허용') */
+    suspend fun install(ctx: Context, key: String, r: Release) {
+        val url = r.apkUrl ?: run { status = t("이 릴리스에는 안드로이드 앱(APK)이 없습니다", "This release has no Android app (APK)"); return }
+        if (progress.containsKey(key)) return
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+            status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for LauncherNow, then come back and tap again")
+            runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            return
+        }
+        status = null; progress[key] = 0
+        val file = try {
+            withContext(Dispatchers.IO) {
+                val dir = File(ctx.cacheDir, "apk").apply { mkdirs() }
+                val f = File(dir, r.apkName ?: "$key.apk")
+                val part = File(dir, f.name + ".part")
+                http.newCall(Request.Builder().url(url).header("User-Agent", "LauncherNow-Android").build()).execute().use { resp ->
+                    if (!resp.isSuccessful) throw java.io.IOException("HTTP ${resp.code}")
+                    val body = resp.body ?: throw java.io.IOException("empty")
+                    val total = body.contentLength().takeIf { it > 0 } ?: r.apkSize
+                    var done = 0L; var lastP = -1
+                    body.byteStream().use { inp ->
+                        part.outputStream().use { out ->
+                            val buf = ByteArray(64 * 1024)
+                            while (true) {
+                                val n = inp.read(buf); if (n < 0) break
+                                out.write(buf, 0, n); done += n
+                                if (total > 0) { val pc = (done * 100 / total).toInt(); if (pc != lastP) { lastP = pc; withContext(Dispatchers.Main) { progress[key] = pc } } }
+                            }
+                        }
+                    }
+                    if (total > 0 && done != total) throw java.io.IOException(t("받은 크기가 맞지 않습니다", "Size mismatch") + " ($done / $total)")
+                }
+                f.delete(); if (!part.renameTo(f)) throw java.io.IOException("rename")
+                f
+            }
+        } catch (e: Exception) {
+            progress.remove(key); status = t("받지 못했습니다: ", "Download failed: ") + (e.message ?: e.javaClass.simpleName); return
+        }
+        progress.remove(key)
+        try {
+            val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".apk", file)
+            ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) { status = t("설치 화면을 열지 못했습니다: ", "Could not open the installer: ") + (e.message ?: e.javaClass.simpleName) }
+    }
+}

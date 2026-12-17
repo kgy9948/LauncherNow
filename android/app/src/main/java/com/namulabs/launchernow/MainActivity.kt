@@ -1,0 +1,221 @@
+package com.namulabs.launchernow
+
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+/** Now 앱 공통 '심플 라이트 · 심플 다크' (포인트 색만 LauncherNow 남색) */
+class Pal(val dark: Boolean, val window: Color, val surface: Color, val border: Color, val text: Color, val sub: Color, val accent: Color, val good: Color, val warn: Color)
+private fun c(rgb: Long) = Color(0xFF000000 or rgb)
+private val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x4F6BFF), c(0x2EA043), c(0xD68C00))
+private val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x6F86FF), c(0x46D17E), c(0xFFC14D))
+private val LocalPal = staticCompositionLocalOf { Dark }
+private val Shape = RoundedCornerShape(16.dp)
+private val Btn = RoundedCornerShape(11.dp)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val dark = when (Store.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            DisposableEffect(dark) {
+                enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(0xE6FFFFFF.toInt(), 0x801B1B1B.toInt()) { dark })
+                onDispose {}
+            }
+            val p = if (dark) Dark else Light
+            CompositionLocalProvider(LocalPal provides p) {
+                val scheme = if (dark) darkColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
+                             else lightColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
+                MaterialTheme(colorScheme = scheme) { Surface(Modifier.fillMaxSize(), color = p.window) { Screen(this) } }
+            }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // 설치 · 지우기 화면에서 돌아오면 설치 상태를 다시 본다
+        lifecycleScope.launch { Store.refresh(this@MainActivity) }
+    }
+}
+
+@Composable
+private fun Screen(act: MainActivity) {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var tab by remember { mutableStateOf(0) }
+    fun rank(a: AppItem): Int {
+        val have = Store.installed[a.pkg] ?: return 2
+        val r = Store.releases[a.id]
+        return if (r?.version != null && newer(r.version, parseVersion(have))) 0 else 1
+    }
+    val mobile = Store.apps.filter { it.mobile }.sortedBy { rank(it) }
+    val updates = mobile.count { rank(it) == 0 }
+    val pc = Store.apps.filter { it.group != "mobile" }
+    LazyColumn(Modifier.fillMaxSize().systemBarsPadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("LauncherNow", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.text)
+                    Text(t("Now 시리즈 · RealCam 을 한곳에서 설치 · 업데이트", "Install and update the Now series and RealCam in one place"), fontSize = 13.sp, color = p.sub)
+                }
+                if (Store.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else TextButton(onClick = { scope.launch { Store.refresh(ctx, force = true) } }) { Text(t("새로 고침", "Refresh")) }
+            }
+        }
+        item { SelfUpdate() }
+        Store.status?.let { s -> item { Card(p) { Text(s, color = p.warn, fontSize = 14.sp); TextButton(onClick = { Store.status = null }) { Text(t("닫기", "Dismiss")) } } } }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(tab == 0, { tab = 0 }, label = { Text(t("폰 · 태블릿 앱", "Phone & tablet apps") + " ${mobile.size}" + if (updates > 0) t(" · 업데이트 $updates", " · $updates updates") else "") })
+                FilterChip(tab == 1, { tab = 1 }, label = { Text(t("PC 앱", "PC apps") + " ${pc.size}") })
+            }
+        }
+        if (tab == 0) {
+            items(mobile, key = { it.id }) { MobileCard(it) }
+            item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'LauncherNow 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from LauncherNow."), fontSize = 12.sp, color = p.sub) }
+        } else {
+            items(pc, key = { it.id }) { PcCard(it) }
+            item { Text(t("PC 앱은 PC 의 LauncherNow 로 설치하세요. 여기서는 소개 페이지를 엽니다.", "Install PC apps with LauncherNow on the PC. Here you can open their pages."), fontSize = 12.sp, color = p.sub) }
+        }
+        item { Settings() }
+    }
+}
+
+@Composable
+private fun Card(p: Pal, content: @Composable ColumnScope.() -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = Shape, color = p.surface, border = if (p.dark) null else BorderStroke(1.dp, p.border)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+    }
+}
+
+@Composable
+private fun Icon(a: AppItem) {
+    val bmp = Store.icons[a.id]
+    if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
+    else Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(a.color)), contentAlignment = Alignment.Center) {
+        Text(a.name.take(1), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+    }
+}
+
+@Composable
+private fun MobileCard(a: AppItem) {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val pkg = a.pkg!!
+    val have = Store.installed[pkg]
+    val rel = Store.releases[a.id]
+    val upd = have != null && rel?.version != null && newer(rel.version, parseVersion(have))
+    val prog = Store.progress[a.id]
+    Card(p) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(a)
+            Column(Modifier.weight(1f)) {
+                Text(a.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.text)
+                val state = when {
+                    have == null -> t("설치 안 됨", "Not installed") + (rel?.version?.let { " · v" + rel.versionText } ?: "")
+                    upd -> t("새 버전 ", "Update ") + "v${rel!!.versionText}" + t(" (지금 v$have)", " (now v$have)")
+                    else -> t("설치됨 · v", "Installed · v") + have
+                }
+                Text(state, fontSize = 13.sp, color = if (upd) p.warn else if (have != null) p.good else p.sub)
+            }
+        }
+        Text(a.description, fontSize = 14.sp, color = p.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (rel?.error != null && have == null) Text(rel.error, fontSize = 12.sp, color = p.warn)
+        if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                have == null -> Button(onClick = { rel?.let { scope.launch { Store.install(ctx, a.id, it) } } }, enabled = rel?.apkUrl != null && prog == null, shape = Btn) { Text(t("설치", "Install")) }
+                upd -> Button(onClick = { scope.launch { Store.install(ctx, a.id, rel!!) } }, enabled = prog == null, shape = Btn) { Text(t("업데이트", "Update")) }
+                else -> Button(onClick = { Store.open(ctx, pkg) }, shape = Btn) { Text(t("열기", "Open")) }
+            }
+            if (have != null && upd) OutlinedButton(onClick = { Store.open(ctx, pkg) }, shape = Btn) { Text(t("열기", "Open")) }
+            if (have != null) OutlinedButton(onClick = { Store.uninstall(ctx, pkg) }, shape = Btn) { Text(t("삭제", "Remove")) }
+            TextButton(onClick = { Store.openUrl(ctx, a.siteUrl) }) { Text(t("사이트", "Site")) }
+        }
+    }
+}
+
+@Composable
+private fun PcCard(a: AppItem) {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    Card(p) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(a)
+            Column(Modifier.weight(1f)) {
+                Text(a.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.text)
+                Text(a.description, fontSize = 13.sp, color = p.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { Store.openUrl(ctx, a.siteUrl) }, shape = Btn) { Text(t("사이트", "Site")) }
+            TextButton(onClick = { Store.openUrl(ctx, "https://github.com/${a.repo}") }) { Text("GitHub") }
+        }
+    }
+}
+
+/** LauncherNow (폰) 자신의 새 버전 */
+@Composable
+private fun SelfUpdate() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val rel = Store.releases[Store.SELF] ?: return
+    val cur = Store.installed[ctx.packageName]
+    if (rel.apkUrl == null || !newer(rel.version, parseVersion(cur))) return
+    Card(p) {
+        Text(t("LauncherNow 새 버전 ", "LauncherNow update ") + "v${rel.versionText}", fontWeight = FontWeight.Bold, color = p.text)
+        val prog = Store.progress[Store.SELF]
+        if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
+        Button(onClick = { scope.launch { Store.install(ctx, Store.SELF, rel) } }, enabled = prog == null, shape = Btn) { Text(t("받아서 설치", "Download & install")) }
+    }
+}
+
+@Composable
+private fun Settings() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    Card(p) {
+        Text(t("화면", "Appearance"), fontWeight = FontWeight.Bold, color = p.text)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("system" to t("시스템 따라가기", "System"), "light" to t("심플 라이트", "Simple light"), "dark" to t("심플 다크", "Simple dark")).forEach { (k, l) ->
+                FilterChip(Store.theme == k, { Store.saveTheme(k) }, label = { Text(l) })
+            }
+        }
+        Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[LauncherNow Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }
+            OutlinedButton(onClick = { Store.openUrl(ctx, "https://x.com/daenamu_Labs") }, shape = Btn) { Text("X") }
+            OutlinedButton(onClick = { Store.openUrl(ctx, "https://kgy9948.github.io/#support") }, shape = Btn) { Text(t("후원", "Support")) }
+        }
+        Text("NAMU.LABS · MIT · " + t("버전 ", "version ") + (Store.installed[ctx.packageName] ?: ""), fontSize = 12.sp, color = p.sub)
+    }
+}

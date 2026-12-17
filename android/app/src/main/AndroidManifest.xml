@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 받은 Now 앱 APK 로 Android 설치 화면 열기 (사용자가 '설치'를 눌러야 설치됨) -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- 설치 여부 · 버전을 볼 Now 앱 (Android 11+ 는 미리 적어 둔 앱만 보임) -->
+    <queries>
+        <package android:name="com.pclink.companion" />
+        <package android:name="com.namu.remotenow" />
+        <package android:name="com.namulabs.clanotinow" />
+        <package android:name="com.namulabs.alarmnow" />
+        <package android:name="dev.procam" />
+        <package android:name="com.namulabs.tasknow" />
+        <package android:name="com.namulabs.sharenow" />
+        <package android:name="com.namulabs.zipnow" />
+        <package android:name="com.namulabs.servernow" />
+        <package android:name="com.namulabs.clientnow" />
+        <package android:name="com.namulabs.playnow" />
+        <!-- 앞으로 생길 Now 앱도: 아이콘이 있는(실행할 수 있는) 앱은 모두 보임 -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".App"
+        android:label="LauncherNow"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
+        android:theme="@style/Theme.LauncherNow"
+        android:supportsRtl="true"
+        android:allowBackup="false">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.apk"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/apk_paths" />
+        </provider>
+    </application>
+</manifest>
