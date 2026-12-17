@@ -12,6 +12,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
@@ -216,6 +217,60 @@ object Store {
 
     fun uninstall(ctx: Context, pkg: String) {
         runCatching { ctx.startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    // ── 모든 Now 앱 지우기: Android 가 앱마다 삭제 확인을 하나씩 띄운다 (지우면 그 앱의 데이터 · 캐시 · 설정도 함께 지워짐) ──
+    private val EXTRA_PKGS = listOf("com.namulabs.playnow", "com.namulabs.playnow.debug")
+    val purgeQueue = mutableStateListOf<String>()
+    var purgeSelf by mutableStateOf(false)
+    var purgeDone by mutableStateOf(0)
+    val purgeKept = mutableStateListOf<String>()
+    private var purgeAsked: String? = null
+    val purging get() = purgeQueue.isNotEmpty() || purgeAsked != null
+
+    private fun has(ctx: Context, pkg: String) = runCatching { ctx.packageManager.getPackageInfo(pkg, 0) }.isSuccess
+
+    /** 이 기기에 설치된 Now 앱 (LauncherNow 자신 빼고) */
+    fun nowPackages(ctx: Context): List<String> =
+        (apps.mapNotNull { it.pkg } + EXTRA_PKGS).distinct().filter { it != ctx.packageName && has(ctx, it) }
+
+    fun appName(ctx: Context, pkg: String): String =
+        apps.firstOrNull { it.pkg == pkg }?.name ?: runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+
+    suspend fun startPurge(ctx: Context, self: Boolean) {
+        purgeQueue.clear(); purgeKept.clear(); purgeDone = 0; purgeAsked = null
+        purgeQueue.addAll(nowPackages(ctx)); purgeSelf = self
+        continuePurge(ctx)
+    }
+
+    fun stopPurge() { purgeQueue.clear(); purgeAsked = null; purgeSelf = false }
+
+    /** 다음 앱의 삭제 확인을 띄운다. 화면으로 돌아올 때(onResume)마다 부름: 방금 물어본 앱이 남아 있으면 사용자가 취소한 것 → 건너뜀 */
+    suspend fun continuePurge(ctx: Context) {
+        purgeAsked?.let { asked ->
+            purgeQueue.remove(asked)
+            // 확인을 누른 직후엔 아직 지우는 중일 수 있다 → 잠깐 기다려 본 뒤 판단
+            var left = has(ctx, asked)
+            for (i in 0 until 25) { if (!left) break; kotlinx.coroutines.delay(120); left = has(ctx, asked) }
+            if (left) purgeKept.add(appName(ctx, asked)) else purgeDone++
+            purgeAsked = null
+        }
+        purgeQueue.removeAll { !has(ctx, it) }   // 그사이 다른 곳에서 지운 앱
+        val next = purgeQueue.firstOrNull()
+        if (next != null) {
+            purgeAsked = next
+            status = t("지우는 중: ", "Removing: ") + appName(ctx, next) + t(" (남은 ${purgeQueue.size}개)", " (${purgeQueue.size} left)")
+            uninstall(ctx, next)
+            return
+        }
+        if (!purgeSelf && purgeDone == 0 && purgeKept.isEmpty()) return
+        status = t("Now 앱 ${purgeDone}개를 지웠습니다", "Removed $purgeDone Now apps") +
+            (if (purgeKept.isNotEmpty()) t(" · 남긴 앱: ", " · Kept: ") + purgeKept.joinToString(", ") else "")
+        if (purgeSelf) {
+            purgeSelf = false
+            runCatching { ctx.cacheDir.deleteRecursively(); java.io.File(ctx.filesDir, "icons").deleteRecursively() }
+            uninstall(ctx, ctx.packageName)
+        }
     }
 
     fun openUrl(ctx: Context, url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }

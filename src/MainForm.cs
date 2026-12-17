@@ -194,7 +194,9 @@ namespace LauncherNow
             view.SelectedIndexChanged += (s, e) => { if (view.SelectedIndex >= 0) { Kit.Set("view", ViewIds[view.SelectedIndex]); RefreshPage(); } };
             var sort = new TCombo(T.Dpi(190), SortNames.Select(x => (object)I18n.T(x)).ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(SortIds, SortBy)) };
             sort.SelectedIndexChanged += (s, e) => { Kit.Set("sort", SortIds[sort.SelectedIndex]); RefreshPage(); };
-            var bar = L.Row(all, re, view, sort); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
+            var purge = new TButton("완전 삭제…", BtnKind.Ghost, "");
+            purge.Click += async (s, e) => await PurgeDialog(null);
+            var bar = L.Row(all, re, view, sort, purge); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
             f.Controls.Add(bar);
             foreach (var grp in new[] { ("pc", "PC 프로그램"), ("mobile", "모바일") })
             {
@@ -273,6 +275,7 @@ namespace LauncherNow
                         m.Items.Add(I18n.T("설치 폴더 열기"), null, (s, e) => Kit.Open(a.InstallDir));
                         m.Items.Add(new ToolStripSeparator());
                         m.Items.Add(I18n.T("제거"), null, async (s, e) => { if (Dialogs.Confirm(this, a.Name + " 을(를) 제거할까요?\n\n설정 파일은 남겨 둡니다 (다시 설치하면 그대로 이어집니다).", "제거", "취소", true)) await Do(new List<AppEntry> { a }, "uninstall"); });
+                        m.Items.Add(I18n.T("완전 삭제 (설정 · 기록까지)…"), null, async (s, e) => await PurgeDialog(a));
                         m.Show(mb, new Point(0, mb.Height));
                         return Task.CompletedTask;
                     });
@@ -310,6 +313,71 @@ namespace LauncherNow
             if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors));
             else if (ok && cancelled.Count == apps.Count) Banner(null);
             else if (ok) Banner(I18n.T(string.Join(", ", apps.Except(cancelled).Select(a => a.Name)) + (op == "uninstall" ? " 제거를 마쳤습니다." : " 설치를 마쳤습니다.")), ("닫기", () => Banner(null), false));
+        }
+
+        /// <summary>완전 삭제: 고른 Now 앱(설치된 것 + 흔적만 남은 것)을 설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버 · 남은 폴더까지 지움.
+        /// one 이 있으면 그 앱만, 없으면 목록에서 고름 (LauncherNow 자신도 마지막에 지울 수 있음)</summary>
+        async Task PurgeDialog(AppEntry one)
+        {
+            var t = T.Cur;
+            var cands = one != null ? new List<AppEntry> { one } : Catalog.Apps.Where(a => a.IsPc && (a.Installed || Ops.HasLeftovers(a))).ToList();
+            var checks = new List<TCheck>();
+            TCheck self = null;
+            using (var dlg = new ThemedForm())
+            {
+                T.DpiScale = T.FormScale(dlg);
+                dlg.Text = one != null ? one.Name + " 완전 삭제" : "Now 앱 완전 삭제"; dlg.ShowMinMax = false; dlg.StartPosition = FormStartPosition.CenterParent; dlg.ShowInTaskbar = false;
+                int rows = Math.Min(Math.Max(cands.Count, 1), 9);
+                dlg.ClientSize = new Size(T.Dpi(540), T.Dpi(232) + T.Fh(34) * (rows + (one == null ? 1 : 0)) + T.Dpi(T.Cur.TitleHeight));
+                var f = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, BackColor = t.Window, Padding = new Padding(T.Dpi(22), T.Dpi(14), T.Dpi(22), 0) };
+                f.Controls.Add(L.Text("찌꺼기 없이 지웁니다: 프로그램 · 바로 가기 · 설정 · 기록 · Windows 시작 시 실행 · 방화벽 규칙 · 드라이버(DeckNow 가상 모니터) · 남은 폴더. 되돌릴 수 없습니다.", true, 490));
+                var list = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, BackColor = t.Window, Size = new Size(T.Dpi(490), T.Fh(34) * rows), Margin = new Padding(0, T.Dpi(10), 0, 0) };
+                if (cands.Count == 0) list.Controls.Add(L.Text("지울 Now 앱이 없습니다 (설치된 앱 · 남은 설정 없음).", true, 470));
+                foreach (var a in cands)
+                {
+                    string what = a.Installed ? "설치됨 v" + (a.InstalledVersion ?? "?") + (a.AllUsers ? " · 모든 사용자" : "") : "설정 · 기록만 남음";
+                    var c = new TCheck(a.Name + "  —  " + what) { Checked = true, Margin = new Padding(0, T.Dpi(4), 0, T.Dpi(4)) };
+                    checks.Add(c); list.Controls.Add(c);
+                }
+                f.Controls.Add(list);
+                if (one == null)
+                {
+                    self = new TCheck("LauncherNow 도 지우기 (맨 마지막에 · 이 창이 닫힙니다)") { Checked = false, Margin = new Padding(0, T.Dpi(10), 0, T.Dpi(4)) };
+                    f.Controls.Add(self);
+                }
+                var okb = new TButton("완전 삭제", BtnKind.Danger); var cancel = new TButton("취소");
+                okb.Click += (s, e) => { dlg.DialogResult = DialogResult.OK; dlg.Close(); };
+                cancel.Click += (s, e) => dlg.Close();
+                var bar = L.Row(okb, cancel); bar.Margin = new Padding(0, T.Dpi(14), 0, 0);
+                f.Controls.Add(bar);
+                dlg.Controls.Add(f);
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+            }
+            var apps = cands.Where((a, i) => checks[i].Checked).ToList();
+            bool me = self?.Checked == true;
+            if (apps.Count == 0 && !me) return;
+            string names = string.Join(", ", apps.Select(a => a.Name).Concat(me ? new[] { "LauncherNow" } : new string[0]));
+            if (!Dialogs.Confirm(this, names + " 을(를) 완전히 지울까요?\n\n설정 · 기록도 함께 지워져 되돌릴 수 없습니다.", "완전 삭제", "취소", true)) return;
+
+            var errors = new List<string>();
+            if (apps.Count > 0)
+            {
+                foreach (var a in apps) a.Busy = I18n.T("지우는 중…");
+                Dialogs.Progress(this, "완전 삭제", async (progress, ct) => errors.AddRange(await Ops.PurgeAsync(apps, progress, ct)), false);
+                foreach (var a in apps) a.Busy = null;
+                History("purge", apps, errors);
+                OnCatalog();
+            }
+            if (me)
+            {
+                if (errors.Count > 0 && !Dialogs.Confirm(this, string.Join("\n", errors) + "\n\n그래도 LauncherNow 를 지울까요?", "지우기", "취소", true)) return;
+                bool started = Ops.PurgeSelf();
+                if (!started) Dialogs.Info(this, "LauncherNow 의 설정 · 기록을 지웁니다. 설치 등록이 없는 실행(포터블)이라 프로그램 폴더는 직접 지워 주세요:\n" + Kit.ExeDir);
+                Application.Exit();
+                return;
+            }
+            if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors));
+            else if (apps.Count > 0) Banner(I18n.T(string.Join(", ", apps.Select(a => a.Name)) + " 을(를) 완전히 지웠습니다."), ("닫기", () => Banner(null), false));
         }
 
         void ModifyDialog(AppEntry a)
@@ -381,11 +449,11 @@ namespace LauncherNow
         {
             try
             {
-                string o = op == "install" ? "설치" : op == "update" ? "업데이트" : op == "reinstall" ? "재설치" : "제거";
+                string o = op == "install" ? "설치" : op == "update" ? "업데이트" : op == "reinstall" ? "재설치" : op == "purge" ? "완전 삭제" : "제거";
                 foreach (var a in apps)
                 {
                     string err = errors.FirstOrDefault(e => e.StartsWith(a.Name + ":"));
-                    File.AppendAllText(HistPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + a.Name + "\t" + o + "\t" + (op == "uninstall" ? a.InstalledVersion : a.Latest?.VerText) + "\t" + (err == null ? "성공" : "실패 · " + err.Substring(a.Name.Length + 1).Trim()) + Environment.NewLine);
+                    File.AppendAllText(HistPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + a.Name + "\t" + o + "\t" + (op == "uninstall" || op == "purge" ? a.InstalledVersion : a.Latest?.VerText) + "\t" + (err == null ? "성공" : "실패 · " + err.Substring(a.Name.Length + 1).Trim()) + Environment.NewLine);
                 }
             }
             catch { }

@@ -44,6 +44,7 @@ namespace LauncherNow
                     case "install": return DoCmd(a, "install", cts.Token);
                     case "update": case "upgrade": return DoCmd(a, "update", cts.Token);
                     case "uninstall": case "remove": return DoCmd(a, "uninstall", cts.Token);
+                    case "purge": return PurgeCmd(a, cts.Token);
                     case "version": Cli.Out("LauncherNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -63,7 +64,8 @@ namespace LauncherNow
                 ("list [--offline]", "Now 시리즈 앱: 설치한 버전 · 최신 버전 · 업데이트 (--offline: 릴리스 확인 안 함)"),
                 ("install <앱>...", "설치 (모든 사용자용은 관리자 권한 요청 한 번)"),
                 ("update [<앱>... | --all]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두)"),
-                ("uninstall <앱>...", "제거") })
+                ("uninstall <앱>...", "제거 (설정은 남김)"),
+                ("purge <앱>... | --all [--self]", "완전 삭제: 설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버 · 남은 폴더까지 (--all: 설치된 것과 흔적이 남은 것 모두, --self: LauncherNow 도 마지막에)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
 
@@ -99,6 +101,31 @@ namespace LauncherNow
         }
 
         static AppEntry Find(string id) => PcApps.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Name, id, StringComparison.OrdinalIgnoreCase));
+
+        static int PurgeCmd(List<string> a, CancellationToken ct)
+        {
+            bool all = Cli.Flag(a, "--all"), self = Cli.Flag(a, "--self");
+            Load(false);
+            var apps = new List<AppEntry>();
+            foreach (var id in a)
+            {
+                var x = Find(id);
+                if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", id)); return 2; }
+                apps.Add(x);
+            }
+            if (all) apps = PcApps.Where(x => x.Installed || Ops.HasLeftovers(x)).ToList();
+            foreach (var x in apps.ToList()) if (!x.Installed && !Ops.HasLeftovers(x)) { Cli.Out(x.Name + ": " + I18n.T("지울 것이 없음")); apps.Remove(x); }
+            if (apps.Count == 0 && !self) { Cli.Out(I18n.T(all ? "지울 Now 앱이 없습니다." : "앱 이름을 주세요 (또는 --all).")); return all ? 0 : 2; }
+            foreach (var x in apps) Cli.Out("  " + x.Name + "  " + (x.Installed ? "v" + (x.InstalledVersion ?? "?") : I18n.T("설정 · 기록만 남음")));
+            if (self) Cli.Out("  LauncherNow");
+            if (!Cli.Confirm(I18n.T("위 앱을 설정 · 기록까지 완전히 지울까요? 되돌릴 수 없습니다."))) return 1;
+            var errors = Ops.PurgeAsync(apps, (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct).GetAwaiter().GetResult();
+            Cli.ProgressEnd();
+            foreach (var x in apps.Where(x => !x.Installed && !errors.Any(e => e.StartsWith(x.Name + ":")))) Cli.Out(x.Name + ": " + I18n.T("완전히 지움"));
+            foreach (var e in errors) Cli.Err("! " + e);
+            if (self && errors.Count == 0) Cli.Out("LauncherNow: " + I18n.T(Ops.PurgeSelf() ? "제거 프로그램을 시작했습니다" : "설정 · 기록을 지웁니다 (포터블이면 프로그램 폴더는 직접 지워 주세요)"));
+            return errors.Count > 0 ? 1 : 0;
+        }
 
         static int DoCmd(List<string> a, string op, CancellationToken ct)
         {

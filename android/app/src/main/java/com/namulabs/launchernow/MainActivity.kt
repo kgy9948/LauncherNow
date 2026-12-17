@@ -60,7 +60,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // 설치 · 지우기 화면에서 돌아오면 설치 상태를 다시 본다
-        lifecycleScope.launch { Store.refresh(this@MainActivity) }
+        lifecycleScope.launch {
+            if (Store.purging) Store.continuePurge(this@MainActivity)
+            Store.refresh(this@MainActivity)
+        }
     }
 }
 
@@ -238,6 +241,7 @@ private fun Settings() {
             }
         }
         SelfVersion()
+        PurgeAll()
         Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[LauncherNow Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }
@@ -245,5 +249,44 @@ private fun Settings() {
             OutlinedButton(onClick = { Store.openUrl(ctx, "https://kgy9948.github.io/#support") }, shape = Btn) { Text(t("후원", "Support")) }
         }
         Text("NAMU.LABS · MIT · " + t("버전 ", "version ") + (Store.installed[ctx.packageName] ?: ""), fontSize = 12.sp, color = p.sub)
+    }
+}
+
+/** 설정 안: 이 기기의 Now 앱 모두 지우기 (앱마다 Android 삭제 확인) */
+@Composable
+private fun PurgeAll() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf(false) }
+    var self by remember { mutableStateOf(false) }
+    Text(t("모든 Now 앱 지우기", "Remove all Now apps"), fontWeight = FontWeight.Bold, color = p.text)
+    Text(t("이 기기의 Now 앱을 모두 지웁니다. 앱을 지우면 그 앱의 설정 · 기록 · 캐시도 함께 지워집니다 (사진처럼 공용 폴더에 저장한 파일은 남습니다). 앱마다 Android 삭제 확인이 차례로 뜹니다.",
+        "Removes every Now app on this device, with its settings, history and cache (files saved to shared folders, like photos, stay). Android asks to confirm each app in turn."), fontSize = 13.sp, color = p.sub)
+    if (Store.purging) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            Text(t("지우는 중… 남은 ${Store.purgeQueue.size}개", "Removing… ${Store.purgeQueue.size} left"), fontSize = 13.sp, color = p.text, modifier = Modifier.weight(1f))
+            TextButton(onClick = { Store.stopPurge() }) { Text(t("그만", "Stop")) }
+        }
+    } else OutlinedButton(onClick = { ask = true }, shape = Btn, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFE5484D))) { Text(t("모두 지우기…", "Remove all…")) }
+    if (ask) {
+        val list = remember { Store.nowPackages(ctx).map { Store.appName(ctx, it) } }
+        AlertDialog(onDismissRequest = { ask = false },
+            title = { Text(t("모든 Now 앱 지우기", "Remove all Now apps")) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (list.isEmpty()) t("이 기기에 다른 Now 앱이 없습니다.", "No other Now apps on this device.")
+                         else t("지울 앱 (${list.size}개): ", "Apps to remove (${list.size}): ") + list.joinToString(", "))
+                    Text(t("설정 · 기록도 함께 지워져 되돌릴 수 없습니다.", "Their settings and history go too. This can't be undone."), color = p.warn, fontSize = 13.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                        Checkbox(self, { self = it })
+                        Text(t("LauncherNow 도 맨 마지막에 지우기", "Remove LauncherNow too, last"))
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { ask = false; scope.launch { Store.startPurge(ctx, self) } }, enabled = list.isNotEmpty() || self,
+                colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE5484D))) { Text(t("지우기", "Remove")) } },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(t("취소", "Cancel")) } })
     }
 }
