@@ -1,5 +1,5 @@
 {
-  "version": 13,
+  "version": 14,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -156,12 +156,22 @@
     },
     {
       "id": "PlayNowAndroid", "name": "PlayNow Android", "repo": "kgy9948/PlayNowAndroid", "color": "#E84A9A", "group": "mobile",
-      "desc": "게임 중심 홈 런처 + PC 스트리밍 (Android) — 컨트롤러 조작 · 8가지 홈 화면 · 터치 게임패드 · 두 번째 기기를 게임패드로 · 듀얼 화면과 TV · PlayNow Host 자동 연결",
-      "descEn": "A game-first home launcher with PC streaming (Android) — controller navigation, 8 home layouts, touch gamepad, a second device as a gamepad, dual screens and TV, auto-connect to PlayNow Host",
+      "desc": "게임 중심 홈 런처 + PC 스트리밍 (Android) — 컨트롤러 조작 · 8가지 홈 화면 · 터치 게임패드 · 두 번째 기기를 게임패드로 · 듀얼 화면과 TV · PlayNow Host 자동 연결 · 세 가지 판 (Duo · AllTimes · Compact)",
+      "descEn": "A game-first home launcher with PC streaming (Android) — controller navigation, 8 home layouts, touch gamepad, a second device as a gamepad, dual screens and TV, auto-connect to PlayNow Host · three editions (Duo · AllTimes · Compact)",
       "flags": ["X", "X", "X", "X", "X", "O", "O", "O", "X"],
       "install": { "type": "mobile" },
       "site": "https://github.com/kgy9948/PlayNowAndroid",
-      "mobile": { "package": "com.namulabs.playnow", "apk": "^PlayNow-[\\d.]+(-preview)?-arm64-v8a\\.apk$" }
+      "mobile": {
+        "package": "com.namulabs.playnow", "apk": "^PlayNow-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+        "editions": [
+          { "id": "duo", "name": "PlayNow Duo", "package": "com.namulabs.playnow", "apk": "^PlayNow-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+            "desc": "기본 · 모든 기능 (게임 런처 + 듀얼 화면 · TV)", "descEn": "Default · everything (game launcher + dual screens · TV)" },
+          { "id": "alltimes", "name": "PlayNow AllTimes", "package": "com.namulabs.playnow.alltimes", "apk": "^PlayNow-AllTimes-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+            "desc": "게임 런처 (듀얼 화면 없음)", "descEn": "Game launcher (no dual screens)" },
+          { "id": "compact", "name": "PlayNow Compact", "package": "com.namulabs.playnow.compact", "apk": "^PlayNow-Compact-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+            "desc": "일반 앱 (런처 · 듀얼 화면 없음)", "descEn": "Plain app (no launcher, no dual screens)" }
+        ]
+      }
     }
   ]
 }

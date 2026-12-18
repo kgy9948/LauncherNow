@@ -1,5 +1,15 @@
 # LauncherNow 변경 내역
 
+## 1.3.2 — 2026-12-18 · Android 1.4.1
+- 앱 목록(카탈로그 14): PlayNow for Android 가 세 가지 판으로 나뉨 — **Duo** (기본 · 모든 기능, `com.namulabs.playnow`) · **AllTimes** (게임 런처, 듀얼 화면 없음, `com.namulabs.playnow.alltimes`) · **Compact** (일반 앱, 런처 · 듀얼 화면 없음, `com.namulabs.playnow.compact`). Duo 는 새 이름(`PlayNow-Duo-…apk`)과 옛 이름(`PlayNow-…apk`) 모두 찾습니다.
+- LauncherNow for Android 1.4.1: PlayNow 카드에서 **판 고르기** (Duo · AllTimes · Compact, ✓ = 설치된 판). 설치된 판을 알아서 찾아 설치됨 · 업데이트를 보여 주고, 고른 판의 APK 를 받습니다. 모든 Now 앱 지우기 · 아이콘 바로 가기도 모든 판을 다룹니다.
+- 옛 LauncherNow 는 그대로 Duo 를 설치 · 업데이트합니다.
+
+---
+- App list (catalog 14): PlayNow for Android now comes in three editions — **Duo** (default, everything, `com.namulabs.playnow`) · **AllTimes** (game launcher, no dual screens, `com.namulabs.playnow.alltimes`) · **Compact** (plain app, no launcher or dual screens, `com.namulabs.playnow.compact`). Duo is found under both the new name (`PlayNow-Duo-…apk`) and the old one (`PlayNow-…apk`).
+- LauncherNow for Android 1.4.1: **pick an edition** on the PlayNow card (Duo · AllTimes · Compact, ✓ = installed). The installed edition is detected for the installed / update state, and the chosen edition's APK is downloaded. Remove all Now apps and icon shortcuts cover every edition.
+- Older LauncherNow builds keep installing and updating Duo.
+
 ## 1.3.1 — 2026-12-18
 - 고침: 타일 · 그리드 보기에서 업데이트가 있는 앱은 버튼(변경 내역 · 업데이트 · 실행 · 관리)이 두 줄로 넘어가며 설명 글을 덮던 문제. 이제 카드가 버튼에 맞춰 커지고, 같은 줄의 카드는 높이를 맞춥니다.
 

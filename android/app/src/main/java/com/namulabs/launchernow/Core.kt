@@ -32,12 +32,24 @@ class App : Application() {
 /** 한국어 · English: 설정 언어 (기본 = 폰 언어를 따름) */
 fun t(ko: String, en: String) = when (Store.lang) { "ko" -> ko; "en" -> en; else -> if (Locale.getDefault().language == "ko") ko else en }
 
+/** 한 앱의 판 (mobile.editions — 예: PlayNow Duo · AllTimes · Compact, 판마다 패키지 · APK 가 다름) */
+data class Edition(val id: String, val name: String, val desc: String, val descEn: String, val pkg: String, val apkPattern: Regex?) {
+    val description get() = t(desc, descEn.ifEmpty { desc })
+}
+
 /** 카탈로그의 앱 하나 (PC LauncherNow 와 같은 catalog.json — mobile 이 있으면 폰 앱) */
 data class AppItem(
     val id: String, val name: String, val repo: String, val color: Long, val group: String,
-    val desc: String, val descEn: String, val site: String?, val pkg: String?, val apkPattern: Regex?,
+    val desc: String, val descEn: String, val site: String?, val basePkg: String?, val baseApk: Regex?,
+    val editions: List<Edition> = emptyList(),
 ) {
-    val mobile get() = pkg != null
+    val mobile get() = basePkg != null || editions.isNotEmpty()
+    /** 지금 보여 주는 판 (판이 없으면 null) — 고른 판, 없으면 설치된 판, 없으면 기본 판 */
+    val edition: Edition? get() = Store.editionOf(this)
+    val pkg: String? get() = edition?.pkg ?: basePkg
+    val apkPattern: Regex? get() = edition?.apkPattern ?: baseApk
+    /** 이 앱의 모든 패키지 (모든 판) */
+    val allPkgs: List<String> get() = (listOfNotNull(basePkg) + editions.map { it.pkg }).distinct()
     val description get() = t(desc, descEn.ifEmpty { desc })
     val siteUrl get() = site ?: if (id == "ClientNow") "https://kgy9948.github.io/ServerNow/client/" else "https://kgy9948.github.io/$id/"
 }
@@ -119,6 +131,22 @@ object Store {
     // ── 🧪 자주 여는 순서: 열 때마다 opens.<패키지> +1 ──
     fun opens(pkg: String?): Int = if (pkg == null) 0 else p.getInt("opens.$pkg", 0)
 
+    // ── 판 고르기: edition.<앱> = 판 id (없으면 설치된 판 → 기본 판) ──
+    val editionPicks = mutableStateMapOf<String, String>()
+    fun editionOf(a: AppItem): Edition? {
+        if (a.editions.isEmpty()) return null
+        val pick = editionPicks[a.id] ?: p.getString("edition.${a.id}", "")   // 화면을 그리는 중에 읽으므로 여기서는 상태를 쓰지 않음
+        return a.editions.firstOrNull { it.id == pick }
+            ?: a.editions.firstOrNull { installed[it.pkg] != null && it.pkg == a.basePkg }
+            ?: a.editions.firstOrNull { installed[it.pkg] != null }
+            ?: a.editions.firstOrNull { it.pkg == a.basePkg } ?: a.editions.first()
+    }
+    fun pickEdition(a: AppItem, id: String) { editionPicks[a.id] = id; p.edit().putString("edition.${a.id}", id).apply(); syncEditions() }
+    /** releases[앱] = 지금 판의 릴리스 (판마다 releases["앱/판"] 에 따로 받아 둠) */
+    private fun syncEditions() {
+        for (a in apps) a.edition?.let { e -> val r = releases["${a.id}/${e.id}"]; if (r != null) releases[a.id] = r else releases.remove(a.id) }
+    }
+
     // ── 업데이트 건너뛰기: skip.<앱> = 건너뛴 버전 ──
     val skips = mutableStateMapOf<String, String>()
     fun skipped(id: String, r: Release?): Boolean {
@@ -150,14 +178,20 @@ object Store {
         val a = JSONObject(json).optJSONArray("apps") ?: return emptyList()
         return (0 until a.length()).map { a.getJSONObject(it) }.map { o ->
             val m = o.optJSONObject("mobile")
+            val eds = m?.optJSONArray("editions")
             AppItem(
                 id = o.optString("id"), name = o.optString("name"), repo = o.optString("repo"),
                 color = runCatching { java.lang.Long.parseLong(o.optString("color", "#4F6BFF").removePrefix("#"), 16) or 0xFF000000 }.getOrDefault(0xFF4F6BFF),
                 group = o.optString("group"), desc = o.optString("desc"), descEn = o.optString("descEn"),
-                site = o.optString("site").ifEmpty { null }, pkg = m?.optString("package")?.ifEmpty { null },
-                apkPattern = m?.optString("apk")?.ifEmpty { null }?.let { runCatching { Regex(it, RegexOption.IGNORE_CASE) }.getOrNull() })
+                site = o.optString("site").ifEmpty { null }, basePkg = m?.optString("package")?.ifEmpty { null },
+                baseApk = m?.optString("apk")?.ifEmpty { null }?.let { regex(it) },
+                editions = if (eds == null) emptyList() else (0 until eds.length()).map { eds.getJSONObject(it) }.map { e ->
+                    Edition(e.optString("id"), e.optString("name"), e.optString("desc"), e.optString("descEn"), e.optString("package"), e.optString("apk").ifEmpty { null }?.let { regex(it) })
+                }.filter { it.id.isNotEmpty() && it.pkg.isNotEmpty() })
         }.filter { it.id.isNotEmpty() }
     }
+
+    private fun regex(s: String) = runCatching { Regex(s, RegexOption.IGNORE_CASE) }.getOrNull()
 
     /** 웹 카탈로그 · 설치 상태 · 최신 릴리스 · 아이콘을 다시 읽는다 */
     suspend fun refresh(ctx: Context, force: Boolean = false) {
@@ -177,7 +211,8 @@ object Store {
         }
         checkInstalled(ctx)
         // 릴리스는 앱마다 (ServerNow · ClientNow 처럼 한 저장소에 APK 가 여럿이어도 각자 맞는 것). 같은 저장소는 한 번만 묻는다
-        val keys = apps.filter { it.mobile }.map { it.id } + SELF
+        // 판이 있는 앱은 판마다 "앱/판" (같은 저장소라 한 번만 묻는다)
+        val keys = apps.filter { it.mobile }.flatMap { a -> if (a.editions.isEmpty()) listOf(a.id) else a.editions.map { "${a.id}/${it.id}" } } + SELF
         val fetched = HashMap<String, org.json.JSONArray?>()
         // 먼저 사이트의 releases.json (모든 저장소의 최근 릴리스 · GitHub API 시간당 60회 한도와 무관). 없으면 저장소마다 API 로
         withContext(Dispatchers.IO) {
@@ -196,12 +231,15 @@ object Store {
         for (key in keys) {
             val cachedAt = p.getLong("rel.at.$key", 0)
             if (!force && releases.containsKey(key) && System.currentTimeMillis() - cachedAt < 30 * 60_000) continue
-            val repo = if (key == SELF) SELF_REPO else apps.first { it.id == key }.repo
-            val pattern = if (key == SELF) Regex("^LauncherNow-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE) else apps.first { it.id == key }.apkPattern
+            val app = apps.firstOrNull { it.id == key.substringBefore('/') }
+            val repo = if (key == SELF) SELF_REPO else app!!.repo
+            val pattern = if (key == SELF) Regex("^LauncherNow-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE)
+                else if (key.contains('/')) app!!.editions.first { it.id == key.substringAfter('/') }.apkPattern else app!!.apkPattern
             val r = latest(repo, pattern, fetched)
             releases[key] = r
             if (r.error == null) p.edit().putLong("rel.at.$key", System.currentTimeMillis()).apply()
         }
+        syncEditions()
         checkedAt = System.currentTimeMillis()
         for (a in apps) if (!icons.containsKey(a.id)) loadIcon(ctx, a.id)?.let { icons[a.id] = it }
         if (lab("shortcuts")) updateShortcuts(ctx)
@@ -210,7 +248,8 @@ object Store {
 
     fun checkInstalled(ctx: Context) {
         val pm = ctx.packageManager
-        for (a in apps) a.pkg?.let { pkg -> installed[pkg] = runCatching { pm.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull() }
+        for (a in apps) for (pkg in a.allPkgs) installed[pkg] = runCatching { pm.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull()
+        syncEditions()   // 다른 판을 설치 · 삭제했으면 보여 주는 판이 바뀜
         installed[ctx.packageName] = runCatching { pm.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
     }
 
@@ -276,15 +315,15 @@ object Store {
         runCatching {
             if (!lab("shortcuts")) { sm.removeAllDynamicShortcuts(); return }
             val pm = ctx.packageManager
-            val list = apps.mapNotNull { it.pkg }.distinct().filter { it != ctx.packageName && installed[it] != null }
+            val list = apps.flatMap { it.allPkgs }.distinct().filter { it != ctx.packageName && installed[it] != null }
                 .sortedByDescending { opens(it) }.take(minOf(4, sm.maxShortcutCountPerActivity))
                 .mapNotNull { pkg ->
                     val i = pm.getLaunchIntentForPackage(pkg) ?: return@mapNotNull null
                     if (i.action == null) i.action = Intent.ACTION_MAIN
-                    val a = apps.firstOrNull { it.pkg == pkg }
+                    val a = apps.firstOrNull { pkg in it.allPkgs }
                     val bmp = a?.let { icons[it.id] }
                     android.content.pm.ShortcutInfo.Builder(ctx, "open.$pkg")
-                        .setShortLabel(a?.name ?: appName(ctx, pkg))
+                        .setShortLabel(appName(ctx, pkg))
                         .setIntent(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                         .apply { if (bmp != null) setIcon(android.graphics.drawable.Icon.createWithBitmap(bmp)) }
                         .build()
@@ -310,10 +349,10 @@ object Store {
 
     /** 이 기기에 설치된 Now 앱 (LauncherNow 자신 빼고) */
     fun nowPackages(ctx: Context): List<String> =
-        (apps.mapNotNull { it.pkg } + EXTRA_PKGS).distinct().filter { it != ctx.packageName && has(ctx, it) }
+        (apps.flatMap { it.allPkgs } + EXTRA_PKGS).distinct().filter { it != ctx.packageName && has(ctx, it) }
 
     fun appName(ctx: Context, pkg: String): String =
-        apps.firstOrNull { it.pkg == pkg }?.name ?: runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
+        apps.firstNotNullOfOrNull { a -> a.editions.firstOrNull { it.pkg == pkg }?.name ?: a.name.takeIf { a.basePkg == pkg } } ?: runCatching { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() }.getOrDefault(pkg)
 
     suspend fun startPurge(ctx: Context, self: Boolean) {
         purgeQueue.clear(); purgeKept.clear(); purgeDone = 0; purgeAsked = null

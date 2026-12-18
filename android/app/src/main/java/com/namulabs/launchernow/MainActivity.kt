@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -170,6 +171,15 @@ private fun MobileCard(a: AppItem) {
             }
         }
         if (!compact) Text(a.description, fontSize = 14.sp, color = p.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        // 판 고르기 (예: PlayNow Duo · AllTimes · Compact — 판마다 다른 앱으로 설치됨, ✓ = 설치된 판)
+        val ed = a.edition
+        if (a.editions.size > 1) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (e in a.editions) FilterChip(e == ed, { Store.pickEdition(a, e.id) },
+                    label = { Text(e.name.removePrefix(a.name.substringBefore(' ') + " ") + if (Store.installed[e.pkg] != null) " ✓" else "") })
+            }
+            if (ed != null && ed.description.isNotEmpty()) Text(ed.name + " · " + ed.description, fontSize = 12.sp, color = p.sub)
+        }
         if (rel?.error != null && have == null) Text(rel.error, fontSize = 12.sp, color = p.warn)
         if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
