@@ -1,5 +1,5 @@
 {
-  "version": 12,
+  "version": 13,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -161,7 +161,7 @@
       "flags": ["X", "X", "X", "X", "X", "O", "O", "O", "X"],
       "install": { "type": "mobile" },
       "site": "https://github.com/kgy9948/PlayNowAndroid",
-      "mobile": { "package": "com.namulabs.playnow.debug", "apk": "^PlayNow-[\\d.]+(-preview)?-arm64-v8a\\.apk$" }
+      "mobile": { "package": "com.namulabs.playnow", "apk": "^PlayNow-[\\d.]+(-preview)?-arm64-v8a\\.apk$" }
     }
   ]
 }
