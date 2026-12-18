@@ -35,19 +35,33 @@ namespace LauncherNow
             else
             {
                 Size = mode == "tile" ? new Size(T.Dpi(380), T.Fh(158)) : new Size(T.Dpi(200), T.Fh(262));
+                _baseH = Height;
                 Margin = new Padding(0, 0, T.Dpi(12), T.Dpi(12));
                 Buttons = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, FlowDirection = FlowDirection.LeftToRight };
                 Buttons.SizeChanged += (s, e) => PlaceButtons();
             }
             Controls.Add(Buttons);
         }
+        readonly int _baseH;
+        /// <summary>설명 글을 가리지 않고 버튼을 다 놓으려면 필요한 높이 (버튼이 두 줄로 넘어가면 커짐)</summary>
+        public int Needed { get; private set; }
         void PlaceButtons()
         {
             if (Mode == "list") return;
             int pad = T.Dpi(14);
             Buttons.MaximumSize = new Size(Math.Max(T.Dpi(60), Width - pad * 2 + T.Dpi(6)), 0);
+            // 설명 글 아래 끝 (PaintCard 와 같은 계산) → 버튼은 그 아래부터. 예전엔 높이가 고정이라 버튼이 두 줄이면 설명을 덮었다
+            var t = T.Cur;
+            int textBottom = Mode == "tile" ? T.Dpi(16) + T.Dpi(48) + T.Dpi(10) + t.Small.Height * 2
+                                            : T.Dpi(18) + T.Dpi(64) + T.Dpi(14) + T.Fh(46) + t.Small.Height * 2;
+            Needed = Math.Max(_baseH, textBottom + T.Dpi(10) + Buttons.Height + pad - T.Dpi(6));
+            // 같은 줄(같은 묶음)의 카드는 높이를 맞춘다
+            int h = Needed;
+            if (Parent != null) foreach (Control c in Parent.Controls) if (c is AppRow r && r.Mode == Mode) h = Math.Max(h, r.Needed);
+            if (Height != h) { Height = h; return; }   // OnSizeChanged 에서 다시 놓음
             int x = Mode == "grid" ? Math.Max(pad, (Width - Buttons.Width + T.Dpi(6)) / 2) : pad;
             Buttons.Location = new Point(x, Height - Buttons.Height - pad + T.Dpi(6));
+            if (Parent != null) foreach (Control c in Parent.Controls) if (c is AppRow r && r != this && r.Mode == Mode && r.Height != h) r.Height = h;
         }
         protected override void OnSizeChanged(EventArgs e) { base.OnSizeChanged(e); if (Buttons != null) PlaceButtons(); }
         protected override void Dispose(bool d) { if (d) _icon?.Dispose(); base.Dispose(d); }

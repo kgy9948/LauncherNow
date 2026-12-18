@@ -32,6 +32,8 @@ namespace NowKit
                     var f = make();
                     f.StartPosition = FormStartPosition.Manual; f.Location = new Point(40, 40); f.TopMost = true;
                     f.Show(); Pump(600);
+                    // --wait=밀리초: 릴리스 확인처럼 늦게 오는 정보가 화면에 반영될 때까지 기다림
+                    var w = args.FirstOrDefault(a => a.StartsWith("--wait=")); if (w != null && int.TryParse(w.Substring(7), out int wm)) Pump(wm);
                     var keys = f.NavKeys().Where(k => only == null || only.Contains(k)).ToList();
                     foreach (var k in keys)
                     {
