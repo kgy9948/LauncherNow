@@ -23,6 +23,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -81,7 +83,8 @@ private fun Screen(act: MainActivity) {
         val r = Store.releases[a.id]
         return if (r?.version != null && newer(r.version, parseVersion(have))) 0 else 1
     }
-    val mobile = Store.apps.filter { it.mobile }.sortedBy { rank(it) }
+    val byUse = Store.lab("sortByUse")   // 🧪 자주 여는 앱을 위로 (업데이트 있는 앱은 그대로 맨 위)
+    val mobile = Store.apps.filter { it.mobile }.sortedWith(compareBy<AppItem> { rank(it) }.thenByDescending { if (byUse) Store.opens(it.pkg) else 0 })
     val updates = Store.updatable().size
     val pc = Store.apps.filter { it.group != "mobile" }
     LazyColumn(Modifier.fillMaxSize().systemBarsPadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -330,12 +333,17 @@ private fun Labs() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var ask by remember { mutableStateOf<String?>(null) }
+    var warn by remember { mutableStateOf<Tune.Tweak?>(null) }
+    var revert by remember { mutableStateOf(false) }
+    var tick by remember { mutableStateOf(0) }
     Text(t("실험실", "Labs"), fontWeight = FontWeight.Bold, color = p.text)
     Text(t("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", "Experimental features can be unstable and may change or disappear without notice. Turn them off if something goes wrong."), fontSize = 13.sp, color = p.warn)
     val items = listOf(
         Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
         Triple("wifiOnly", t("🧪 Wi‑Fi 에서만 받기", "🧪 Download on Wi‑Fi only"), t("모바일 데이터 · 핫스팟처럼 요금이 드는 연결에서는 앱을 받지 않습니다.", "Doesn't download apps on metered connections such as mobile data or hotspots.")),
         Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
+        Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("LauncherNow 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from LauncherNow higher in the list (apps with updates stay on top).")),
+        Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the LauncherNow icon to open your 4 most-used Now apps directly.")),
     )
     for ((id, name, desc) in items) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -343,12 +351,92 @@ private fun Labs() {
                 Text(name, fontSize = 14.sp, color = p.text)
                 Text(desc, fontSize = 12.sp, color = p.sub)
             }
-            Switch(Store.lab(id), { on -> if (on && id == "beta") ask = id else { Store.setLab(id, on); if (id == "beta") scope.launch { Store.refresh(ctx, force = true) } } })
+            Switch(Store.lab(id), { on ->
+                if (on && id == "beta") ask = id
+                else {
+                    Store.setLab(id, on)
+                    if (id == "beta") scope.launch { Store.refresh(ctx, force = true) }
+                    if (id == "shortcuts") Store.updateShortcuts(ctx)
+                }
+            })
         }
     }
+    // 시스템 튜닝: 켤 때 경고(바꾸는 값 · 문제 · 되돌리는 법 · 권한) → 원래 값 백업 → 바꾸기. 끄면 정확히 복원
+    for (tw in Tune.all) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(tw.name, fontSize = 14.sp, color = p.text)
+                Text(tw.desc, fontSize = 12.sp, color = p.sub)
+            }
+            Switch(Store.lab(tw.id), { on ->
+                if (on) { tick++; warn = tw }
+                else Tune.disable(ctx, tw)?.let { e ->
+                    Store.status = tw.name + ": " + e + "\n" + t("PC 에서 되돌리기:", "Undo from a PC:") + "\n" + Tune.manualRestore(ctx, tw)
+                    android.widget.Toast.makeText(ctx, e, android.widget.Toast.LENGTH_LONG).show()
+                }
+            })
+        }
+    }
+    Text(t("⚠ 표시는 Android 시스템 설정을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · 'LauncherNow 도 지우기' 때 정확히 되돌립니다. LauncherNow 를 그냥 지우면 되돌릴 수 없으니 먼저 끄세요.",
+        "⚠ marks features that change Android system settings. The previous values are saved and put back exactly when you turn them off, press 'Revert all' or use 'Remove LauncherNow too'. Uninstalling LauncherNow another way can't undo them, so turn them off first."), fontSize = 12.sp, color = p.sub)
+    OutlinedButton(onClick = { revert = true }, shape = Btn) { Text(t("모두 되돌리기", "Revert all")) }
+
     if (ask != null) AlertDialog(onDismissRequest = { ask = null },
         title = { Text(t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)")) },
         text = { Text(t("사전 릴리스는 시험 중인 판이라 앱이 멈추거나 설정이 바뀔 수 있습니다. 켤까요?", "Pre-releases are test builds; apps may freeze or settings may change. Turn this on?")) },
         confirmButton = { TextButton(onClick = { Store.setLab("beta", true); ask = null; scope.launch { Store.refresh(ctx, force = true) } }) { Text(t("켜기", "Turn on")) } },
         dismissButton = { TextButton(onClick = { ask = null }) { Text(t("취소", "Cancel")) } })
+
+    warn?.let { tw ->
+        val can = remember(tick) { Tune.canWrite(ctx) }
+        val mono = Modifier.fillMaxWidth()
+        AlertDialog(onDismissRequest = { warn = null },
+            title = { Text(tw.name) },
+            text = {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(t("이 기능은 Android 시스템 설정을 바꿉니다.", "This feature changes Android system settings."), color = p.warn, fontWeight = FontWeight.Bold)
+                    Text(t("바꾸는 값 (지금 → 바꿀 값)", "What changes (now → new)"), fontWeight = FontWeight.Bold)
+                    Text(tw.values.joinToString("\n") { (k, v) -> "Settings.Global $k: ${Tune.show(Tune.current(ctx, k))} → $v" }, fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = mono)
+                    Text(t("생길 수 있는 문제", "Possible problems"), fontWeight = FontWeight.Bold)
+                    Text(tw.risk, fontSize = 14.sp)
+                    Text(t("되돌리는 법", "How to undo"), fontWeight = FontWeight.Bold)
+                    Text(t("끄거나 설정 › 실험실 › '모두 되돌리기'를 누르면 지금 값(켜기 전에 저장해 둠)으로 정확히 되돌립니다. LauncherNow 를 지우기 전에 꼭 끄세요. ", "Turn it off or press Settings › Labs › 'Revert all' to put back exactly the current values (saved before turning on). Turn it off before removing LauncherNow. ") + tw.undo, fontSize = 14.sp)
+                    Text(t("PC 에서 되돌리는 명령 (USB 디버깅):", "Undo from a PC (USB debugging):"), fontSize = 13.sp)
+                    SelectionContainer { Text(Tune.manualRestore(ctx, tw), fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                    if (!can) {
+                        Text(t("이 기능에는 'WRITE_SECURE_SETTINGS' 권한이 필요합니다. 일반 앱은 스스로 받을 수 없어, 개발자 옵션 › USB 디버깅을 켜고 PC 에 연결한 뒤 아래 명령을 한 번 실행하세요 (LauncherNow 를 지우면 권한도 없어집니다).",
+                            "This needs the 'WRITE_SECURE_SETTINGS' permission, which apps can't get on their own. Turn on Developer options › USB debugging, connect to a PC and run this once (removing LauncherNow removes the permission too)."), color = p.warn, fontSize = 13.sp)
+                        SelectionContainer { Text(Tune.grantCmd(ctx), fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = {
+                                ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("adb", Tune.grantCmd(ctx)))
+                                android.widget.Toast.makeText(ctx, t("명령을 복사했습니다", "Command copied"), android.widget.Toast.LENGTH_SHORT).show()
+                            }) { Text(t("명령 복사", "Copy command")) }
+                            TextButton(onClick = { tick++ }) { Text(t("권한 다시 확인", "Check again")) }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    warn = null
+                    Tune.enable(ctx, tw)?.let { e -> Store.status = tw.name + ": " + e; android.widget.Toast.makeText(ctx, e, android.widget.Toast.LENGTH_LONG).show() }
+                }, enabled = can, colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE5484D))) { Text(t("이해했고 켭니다", "I understand, turn on")) }
+            },
+            dismissButton = { TextButton(onClick = { warn = null }) { Text(t("취소", "Cancel")) } })
+    }
+
+    if (revert) AlertDialog(onDismissRequest = { revert = false },
+        title = { Text(t("모두 되돌리기", "Revert all")) },
+        text = { Text(t("모든 실험 기능을 끄고, 실험실이 바꾼 시스템 값을 바꾸기 전 값으로 되돌립니다. 계속할까요?", "Turns off every Labs feature and puts the system values Labs changed back to what they were. Continue?")) },
+        confirmButton = {
+            TextButton(onClick = {
+                revert = false
+                val errs = Tune.revertAll(ctx)
+                if (errs.isNotEmpty()) Store.status = errs.joinToString("\n")
+                android.widget.Toast.makeText(ctx, if (errs.isEmpty()) t("실험 기능을 모두 끄고 시스템 값을 원래대로 되돌렸습니다.", "All Labs features are off and system values are back to how they were.") else errs.joinToString("\n"), android.widget.Toast.LENGTH_LONG).show()
+                scope.launch { Store.refresh(ctx, force = true) }
+            }) { Text(t("모두 되돌리기", "Revert all")) }
+        },
+        dismissButton = { TextButton(onClick = { revert = false }) { Text(t("취소", "Cancel")) } })
 }

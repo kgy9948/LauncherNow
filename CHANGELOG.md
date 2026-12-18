@@ -1,5 +1,27 @@
 # LauncherNow 변경 내역
 
+## 1.2.0 — 2026-12-18
+- 실험실 2차 (설정 › 실험실, 모두 기본 꺼짐) — 앱을 더 빨리 · 매끄럽게 띄우는 기능:
+  - 🧪 앱 미리 읽어 두기: LauncherNow 를 켤 때 설치된 Now 앱의 exe · dll 을 낮은 I/O 우선순위로 한 번 읽어 Windows 캐시에 올려 둠 → 첫 실행이 빨라짐 (최대 400 MB)
+  - 🧪 실행 직후 우선순위 올리기: '실행'으로 연 앱을 처음 15초만 '보통보다 높음'으로 돌린 뒤 '보통'으로
+  - 🧪 실행하면 LauncherNow 최소화
+  - 🧪 ⚠ 시작 프로그램 지연 없애기 (시스템): `HKCU\…\Explorer\Serialize` 의 `StartupDelayInMSec` · `WaitForIdleState` = 0 → 자동 실행 Now 앱이 로그인하자마자 뜸
+  - 🧪 ⚠ 창 열기 · 최소화 애니메이션 끄기 (시스템): `HKCU\Control Panel\Desktop\WindowMetrics\MinAnimate` = 0 (SPI_SETANIMATION, 바로 적용)
+- ⚠ 시스템 기능은 켤 때 경고 창 (바꾸는 값 · 지금 값 · 생길 수 있는 문제 · 되돌리는 법)에서 '이해했고 켭니다'를 눌러야 켜지고, 바꾸기 전 값을 그대로 저장해 두었다가 끄면 정확히 되돌립니다 (없던 값은 지움). 관리자 권한은 필요 없습니다 (이 사용자 값만).
+- 새 버튼 **실험실 › 모두 되돌리기** (실험 기능 모두 끄기 + 시스템 값 복원), 명령줄 `launchernow labs` · `launchernow labs revert`. LauncherNow 를 제거하거나 '완전 삭제'로 자신을 지울 때도 자동으로 되돌립니다.
+- LauncherNow for Android 1.3.0: 실험실 🧪 자주 여는 앱을 위로 · 🧪 아이콘 바로 가기 (LauncherNow 아이콘을 길게 눌러 자주 여는 Now 앱 4개), ⚠ 시스템: 🧪 애니메이션 빠르게 (창 · 전환 · Animator 배율 0.5배) · 🧪 적응형 배터리 끄기. 시스템 기능은 WRITE_SECURE_SETTINGS 권한(adb 로 한 번 허용, 명령 복사 버튼)이 있을 때만 켜지고, 경고 · 원래 값 백업 · 끄기 / 모두 되돌리기 / 'LauncherNow 도 지우기' 때 정확히 복원, PC 에서 되돌리는 adb 명령도 보여 줍니다.
+
+---
+- Labs, round 2 (Settings › Labs, all off by default) — launch apps faster and smoother:
+  - 🧪 Pre-read apps: when LauncherNow starts, reads the installed Now apps' exe · dll once at low I/O priority so Windows caches them → faster first launches (up to 400 MB)
+  - 🧪 Boost priority right after launch: apps opened with Run get 'Above normal' for their first 15 seconds, then 'Normal'
+  - 🧪 Minimize LauncherNow after Run
+  - 🧪 ⚠ No startup-app delay (system): `StartupDelayInMSec` · `WaitForIdleState` = 0 under `HKCU\…\Explorer\Serialize`, so Now apps set to run at sign-in start right away
+  - 🧪 ⚠ Turn off window open / minimize animations (system): `HKCU\Control Panel\Desktop\WindowMetrics\MinAnimate` = 0 (SPI_SETANIMATION, applies at once)
+- ⚠ System features show a warning (what changes, the current value, possible problems, how to undo) and only turn on after 'I understand, turn on'. The previous values are saved as-is and put back exactly when turned off (values that didn't exist are deleted). No admin rights needed (this user's values only).
+- New **Labs › Revert all** button (turn every lab off and restore system values), CLI `launchernow labs` · `launchernow labs revert`. Uninstalling LauncherNow or removing itself with Full removal reverts them automatically.
+- LauncherNow for Android 1.3.0: Labs 🧪 most-opened apps first · 🧪 icon shortcuts (long-press LauncherNow for your 4 most-used Now apps); ⚠ system: 🧪 faster animations (window / transition / animator scale 0.5x) · 🧪 turn off Adaptive Battery. System features need WRITE_SECURE_SETTINGS (granted once over adb, with a copy-command button), warn first, save the original values and restore them exactly on turn-off / Revert all / 'Remove LauncherNow too', and show the adb commands to undo from a PC.
+
 ## 1.1.0 — 2026-12-18
 - 새 기능: **앱 검색** — 앱 목록 위 검색 칸 (이름 · 설명, Ctrl+F, Esc 로 지움). 입력하는 동안 화면을 다시 만들지 않아 끊기지 않습니다
 - 새 기능: **변경 내역** — 업데이트가 있는 앱에 '변경 내역' 버튼, '관리 → 변경 내역 보기…'. 설치한 버전 이후의 릴리스 노트를 모두 (지금 언어 부분만) 보여 주고 바로 업데이트할 수 있습니다

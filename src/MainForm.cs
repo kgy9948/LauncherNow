@@ -156,6 +156,7 @@ namespace LauncherNow
             {
                 if (_startupDone) return;
                 _startupDone = true;
+                Prewarm.Start();   // 🧪 앱 미리 읽기 (꺼져 있으면 아무것도 안 함)
                 await Catalog.FetchRemoteAsync();
                 await Catalog.FetchReleasesAsync(false);
                 if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
@@ -323,7 +324,12 @@ namespace LauncherNow
                     B("변경 내역", BtnKind.Ghost, "", () => { NotesDialog(a); return Task.CompletedTask; });
                     B("업데이트", a.Skipped ? BtnKind.Normal : BtnKind.Primary, "", async () => await Do(new List<AppEntry> { a }, "update"));
                 }
-                if (a.CanRun) B("실행", BtnKind.Normal, "", () => { Kit.Open(a.ExePath); return Task.CompletedTask; });
+                if (a.CanRun) B("실행", BtnKind.Normal, "", () =>
+                {
+                    Launcher.Run(a);
+                    if (Labs.On(Labs.MinAfterRun)) WindowState = FormWindowState.Minimized;
+                    return Task.CompletedTask;
+                });
                 if (a.CanManage)
                 {
                     TButton mb = null;
@@ -470,6 +476,8 @@ namespace LauncherNow
             if (me)
             {
                 if (errors.Count > 0 && !Dialogs.Confirm(this, string.Join("\n", errors) + "\n\n그래도 LauncherNow 를 지울까요?", "지우기", "취소", true)) return;
+                // 실험실이 바꾼 시스템 값부터 원래대로 (설치본은 제거 프로그램도 --labs-revert 를 부르지만 포터블은 여기서만)
+                foreach (var e in Tune.RevertAll()) Kit.Log("되돌리기 실패: " + e);
                 bool started = Ops.PurgeSelf();
                 if (!started) Dialogs.Info(this, "LauncherNow 의 설정 · 기록을 지웁니다. 설치 등록이 없는 실행(포터블)이라 프로그램 폴더는 직접 지워 주세요:\n" + Kit.ExeDir);
                 Application.Exit();
@@ -644,23 +652,71 @@ namespace LauncherNow
             var lab = new TCard("실험실");
             var warn = L.Text(Labs.Warning, false, 860); warn.ForeColor = t.Warn;
             Full(lab, warn);
+            var checks = new List<TCheck>();
             foreach (var it in Labs.All)
             {
                 var item = it;
                 var cb = new TCheck(item.Name) { Checked = Labs.On(item.Id) };
+                checks.Add(cb);
                 cb.CheckedChanged += async (s, e) =>
                 {
                     if (cb.Checked == Labs.On(item.Id)) return;
                     if (cb.Checked && item.Risk != null && !Dialogs.Confirm(this, I18n.T(item.Risk) + "\n\n" + I18n.T(Labs.Warning), "켜기", "취소", true, I18n.T(item.Name))) { cb.Checked = false; return; }
                     Labs.Set(item.Id, cb.Checked);
                     if (item.Id == Labs.Beta) { await Catalog.FetchReleasesAsync(true); OnCatalog(); }
+                    if (item.Id == Labs.Prewarm && cb.Checked) Prewarm.Start();
                 };
                 Full(lab, L.Stack(cb, L.Text(item.Desc, true, 860)));
             }
+            // 시스템 튜닝: 켤 때 경고(바꾸는 값 · 문제 · 되돌리는 법) → 원래 값 백업 → 바꾸기. 끄면 정확히 복원
+            foreach (var tw in Tune.All)
+            {
+                var tweak = tw;
+                var cb = new TCheck(tweak.Name) { Checked = Labs.On(tweak.Id) };
+                checks.Add(cb);
+                cb.CheckedChanged += (s, e) =>
+                {
+                    if (cb.Checked == Labs.On(tweak.Id)) return;
+                    string err;
+                    if (cb.Checked)
+                    {
+                        if (!TweakWarning(tweak)) { cb.Checked = false; return; }
+                        err = Tune.Enable(tweak);
+                    }
+                    else err = Tune.Disable(tweak);
+                    if (err != null) Dialogs.Error(this, I18n.T(tweak.Name) + "\n\n" + err);
+                    cb.Checked = Labs.On(tweak.Id);
+                };
+                Full(lab, L.Stack(cb, L.Text(tweak.Desc, true, 860)));
+            }
             var bf = new TButton("설정 백업 폴더 열기", BtnKind.Ghost);
             bf.Click += (s, e) => { Directory.CreateDirectory(SettingsBackup.Root); Kit.Open(SettingsBackup.Root); };
-            Full(lab, L.Row(bf));
+            var rv = new TButton("모두 되돌리기", BtnKind.Normal) { Margin = new Padding(T.Dpi(6), 0, 0, 0) };
+            rv.Click += async (s, e) =>
+            {
+                if (!Dialogs.Confirm(this, I18n.T("모든 실험 기능을 끄고, 실험실이 바꾼 시스템 값을 바꾸기 전 값으로 되돌립니다. 계속할까요?"), "모두 되돌리기", "취소", true, I18n.T("실험실"))) return;
+                bool beta = Labs.On(Labs.Beta);
+                var errs = Tune.RevertAll();
+                foreach (var c in checks) c.Checked = false;
+                if (errs.Count > 0) Dialogs.Error(this, string.Join("\n", errs));
+                else Banner(I18n.T("실험 기능을 모두 끄고 시스템 값을 원래대로 되돌렸습니다."), ("닫기", () => Banner(null), false));
+                if (beta) { await Catalog.FetchReleasesAsync(true); OnCatalog(); }   // 사전 릴리스 빼고 다시
+            };
+            Full(lab, L.Row(bf, rv));
+            Full(lab, Sub("⚠ 표시는 Windows 설정(이 사용자의 레지스트리)을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · LauncherNow 제거 때 정확히 되돌립니다. 명령줄: launchernow labs revert"));
             f.Controls.Add(lab);
+        }
+
+        /// <summary>시스템 튜닝 경고: 바꾸는 값 · 지금 값 · 생길 수 있는 문제 · 되돌리는 법 → '이해했고 켭니다'</summary>
+        bool TweakWarning(Tweak tw)
+        {
+            string now; try { now = tw.Current; } catch (Exception ex) { now = ex.Message; }
+            string text = I18n.T("이 기능은 Windows 설정을 바꿉니다.") + "\n\n"
+                + I18n.T("바꾸는 값:") + "\n" + I18n.T(tw.What) + "\n\n"
+                + I18n.T("지금 값 (켜기 전에 이 값을 저장해 둡니다):") + "\n" + now + "\n\n"
+                + I18n.T("생길 수 있는 문제:") + "\n" + I18n.T(tw.Risk) + "\n\n"
+                + I18n.T("되돌리는 법:") + "\n" + I18n.T(tw.Undo) + "\n" + I18n.T("설정 › 실험실 › '모두 되돌리기', LauncherNow 제거 때도 자동으로 되돌립니다 (포터블은 지우기 전에 '모두 되돌리기').");
+            return Dialogs.Confirm(this, text, "이해했고 켭니다", "취소", true, I18n.T(tw.Name));
         }
 
         // ── 변경 내역 ──

@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- 받은 Now 앱 APK 로 Android 설치 화면 열기 (사용자가 '설치'를 눌러야 설치됨) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <!-- 🧪 실험실 시스템 튜닝(애니메이션 배율 · 적응형 배터리)용. 앱이 스스로 받을 수 없고, 사용자가 adb 로 줄 때만 생김:
+         adb shell pm grant com.namulabs.launchernow android.permission.WRITE_SECURE_SETTINGS -->
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <!-- 설치 여부 · 버전을 볼 Now 앱 (Android 11+ 는 미리 적어 둔 앱만 보임) -->
     <queries>

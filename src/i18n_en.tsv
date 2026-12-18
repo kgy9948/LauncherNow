@@ -228,3 +228,33 @@ LauncherNow 앱 목록 파일이 아닙니다.	This is not a LauncherNow app lis
 되돌리기 전	before rollback
 복원 전	before restore
 직접 백업	manual backup
+# 1.2.0: 실험실 2차 (앱을 더 빨리 띄우기 · 시스템 튜닝 · 모두 되돌리기)
+🧪 앱 미리 읽어 두기	🧪 Pre-read apps
+LauncherNow 를 켤 때 설치된 Now 앱의 프로그램 파일(exe · dll)을 낮은 우선순위로 한 번 읽어 Windows 캐시에 올려 둡니다. 처음 실행이 빨라집니다 (최대 400 MB, 시스템 값은 바꾸지 않음).	When LauncherNow starts, reads the installed Now apps' program files (exe · dll) once at low priority so Windows keeps them cached. First launches get faster (up to 400 MB, no system settings change).
+🧪 실행 직후 우선순위 올리기	🧪 Boost priority right after launch
+'실행'으로 연 앱을 처음 15초 동안 '보통보다 높음' 우선순위로 돌려 다른 작업 중에도 빨리 뜨게 한 뒤 '보통'으로 되돌립니다 (그 앱에만, 시스템 값은 바꾸지 않음).	Runs an app opened with 'Run' at 'Above normal' priority for its first 15 seconds so it starts fast even while the PC is busy, then sets it back to 'Normal' (that app only, no system settings change).
+🧪 실행하면 LauncherNow 최소화	🧪 Minimize LauncherNow after Run
+앱을 '실행'하면 LauncherNow 창을 작업 표시줄로 내려 실행한 앱이 바로 앞에 보이게 합니다.	When you run an app, LauncherNow minimizes to the taskbar so the app comes to the front.
+🧪 ⚠ 시작 프로그램 지연 없애기 (시스템)	🧪 ⚠ No startup-app delay (system)
+Windows 는 로그인 뒤 시작 프로그램을 몇 초 늦게 띄웁니다. 이 지연을 없애 자동 실행으로 등록한 Now 앱이 로그인하자마자 뜹니다 (다음 로그인부터).	Windows holds startup apps back for a few seconds after sign-in. This removes the delay so Now apps set to run at sign-in start right away (from the next sign-in).
+로그인 직후 시작 프로그램이 한꺼번에 떠서 처음 몇 초 동안 PC 가 더 바쁠 수 있습니다 (시작 프로그램이 많을수록).	All startup apps start at once right after sign-in, so the PC may be busier for the first few seconds (more so with many startup apps).
+끄면 바꾸기 전 값(없었으면 값 · 키 삭제)으로 되돌립니다. 직접 되돌리려면 레지스트리 편집기에서 위 두 값을 지우세요 (Windows 기본값).	Turning it off puts back the previous values (or deletes the value and key if they didn't exist). To undo by hand, delete the two values above in Registry Editor (the Windows default).
+🧪 ⚠ 창 열기 · 최소화 애니메이션 끄기 (시스템)	🧪 ⚠ Turn off window open / minimize animations (system)
+창이 열리고 · 닫히고 · 최소화될 때의 애니메이션을 꺼서 실행한 앱이 바로 보입니다 (바로 적용).	Turns off the animation when windows open, close or minimize, so a launched app shows up instantly (applies right away).
+모든 앱의 창 애니메이션이 사라져 화면 전환이 딱딱하게 보일 수 있습니다. 다른 기능에는 영향이 없습니다.	Window animations disappear for every app, so transitions may look abrupt. Nothing else is affected.
+끄면 바꾸기 전 값으로 되돌리고 바로 적용합니다. 직접 되돌리려면 '고급 시스템 설정 › 성능 › 최소화 및 최대화 시 창에 애니메이션 효과 주기'를 켜세요.	Turning it off puts back the previous value and applies it right away. To undo by hand, turn on 'Advanced system settings › Performance › Animate windows when minimizing and maximizing'.
+(없음 · Windows 기본값)	(not set · Windows default)
+이 기능은 Windows 설정을 바꿉니다.	This feature changes a Windows setting.
+바꾸는 값:	What changes:
+지금 값 (켜기 전에 이 값을 저장해 둡니다):	Current value (saved before turning on):
+생길 수 있는 문제:	Possible problems:
+되돌리는 법:	How to undo:
+설정 › 실험실 › '모두 되돌리기', LauncherNow 제거 때도 자동으로 되돌립니다 (포터블은 지우기 전에 '모두 되돌리기').	Settings › Labs › 'Revert all' and uninstalling LauncherNow also put it back automatically (portable: press 'Revert all' before deleting).
+이해했고 켭니다	I understand, turn on
+모두 되돌리기	Revert all
+모든 실험 기능을 끄고, 실험실이 바꾼 시스템 값을 바꾸기 전 값으로 되돌립니다. 계속할까요?	Turns off every Labs feature and puts the system values Labs changed back to what they were. Continue?
+실험 기능을 모두 끄고 시스템 값을 원래대로 되돌렸습니다.	All Labs features are off and system values are back to how they were.
+⚠ 표시는 Windows 설정(이 사용자의 레지스트리)을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · LauncherNow 제거 때 정확히 되돌립니다. 명령줄: launchernow labs revert	⚠ marks features that change Windows settings (this user's registry). The previous values are saved and put back exactly when you turn them off, press 'Revert all' or uninstall LauncherNow. Command line: launchernow labs revert
+실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)	Labs features (revert: turn all off and put back the system values Labs changed)
+원래 값 백업 있음	original values saved
+일부 값을 되돌리지 못했습니다.	Some values couldn't be put back.

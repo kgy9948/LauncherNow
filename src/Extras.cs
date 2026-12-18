@@ -14,6 +14,7 @@ namespace LauncherNow
     public static class Labs
     {
         public const string Beta = "beta", Rollback = "rollback", Parallel = "parallel", Backup = "backup";
+        public const string Prewarm = "prewarm", Boost = "launchBoost", MinAfterRun = "minAfterRun";   // 1.2.0
         public const string Warning = "실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.";
 
         public sealed class Item { public string Id, Name, Desc, Risk; }
@@ -25,6 +26,9 @@ namespace LauncherNow
                        Risk = "옛 버전은 새 버전이 만든 설정을 읽지 못할 수 있습니다. 되돌리기 전에 설정 백업(실험실)도 켜 두는 것을 권합니다. 켤까요?" },
             new Item { Id = Parallel, Name = "🧪 여러 앱 동시에 받기", Desc = "'모두 업데이트' 등에서 설치 파일을 한 번에 3개까지 함께 받아 더 빨리 끝냅니다." },
             new Item { Id = Backup, Name = "🧪 업데이트 · 삭제 전에 앱 설정 백업", Desc = "업데이트 · 재설치 · 완전 삭제 전에 그 앱의 설정 폴더를 ZIP 으로 보관하고 (앱마다 최근 5개), '관리 → 설정 백업에서 복원…'으로 되돌립니다." },
+            new Item { Id = Prewarm, Name = "🧪 앱 미리 읽어 두기", Desc = "LauncherNow 를 켤 때 설치된 Now 앱의 프로그램 파일(exe · dll)을 낮은 우선순위로 한 번 읽어 Windows 캐시에 올려 둡니다. 처음 실행이 빨라집니다 (최대 400 MB, 시스템 값은 바꾸지 않음)." },
+            new Item { Id = Boost, Name = "🧪 실행 직후 우선순위 올리기", Desc = "'실행'으로 연 앱을 처음 15초 동안 '보통보다 높음' 우선순위로 돌려 다른 작업 중에도 빨리 뜨게 한 뒤 '보통'으로 되돌립니다 (그 앱에만, 시스템 값은 바꾸지 않음)." },
+            new Item { Id = MinAfterRun, Name = "🧪 실행하면 LauncherNow 최소화", Desc = "앱을 '실행'하면 LauncherNow 창을 작업 표시줄로 내려 실행한 앱이 바로 앞에 보이게 합니다." },
         };
 
         public static bool On(string id) => Kit.GetBool("lab." + id, false);

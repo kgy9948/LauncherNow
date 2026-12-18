@@ -20,6 +20,8 @@ namespace LauncherNow
             };
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 3 && args[0] == "--worker") return Ops.Worker(args[1], args[2]);
+            // 제거 프로그램(setup.ini cleanup.exec)이 부름: 실험실이 바꾼 시스템 값을 원래대로 (창 · 출력 없음)
+            if (args.Length >= 1 && args[0] == "--labs-revert") { var errs = Tune.RevertAll(); foreach (var e in errs) Kit.Log("되돌리기 실패: " + e); return errs.Count == 0 ? 0 : 1; }
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { Catalog.LoadLocal(); return new MainForm(); }); return 0; }
             if (args.Length > 0 && (!args[0].StartsWith("--") || args[0] == "--help" || args[0] == "-h")) return CliMain(args);
             if (!Kit.SingleInstance()) return 0;
@@ -47,6 +49,7 @@ namespace LauncherNow
                     case "purge": return PurgeCmd(a, cts.Token);
                     case "export": return ExportCmd(a);
                     case "import": return ImportCmd(a, cts.Token);
+                    case "labs": return LabsCmd(a);
                     case "version": Cli.Out("LauncherNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -69,6 +72,7 @@ namespace LauncherNow
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
                 ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
+                ("labs [revert]", "실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)"),
                 ("purge <앱>... | --all [--self]", "완전 삭제: 설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버 · 남은 폴더까지 (--all: 설치된 것과 흔적이 남은 것 모두, --self: LauncherNow 도 마지막에)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
@@ -127,8 +131,24 @@ namespace LauncherNow
             Cli.ProgressEnd();
             foreach (var x in apps.Where(x => !x.Installed && !errors.Any(e => e.StartsWith(x.Name + ":")))) Cli.Out(x.Name + ": " + I18n.T("완전히 지움"));
             foreach (var e in errors) Cli.Err("! " + e);
+            if (self && errors.Count == 0) foreach (var e in Tune.RevertAll()) Cli.Err("! " + e);
             if (self && errors.Count == 0) Cli.Out("LauncherNow: " + I18n.T(Ops.PurgeSelf() ? "제거 프로그램을 시작했습니다" : "설정 · 기록을 지웁니다 (포터블이면 프로그램 폴더는 직접 지워 주세요)"));
             return errors.Count > 0 ? 1 : 0;
+        }
+
+        /// <summary>launchernow labs [revert]</summary>
+        static int LabsCmd(List<string> a)
+        {
+            if (a.Count > 0 && a[0].ToLowerInvariant() == "revert")
+            {
+                var errs = Tune.RevertAll();
+                foreach (var e in errs) Cli.Err("! " + e);
+                Cli.Out(I18n.T(errs.Count == 0 ? "실험 기능을 모두 끄고 시스템 값을 원래대로 되돌렸습니다." : "일부 값을 되돌리지 못했습니다."));
+                return errs.Count == 0 ? 0 : 1;
+            }
+            foreach (var it in Labs.All) Cli.Out((Labs.On(it.Id) ? "[on]  " : "[off] ") + I18n.T(it.Name));
+            foreach (var t in Tune.All) Cli.Out((Labs.On(t.Id) ? "[on]  " : "[off] ") + I18n.T(t.Name) + (t.HasBackup ? "  · " + I18n.T("원래 값 백업 있음") : ""));
+            return 0;
         }
 
         static int ExportCmd(List<string> a)

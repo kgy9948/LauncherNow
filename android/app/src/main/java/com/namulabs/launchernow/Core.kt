@@ -99,6 +99,11 @@ object Store {
     val labs = mutableStateMapOf<String, Boolean>()
     fun lab(id: String): Boolean = labs[id] ?: p.getBoolean("lab.$id", false).also { labs[id] = it }
     fun setLab(id: String, on: Boolean) { labs[id] = on; p.edit().putBoolean("lab.$id", on).apply() }
+    /** 실험실 시스템 튜닝의 원래 값 백업 (Tune) */
+    val prefs: SharedPreferences get() = p
+
+    // ── 🧪 자주 여는 순서: 열 때마다 opens.<패키지> +1 ──
+    fun opens(pkg: String?): Int = if (pkg == null) 0 else p.getInt("opens.$pkg", 0)
 
     // ── 업데이트 건너뛰기: skip.<앱> = 건너뛴 버전 ──
     val skips = mutableStateMapOf<String, String>()
@@ -185,6 +190,7 @@ object Store {
         }
         checkedAt = System.currentTimeMillis()
         for (a in apps) if (!icons.containsKey(a.id)) loadIcon(ctx, a.id)?.let { icons[a.id] = it }
+        if (lab("shortcuts")) updateShortcuts(ctx)
         loading = false
     }
 
@@ -246,6 +252,31 @@ object Store {
         val i = ctx.packageManager.getLaunchIntentForPackage(pkg)
         if (i == null) { status = t("열 수 있는 화면이 없는 앱입니다", "This app has no screen to open"); return }
         ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        p.edit().putInt("opens.$pkg", opens(pkg) + 1).apply()
+        if (lab("shortcuts")) updateShortcuts(ctx)
+    }
+
+    /** 🧪 LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열기 (꺼지면 모두 지움) */
+    fun updateShortcuts(ctx: Context) {
+        val sm = ctx.getSystemService(android.content.pm.ShortcutManager::class.java) ?: return
+        runCatching {
+            if (!lab("shortcuts")) { sm.removeAllDynamicShortcuts(); return }
+            val pm = ctx.packageManager
+            val list = apps.mapNotNull { it.pkg }.distinct().filter { it != ctx.packageName && installed[it] != null }
+                .sortedByDescending { opens(it) }.take(minOf(4, sm.maxShortcutCountPerActivity))
+                .mapNotNull { pkg ->
+                    val i = pm.getLaunchIntentForPackage(pkg) ?: return@mapNotNull null
+                    if (i.action == null) i.action = Intent.ACTION_MAIN
+                    val a = apps.firstOrNull { it.pkg == pkg }
+                    val bmp = a?.let { icons[it.id] }
+                    android.content.pm.ShortcutInfo.Builder(ctx, "open.$pkg")
+                        .setShortLabel(a?.name ?: appName(ctx, pkg))
+                        .setIntent(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        .apply { if (bmp != null) setIcon(android.graphics.drawable.Icon.createWithBitmap(bmp)) }
+                        .build()
+                }
+            sm.dynamicShortcuts = list
+        }
     }
 
     fun uninstall(ctx: Context, pkg: String) {
@@ -301,6 +332,7 @@ object Store {
             (if (purgeKept.isNotEmpty()) t(" · 남긴 앱: ", " · Kept: ") + purgeKept.joinToString(", ") else "")
         if (purgeSelf) {
             purgeSelf = false
+            Tune.revertAll(ctx)   // 실험실이 바꾼 시스템 값부터 원래대로 (지운 뒤에는 되돌릴 수 없음)
             runCatching { ctx.cacheDir.deleteRecursively(); java.io.File(ctx.filesDir, "icons").deleteRecursively() }
             uninstall(ctx, ctx.packageName)
         }
