@@ -1,5 +1,10 @@
 # LauncherNow 변경 내역
 
+## 1.2.1 (2026-12-18) — 업데이트 확인 · Update check
+- 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다 (3시간 이내 정보는 그대로 쓰고, 아니면 GitHub 에 물어봄).
+---
+- Update checks read the site's releases.json first, so they hit GitHub's rate limit (403) less often (data under 3 hours old is used as is, otherwise GitHub is asked).
+
 ## 1.2.0 — 2026-12-18
 - 실험실 2차 (설정 › 실험실, 모두 기본 꺼짐) — 앱을 더 빨리 · 매끄럽게 띄우는 기능:
   - 🧪 앱 미리 읽어 두기: LauncherNow 를 켤 때 설치된 Now 앱의 exe · dll 을 낮은 I/O 우선순위로 한 번 읽어 Windows 캐시에 올려 둠 → 첫 실행이 빨라짐 (최대 400 MB)
