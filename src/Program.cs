@@ -24,7 +24,11 @@ namespace LauncherNow
             if (args.Length >= 1 && args[0] == "--labs-revert") { var errs = Tune.RevertAll(); foreach (var e in errs) Kit.Log("되돌리기 실패: " + e); return errs.Count == 0 ? 0 : 1; }
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { Catalog.LoadLocal(); return new MainForm(); }); return 0; }
             if (args.Length > 0 && (!args[0].StartsWith("--") || args[0] == "--help" || args[0] == "-h")) return CliMain(args);
+            if (args.Length >= 2 && args[0] == "--wizard-shot") { FirstRun.Shot(args); return 0; }
             if (!Kit.SingleInstance()) return 0;
+            FirstRun.Detect();   // 설정 파일이 없던 첫 실행이면 창을 띄운 뒤 설정 마법사
+            Startup.Heal();
+            if (args.Contains(Startup.MinArg)) MainForm.StartMinimized = true;
             Catalog.LoadLocal();
             Kit.RunGui(() => new MainForm());
             return 0;

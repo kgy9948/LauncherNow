@@ -258,3 +258,62 @@ Windows 는 로그인 뒤 시작 프로그램을 몇 초 늦게 띄웁니다. �
 실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)	Labs features (revert: turn all off and put back the system values Labs changed)
 원래 값 백업 있음	original values saved
 일부 값을 되돌리지 못했습니다.	Some values couldn't be put back.
+# 1.3.0 처음 설정 마법사
+LauncherNow — 처음 설정	LauncherNow — First-run setup
+모양	Look
+시작	Startup
+Now 앱 고르기	Pick Now apps
+준비 끝	All set
+LauncherNow 의 테마와 언어를 고릅니다. 기본은 '자동' — Windows 의 밝은/어두운 모드와 표시 언어를 따릅니다.	Choose LauncherNow's theme and language. The default is 'Auto' — it follows Windows' light/dark mode and display language.
+Windows 를 켤 때 LauncherNow 를 함께 켤지, LauncherNow 자신의 업데이트를 어떻게 할지 고릅니다.	Choose whether LauncherNow starts with Windows and how LauncherNow updates itself.
+Now 앱을 어디에 설치하고 어떻게 업데이트할지, 앱 목록을 어떻게 보여 줄지 고릅니다.	Choose where Now apps are installed, how they update and how the app list looks.
+처음 쓸 Now 앱을 골라 두면 마법사를 마친 뒤 새 버전을 확인하고 한 번에 설치합니다. 아무것도 고르지 않아도 됩니다.	Pick the Now apps you want; when the wizard ends, LauncherNow checks for the latest versions and installs them in one go. You don't have to pick any.
+먼저 써 보는 실험 기능입니다. 모두 기본 꺼짐이고, 켜고 끄는 즉시 적용됩니다.	Experimental features to try early. All are off by default and take effect as soon as you switch them.
+고른 내용입니다. 설정에서 언제든 바꿀 수 있습니다.	Here's what you chose. You can change any of it in Settings.
+처음 설정	First-run setup
+모두 건너뛰기	Skip all
+이전	Back
+건너뛰기	Skip
+다음	Next
+{0} / {1} 단계	Step {0} of {1}
+시작하기	Get started
+심플 라이트 · 심플 다크 외에 추가 테마도 고를 수 있습니다. 바꾸면 다음 단계부터 새 모양으로 보입니다.	Besides Simple light and Simple dark you can pick extra themes. A change shows from the next step on.
+Windows 에 로그인하면 LauncherNow 실행	Start LauncherNow when I sign in to Windows
+이 사용자만 · 관리자 권한 필요 없음. 켤 때 하는 일(앱 새 버전 확인, 켜 두었으면 자동 업데이트)이 로그인하자마자 이뤄집니다.	This user only · no admin rights needed. What LauncherNow does at start (checking for new app versions, auto-update if on) happens right after sign-in.
+작업 표시줄로 내려 둔 채 시작	Start minimized to the taskbar
+로그인할 때 창을 띄우지 않고 작업 표시줄에 둡니다.	At sign-in the window stays on the taskbar instead of opening.
+포터블로 실행 중: 이 폴더의 LauncherNow.exe 를 등록합니다. 폴더를 옮기면 다시 켜 주세요.	Running portable: this folder's LauncherNow.exe is registered. Turn it on again if you move the folder.
+LauncherNow 업데이트	LauncherNow updates
+LauncherNow 새 버전을 자동으로 확인 (하루 한 번)	Check for new LauncherNow versions automatically (once a day)
+모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 설치 · 업데이트해도 요청은 한 번입니다.	Admin rights (UAC) are asked once, only for all-users installs — even when several apps are installed or updated together.
+'이 업데이트 건너뛰기'를 고른 버전은 빠집니다.	Versions you chose to skip are left out.
+앱 목록	App list
+보기	View
+정렬	Sort
+설치할 수 있는 Now 앱이 모두 설치되어 있습니다.	Every Now app you can install is already installed.
+이미 설치됨: 	Already installed: 
+설치 위치: {0} (③에서 바꿈). 아직 릴리스가 없는 앱은 건너뜁니다.	Install location: {0} (change it in step 3). Apps without a release yet are skipped.
+다른 PC 에서 옮겨 오기	Move from another PC
+내보낸 앱 목록 파일로 설치 (마치면 파일을 고릅니다)	Install from an exported app list file (you pick the file at the end)
+다른 PC 의 LauncherNow 에서 설정 › '목록 내보내기…'로 저장한 파일입니다.	The file saved with Settings › 'Export list…' in LauncherNow on another PC.
+설정 › 실험실 › '모두 되돌리기'로 언제든 모두 끄고 시스템 값을 원래대로 되돌릴 수 있습니다.	Settings › Labs › 'Revert all' turns everything off and puts system values back at any time.
+켬	On
+끔	Off
+로그인하면 실행	Start at sign-in
+작업 표시줄로	minimized
+자동 확인	Check automatically
+직접 확인	Check manually
+닫을 때 설치	install on close
+앱 자동 업데이트	Auto-update apps
+설치할 앱	Apps to install
+없음	None
+목록 파일로 설치	Install from list file
+켠 실험 기능	Labs turned on
+'시작하기'를 누르면 새 버전을 확인한 뒤 고른 앱을 설치합니다.	'Get started' checks for the latest versions, then installs the apps you picked.
+'시작하기'를 누르면 LauncherNow 를 엽니다.	'Get started' opens LauncherNow.
+이 마법사는 설정 › '처음 설정 다시…'로 언제든 다시 열 수 있습니다.	You can open this wizard again any time with Settings › 'Run first-run setup again…'.
+받을 수 있는 릴리스가 없어 건너뛰었습니다: {0}	Skipped (no release to download): {0}
+이 사용자만 · 관리자 권한 필요 없음 (설치 프로그램의 '로그인하면 자동 실행'과 같은 설정).	This user only · no admin rights needed (the same setting as the installer's 'Start when I sign in').
+포터블: 이 폴더의 exe 를 등록하므로 폴더를 옮기면 다시 켜 주세요.	Portable: this folder's exe is registered, so turn it on again if you move the folder.
+처음 설정 다시…	Run first-run setup again…
+테마 · 언어 · 시작 · 설치 위치 · 앱 고르기 · 실험실을 단계별로 다시 고릅니다.	Choose theme · language · startup · install location · apps · Labs again, step by step.

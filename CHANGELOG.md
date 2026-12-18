@@ -1,5 +1,17 @@
 # LauncherNow 변경 내역
 
+## 1.3.0 (2026-12-18) — 처음 설정 마법사 · First-run setup
+- 새 기능: **처음 설정 마법사** — 처음 켤 때 한 번, 6단계: ① 모양 (테마 · 언어) → ② 시작 (Windows 로그인 때 실행 · 작업 표시줄로 내려 둔 채 시작, LauncherNow 자동 업데이트) → ③ 앱 설치 · 업데이트 (설치 위치 · 켤 때 자동 업데이트 · 목록 보기 · 정렬) → ④ Now 앱 고르기 (마치면 새 버전을 확인해 한 번에 설치, 다른 PC 에서 내보낸 목록 파일로 설치) → ⑤ 실험실 (설정과 같은 경고 창을 거침) → ⑥ 요약. 단계마다 '건너뛰기' · '모두 건너뛰기', 아무것도 고르지 않으면 동작이 바뀌지 않습니다. 키보드: Tab · Space · 화살표, Enter 다음, Esc 닫기.
+- 설정 › 시작 카드: 'Windows 에 로그인하면 LauncherNow 실행' · '작업 표시줄로 내려 둔 채 시작' (설치 프로그램의 자동 실행과 같은 값, 관리자 권한 필요 없음), **'처음 설정 다시…'** 버튼.
+- 이미 쓰던 사용자는 업데이트 뒤에 마법사가 뜨지 않습니다 (설정에서 열 수 있음).
+- LauncherNow for Android 1.4.0: 처음 설정 마법사 (모양 · 언어 → 앱 설치 허용 → Now 앱 고르기 → 실험실 → 요약), 설정에 **언어** (폰 언어 · 한국어 · English) · '처음 설정 다시…'.
+
+---
+- New: **first-run setup wizard** — shown once on first start, 6 steps: ① Look (theme · language) → ② Startup (start at Windows sign-in · start minimized, LauncherNow self-update) → ③ App install and update (location · auto-update at start · list view · sort) → ④ Pick Now apps (checks for the latest versions and installs them in one go when you finish, or install from a list exported on another PC) → ⑤ Labs (same warnings as Settings) → ⑥ Summary. Every step can be skipped ('Skip' · 'Skip all'); choosing nothing changes nothing. Keyboard: Tab · Space · arrows, Enter = Next, Esc = close.
+- Settings › Startup card: 'Start LauncherNow when I sign in to Windows' · 'Start minimized to the taskbar' (the same value as the installer's auto-start, no admin rights needed) and a **'Run first-run setup again…'** button.
+- Existing users don't get the wizard after updating (open it from Settings).
+- LauncherNow for Android 1.4.0: first-run wizard (look · language → allow installs → pick Now apps → Labs → summary); Settings gets **Language** (phone · 한국어 · English) and 'Run first-run setup again…'.
+
 ## 1.2.1 (2026-12-18) — 업데이트 확인 · Update check
 - 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다 (3시간 이내 정보는 그대로 쓰고, 아니면 GitHub 에 물어봄).
 ---

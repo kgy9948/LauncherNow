@@ -37,9 +37,9 @@ class Pal(val dark: Boolean, val window: Color, val surface: Color, val border: 
 private fun c(rgb: Long) = Color(0xFF000000 or rgb)
 private val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x4F6BFF), c(0x2EA043), c(0xD68C00))
 private val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x6F86FF), c(0x46D17E), c(0xFFC14D))
-private val LocalPal = staticCompositionLocalOf { Dark }
-private val Shape = RoundedCornerShape(16.dp)
-private val Btn = RoundedCornerShape(11.dp)
+internal val LocalPal = staticCompositionLocalOf { Dark }
+internal val Shape = RoundedCornerShape(16.dp)
+internal val Btn = RoundedCornerShape(11.dp)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Screen(act: MainActivity) {
+    if (Store.wizard) { FirstRunWizard(); return }   // 첫 실행 · 설정 › '처음 설정 다시'
     val p = LocalPal.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -127,7 +128,7 @@ private fun Screen(act: MainActivity) {
 }
 
 @Composable
-private fun Card(p: Pal, content: @Composable ColumnScope.() -> Unit) {
+internal fun Card(p: Pal, content: @Composable ColumnScope.() -> Unit) {
     Surface(Modifier.fillMaxWidth(), shape = Shape, color = p.surface, border = if (p.dark) null else BorderStroke(1.dp, p.border)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
     }
@@ -274,6 +275,12 @@ private fun Settings() {
                 FilterChip(Store.theme == k, { Store.saveTheme(k) }, label = { Text(l) })
             }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("system" to t("폰 언어", "Phone language"), "ko" to "한국어", "en" to "English").forEach { (k, l) ->
+                FilterChip(Store.lang == k, { Store.saveLang(k) }, label = { Text(l) })
+            }
+        }
+        OutlinedButton(onClick = { Store.wizard = true }, shape = Btn) { Text(t("처음 설정 다시…", "Run first-run setup again…")) }
         SelfVersion()
         PurgeAll()
         Labs()
@@ -326,9 +333,18 @@ private fun PurgeAll() {
     }
 }
 
+/** 실험실의 켜기/끄기 기능 (아이디, 이름, 설명) — 설정 · 처음 설정 마법사가 같이 씀 */
+internal fun labItems() = listOf(
+        Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
+        Triple("wifiOnly", t("🧪 Wi‑Fi 에서만 받기", "🧪 Download on Wi‑Fi only"), t("모바일 데이터 · 핫스팟처럼 요금이 드는 연결에서는 앱을 받지 않습니다.", "Doesn't download apps on metered connections such as mobile data or hotspots.")),
+        Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
+        Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("LauncherNow 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from LauncherNow higher in the list (apps with updates stay on top).")),
+        Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the LauncherNow icon to open your 4 most-used Now apps directly.")),
+)
+
 /** 설정 안: 🧪 실험실 (기본 꺼짐) */
 @Composable
-private fun Labs() {
+internal fun Labs() {
     val p = LocalPal.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -338,13 +354,7 @@ private fun Labs() {
     var tick by remember { mutableStateOf(0) }
     Text(t("실험실", "Labs"), fontWeight = FontWeight.Bold, color = p.text)
     Text(t("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", "Experimental features can be unstable and may change or disappear without notice. Turn them off if something goes wrong."), fontSize = 13.sp, color = p.warn)
-    val items = listOf(
-        Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
-        Triple("wifiOnly", t("🧪 Wi‑Fi 에서만 받기", "🧪 Download on Wi‑Fi only"), t("모바일 데이터 · 핫스팟처럼 요금이 드는 연결에서는 앱을 받지 않습니다.", "Doesn't download apps on metered connections such as mobile data or hotspots.")),
-        Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
-        Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("LauncherNow 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from LauncherNow higher in the list (apps with updates stay on top).")),
-        Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the LauncherNow icon to open your 4 most-used Now apps directly.")),
-    )
+    val items = labItems()
     for ((id, name, desc) in items) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.weight(1f)) {

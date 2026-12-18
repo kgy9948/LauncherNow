@@ -152,15 +152,55 @@ namespace LauncherNow
                 await Catalog.FetchReleasesAsync(false);
                 OnCatalog();
             };
+            if (StartMinimized) { StartMinimized = false; WindowState = FormWindowState.Minimized; }   // 로그인 때 '작업 표시줄로 내려 둔 채 시작'
             Shown += async (s, e) =>
             {
-                if (_startupDone) return;
+                // 첫 실행: 설정 마법사 (테마 · 언어를 바꿨으면 창을 다시 만들고, 새 창이 아래 시작 작업을 이어 함)
+                if (FirstRun.Pending)
+                {
+                    FirstRun.Pending = false;
+                    if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                    if (FirstRun.Run(this)) { Kit.RequestRebuild(); return; }
+                }
+                if (_startupDone) { if (FirstRun.HasWork) await AfterWizard(); return; }
                 _startupDone = true;
                 Prewarm.Start();   // 🧪 앱 미리 읽기 (꺼져 있으면 아무것도 안 함)
                 await Catalog.FetchRemoteAsync();
                 await Catalog.FetchReleasesAsync(false);
                 if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
+                if (FirstRun.HasWork && !IsDisposed) await AfterWizard();
             };
+        }
+
+        public static bool StartMinimized;
+
+        /// <summary>마법사에서 고른 앱 설치 · 목록 파일로 설치 (한 번만)</summary>
+        async Task AfterWizard()
+        {
+            var ids = FirstRun.InstallIds.ToList(); bool imp = FirstRun.WantImport;
+            FirstRun.InstallIds.Clear(); FirstRun.WantImport = false;
+            if (ids.Count > 0)
+            {
+                if (Catalog.Apps.Any(a => ids.Contains(a.Id) && a.Latest == null)) await Catalog.FetchReleasesAsync(false);
+                if (IsDisposed) return;
+                var pick = Catalog.Apps.Where(a => ids.Contains(a.Id) && !a.Installed && a.Released).ToList();
+                var skipped = Catalog.Apps.Where(a => ids.Contains(a.Id) && !a.Installed && !a.Released).Select(a => a.Name).ToList();
+                if (pick.Count > 0) await Do(pick, "install");
+                if (skipped.Count > 0 && !IsDisposed) Dialogs.Info(this, I18n.F("받을 수 있는 릴리스가 없어 건너뛰었습니다: {0}", string.Join(", ", skipped)));
+            }
+            if (imp && !IsDisposed) await ImportList();
+        }
+
+        /// <summary>설정 › '처음 설정 다시…'</summary>
+        async Task ReopenWizard()
+        {
+            bool beta = Labs.On(Labs.Beta), pre = Labs.On(Labs.Prewarm);
+            if (FirstRun.Run(this)) { Kit.RequestRebuild(); return; }   // 새 창의 Shown 이 고른 앱 설치를 이어 함
+            if (Labs.On(Labs.Prewarm) && !pre) Prewarm.Start();
+            if (Labs.On(Labs.Beta) != beta) await Catalog.FetchReleasesAsync(true);
+            OnCatalog();
+            if (Page == "settings") RefreshKeepScroll();
+            if (FirstRun.HasWork) await AfterWizard();
         }
 
         void OnCatalog()
@@ -275,11 +315,11 @@ namespace LauncherNow
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        static readonly string[] ViewIds = { "list", "tile", "grid" }, ViewNames = { "목록", "타일", "그리드" };
-        static readonly string[] SortIds = { "installed", "notinstalled", "name", "released", "updates" };
-        static readonly string[] SortNames = { "설치됨 먼저", "설치 안 됨 먼저", "이름 (가나다)", "최신 릴리스 순", "업데이트 있는 것 먼저" };
-        static string View => Array.IndexOf(ViewIds, Kit.Get("view", "list")) >= 0 ? Kit.Get("view", "list") : "list";
-        static string SortBy => Kit.Get("sort", "installed");
+        internal static readonly string[] ViewIds = { "list", "tile", "grid" }, ViewNames = { "목록", "타일", "그리드" };
+        internal static readonly string[] SortIds = { "installed", "notinstalled", "name", "released", "updates" };
+        internal static readonly string[] SortNames = { "설치됨 먼저", "설치 안 됨 먼저", "이름 (가나다)", "최신 릴리스 순", "업데이트 있는 것 먼저" };
+        internal static string View => Array.IndexOf(ViewIds, Kit.Get("view", "list")) >= 0 ? Kit.Get("view", "list") : "list";
+        internal static string SortBy => Kit.Get("sort", "installed");
         static readonly StringComparer Ko = StringComparer.Create(new System.Globalization.CultureInfo("ko-KR"), true);
         /// <summary>정렬 (같으면 카탈로그 순서)</summary>
         static List<AppEntry> Sorted(IEnumerable<AppEntry> src)
@@ -626,6 +666,24 @@ namespace LauncherNow
         // ── 런처 설정 ──
         void BuildLauncherSettings(FlowLayoutPanel f)
         {
+            // 시작 · 처음 설정
+            var st = new TCard("시작");
+            bool on = Startup.On;
+            var run = new TCheck("Windows 에 로그인하면 LauncherNow 실행") { Checked = on };
+            var min = new TCheck("작업 표시줄로 내려 둔 채 시작") { Checked = Startup.Minimized, Enabled = on };
+            run.CheckedChanged += (s, e) =>
+            {
+                try { Startup.Set(run.Checked, run.Checked && min.Checked); } catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+                min.Enabled = run.Checked = Startup.On;
+            };
+            min.CheckedChanged += (s, e) => { if (Startup.On) try { Startup.Set(true, min.Checked); } catch (Exception ex) { Dialogs.Error(this, ex.Message); } };
+            Full(st, run); Full(st, min);
+            Full(st, Sub("이 사용자만 · 관리자 권한 필요 없음 (설치 프로그램의 '로그인하면 자동 실행'과 같은 설정)." + (Kit.Portable ? " " + I18n.T("포터블: 이 폴더의 exe 를 등록하므로 폴더를 옮기면 다시 켜 주세요.") : "")));
+            var wiz = new TButton("처음 설정 다시…", BtnKind.Normal);
+            wiz.Click += async (s, e) => await ReopenWizard();
+            Full(st, L.Row(wiz, L.Text("테마 · 언어 · 시작 · 설치 위치 · 앱 고르기 · 실험실을 단계별로 다시 고릅니다.", true, 600)));
+            f.Controls.Add(st);
+
             var c = new TCard("앱 설치 · 업데이트");
             var scope = new TSegment("모든 사용자 (Program Files)", "나만 (사용자 폴더)") { SelectedIndex = Ops.DefaultAllUsers ? 0 : 1 };
             scope.SelectedIndexChanged += (s, e) => Kit.Set("install.scope", scope.SelectedIndex == 0 ? "all" : "user");
@@ -680,7 +738,7 @@ namespace LauncherNow
                     string err;
                     if (cb.Checked)
                     {
-                        if (!TweakWarning(tweak)) { cb.Checked = false; return; }
+                        if (!TweakWarning(this, tweak)) { cb.Checked = false; return; }
                         err = Tune.Enable(tweak);
                     }
                     else err = Tune.Disable(tweak);
@@ -708,7 +766,7 @@ namespace LauncherNow
         }
 
         /// <summary>시스템 튜닝 경고: 바꾸는 값 · 지금 값 · 생길 수 있는 문제 · 되돌리는 법 → '이해했고 켭니다'</summary>
-        bool TweakWarning(Tweak tw)
+        internal static bool TweakWarning(IWin32Window owner, Tweak tw)
         {
             string now; try { now = tw.Current; } catch (Exception ex) { now = ex.Message; }
             string text = I18n.T("이 기능은 Windows 설정을 바꿉니다.") + "\n\n"
@@ -716,7 +774,7 @@ namespace LauncherNow
                 + I18n.T("지금 값 (켜기 전에 이 값을 저장해 둡니다):") + "\n" + now + "\n\n"
                 + I18n.T("생길 수 있는 문제:") + "\n" + I18n.T(tw.Risk) + "\n\n"
                 + I18n.T("되돌리는 법:") + "\n" + I18n.T(tw.Undo) + "\n" + I18n.T("설정 › 실험실 › '모두 되돌리기', LauncherNow 제거 때도 자동으로 되돌립니다 (포터블은 지우기 전에 '모두 되돌리기').");
-            return Dialogs.Confirm(this, text, "이해했고 켭니다", "취소", true, I18n.T(tw.Name));
+            return Dialogs.Confirm(owner, text, "이해했고 켭니다", "취소", true, I18n.T(tw.Name));
         }
 
         // ── 변경 내역 ──

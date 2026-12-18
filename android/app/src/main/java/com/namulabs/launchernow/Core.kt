@@ -29,8 +29,8 @@ class App : Application() {
     override fun onCreate() { super.onCreate(); Store.init(this) }
 }
 
-/** 한국어 · English: 폰 언어를 따른다 */
-fun t(ko: String, en: String) = if (Locale.getDefault().language == "ko") ko else en
+/** 한국어 · English: 설정 언어 (기본 = 폰 언어를 따름) */
+fun t(ko: String, en: String) = when (Store.lang) { "ko" -> ko; "en" -> en; else -> if (Locale.getDefault().language == "ko") ko else en }
 
 /** 카탈로그의 앱 하나 (PC LauncherNow 와 같은 catalog.json — mobile 이 있으면 폰 앱) */
 data class AppItem(
@@ -79,11 +79,22 @@ object Store {
     /** 마지막으로 새 버전을 확인한 시각 (ms, 0 = 아직) */
     var checkedAt by mutableStateOf(0L)
     var theme by mutableStateOf("system")
+    /** 언어: system · ko · en (1.4.0) */
+    var lang by mutableStateOf("system")
+    /** 처음 설정 마법사를 보여 줄 차례 (첫 실행 · 설정 › '처음 설정 다시') */
+    var wizard by mutableStateOf(false)
+    /** 마법사에서 고른 '설치할 폰 앱' (마치면 차례로 설치) */
+    var wizardPicks by mutableStateOf<List<String>>(emptyList())
 
     fun init(ctx: Context) {
         appCtx = ctx.applicationContext
         p = ctx.getSharedPreferences("launchernow", Context.MODE_PRIVATE)
+        // 첫 실행: 완료 표시가 없고 저장된 설정도 없을 때만 (업데이트한 사용자는 본 것으로 침)
+        if (!p.getBoolean("firstRun.done", false)) {
+            if (p.all.isEmpty()) wizard = true else p.edit().putBoolean("firstRun.done", true).apply()
+        }
         theme = p.getString("theme", "system") ?: "system"
+        lang = p.getString("lang", "system") ?: "system"
         // 받아 둔 카탈로그가 내장본보다 새 판이면 그것, 아니면 내장본
         val builtIn = ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }
         val cached = p.getString("catalog", null)
@@ -93,6 +104,9 @@ object Store {
     }
 
     fun saveTheme(v: String) { theme = v; p.edit().putString("theme", v).apply() }
+    fun saveLang(v: String) { lang = v; p.edit().putString("lang", v).apply() }
+    /** 마법사를 열면 바로 '본 것' (중간에 닫아도 다시 뜨지 않음) */
+    fun markFirstRunSeen() { p.edit().putBoolean("firstRun.done", true).apply() }
 
     // ── 실험실 (lab.<이름>, 기본 꺼짐) ──
     /** 설정 화면이 다시 그려지도록 상태로 들고 있음 */
