@@ -9,6 +9,8 @@
 - Now 시리즈 앱 설치 · 업데이트(모두 업데이트) · 재설치 · 제거 · 수정 · 실행
 - 모든 사용자용 설치는 관리자 권한 요청 한 번 (여러 앱도 한 번), 받은 파일 SHA-256 확인
 - 앱 연결 자동 설정: Claude Code ↔ ClaNotiNow · ServerNow ↔ ClientNow · ReNow ↔ DeckNow ↔ ClaNotiNow
+- 앱 검색 · 변경 내역 보기 · 이 업데이트 건너뛰기 · 앱 목록 내보내기/가져오기 (새 PC 로 옮기기)
+- 실험실 (기본 꺼짐): 베타 받기 · 이전 버전으로 되돌리기 · 여러 앱 동시에 받기 · 업데이트 · 삭제 전 설정 백업
 - 보기: 목록 · 타일 · 그리드, 정렬: 설치됨 먼저 · 설치 안 됨 먼저 · 이름(가나다) · 최신 릴리스 · 업데이트 있는 것 먼저
 - CLI: `launchernow list` · `install` · `update --all` · `uninstall` — 스크립트로 Now 시리즈 관리
 - 심플 다크 / 심플 라이트(시스템 따름) + 추가 테마, 한국어 / English, 자체 자동 업데이트
@@ -20,6 +22,8 @@ launchernow list                 # 설치한 버전 · 최신 · 업데이트 (-
 launchernow install ZipNow MemNow
 launchernow update --all
 launchernow uninstall QSetNow -y
+launchernow export apps.json     # 설치한 앱 목록 저장
+launchernow import apps.json     # 새 PC 에서 한 번에 설치
 ```
 
 ## 앱 성격

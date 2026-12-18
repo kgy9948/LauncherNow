@@ -42,7 +42,7 @@ data class AppItem(
     val siteUrl get() = site ?: if (id == "ClientNow") "https://kgy9948.github.io/ServerNow/client/" else "https://kgy9948.github.io/$id/"
 }
 
-data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?, val apkName: String?, val apkSize: Long, val error: String? = null) {
+data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?, val apkName: String?, val apkSize: Long, val error: String? = null, val notes: String = "") {
     val versionText get() = version?.joinToString(".") ?: tag
 }
 
@@ -93,6 +93,39 @@ object Store {
     }
 
     fun saveTheme(v: String) { theme = v; p.edit().putString("theme", v).apply() }
+
+    // ── 실험실 (lab.<이름>, 기본 꺼짐) ──
+    /** 설정 화면이 다시 그려지도록 상태로 들고 있음 */
+    val labs = mutableStateMapOf<String, Boolean>()
+    fun lab(id: String): Boolean = labs[id] ?: p.getBoolean("lab.$id", false).also { labs[id] = it }
+    fun setLab(id: String, on: Boolean) { labs[id] = on; p.edit().putBoolean("lab.$id", on).apply() }
+
+    // ── 업데이트 건너뛰기: skip.<앱> = 건너뛴 버전 ──
+    val skips = mutableStateMapOf<String, String>()
+    fun skipped(id: String, r: Release?): Boolean {
+        val v = skips[id] ?: p.getString("skip.$id", "")!!.also { skips[id] = it }
+        return r?.version != null && v.isNotEmpty() && v == r.versionText
+    }
+    fun setSkip(id: String, ver: String?) { skips[id] = ver ?: ""; p.edit().apply { if (ver == null) remove("skip.$id") else putString("skip.$id", ver) }.apply() }
+
+    /** 업데이트가 있는 폰 앱 (건너뛴 버전 빼고) */
+    fun updatable(): List<AppItem> = apps.filter { a ->
+        val have = a.pkg?.let { installed[it] } ?: return@filter false
+        val r = releases[a.id]
+        r?.apkUrl != null && newer(r.version, parseVersion(have)) && !skipped(a.id, r)
+    }
+
+    // ── 모두 업데이트: 앱마다 Android 설치 화면이 차례로 뜬다 (화면으로 돌아올 때마다 다음 앱) ──
+    val updateQueue = mutableStateListOf<String>()
+    suspend fun startUpdateAll(ctx: Context) { updateQueue.clear(); updateQueue.addAll(updatable().map { it.id }); continueUpdateAll(ctx) }
+    fun stopUpdateAll() { updateQueue.clear() }
+    suspend fun continueUpdateAll(ctx: Context) {
+        if (progress.isNotEmpty()) return
+        val next = updateQueue.firstOrNull() ?: return
+        updateQueue.removeAt(0)
+        val r = releases[next] ?: return continueUpdateAll(ctx)
+        install(ctx, next, r)
+    }
 
     private fun parse(json: String): List<AppItem> {
         val a = JSONObject(json).optJSONArray("apps") ?: return emptyList()
@@ -180,13 +213,13 @@ object Store {
             var best: Release? = null; var firstTag = ""
             for (k in 0 until list.length()) {
                 val j = list.getJSONObject(k)
-                if (j.optBoolean("draft") || j.optBoolean("prerelease")) continue
+                if (j.optBoolean("draft") || (j.optBoolean("prerelease") && !lab("beta"))) continue   // 🧪 베타 받기: 사전 릴리스도
                 val tag = j.optString("tag_name"); if (firstTag.isEmpty()) firstTag = tag
                 val assets = j.optJSONArray("assets") ?: continue
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i); val n = a.optString("name")
                     if (pattern?.matches(n) == true || (pattern == null && n.endsWith(".apk", true))) {
-                        val r = Release(tag, parseVersion(n) ?: parseVersion(tag), a.optString("browser_download_url"), n, a.optLong("size"))
+                        val r = Release(tag, parseVersion(n) ?: parseVersion(tag), a.optString("browser_download_url"), n, a.optLong("size"), notes = j.optString("body"))
                         if (best == null || newer(r.version, best!!.version)) best = r
                     }
                 }
@@ -283,6 +316,11 @@ object Store {
             status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for LauncherNow, then come back and tap again")
             runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return
+        }
+        // 🧪 Wi‑Fi 에서만 받기: 데이터 요금이 드는 연결(모바일 데이터 · 핫스팟)이면 받지 않음
+        if (lab("wifiOnly")) {
+            val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
+            if (cm.isActiveNetworkMetered) { status = t("실험실 'Wi‑Fi 에서만 받기'가 켜져 있어 지금 연결(데이터 요금이 드는 연결)로는 받지 않습니다", "Labs 'Download on Wi‑Fi only' is on, so nothing is downloaded on this metered connection"); updateQueue.clear(); return }
         }
         status = null; progress[key] = 0
         val file = try {

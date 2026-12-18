@@ -76,13 +76,13 @@ namespace LauncherNow
         static string VerText(AppEntry a)
         {
             string ver = a.Installed ? "v" + a.InstalledVersion : a.InstallType == "mobile" ? "Android 앱" : "설치 안 됨";
-            if (a.HasUpdate) ver += "  →  v" + a.Latest.VerText;
+            if (a.HasUpdate) ver += "  →  v" + a.Latest.VerText + (a.Skipped ? " · 건너뜀" : "");
             else if (!a.Installed && a.Latest?.Ver != null) ver += " · 최신 v" + a.Latest.VerText;
             else if (a.Latest != null && a.Latest.Error != null && a.InstallType != "mobile") ver += " · " + (a.Latest.Error == "아직 릴리스가 없습니다" ? "출시 준비 중" : "확인 실패");
             if (a.Busy != null) ver = a.Busy;
             return ver;
         }
-        static Color VerColor(AppEntry a) { var t = T.Cur; return a.Busy != null ? t.Accent : a.HasUpdate ? t.Warn : a.Installed ? t.Good : t.SubText; }
+        static Color VerColor(AppEntry a) { var t = T.Cur; return a.Busy != null ? t.Accent : a.HasUpdate && !a.Skipped ? t.Warn : a.Installed ? t.Good : t.SubText; }
 
         /// <summary>타일 · 그리드 카드</summary>
         void PaintCard(Graphics g)
@@ -158,7 +158,7 @@ namespace LauncherNow
                 _startupDone = true;
                 await Catalog.FetchRemoteAsync();
                 await Catalog.FetchReleasesAsync(false);
-                if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.HasUpdate && a.CanUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
+                if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
             };
         }
 
@@ -167,7 +167,7 @@ namespace LauncherNow
             if (IsDisposed) return;
             if (InvokeRequired) { try { BeginInvoke(new Action(OnCatalog)); } catch { } return; }
             if (Page == "apps" || Page == "links") RefreshKeepScroll();
-            int n = Catalog.Apps.Count(a => a.HasUpdate && a.CanUpdate);
+            int n = Catalog.Apps.Count(a => a.WantsUpdate);
             Nav.Items.First(i => i.Key == "apps").Text = n > 0 ? "앱 (" + n + ")" : "앱";
             Nav.Invalidate();
         }
@@ -176,8 +176,10 @@ namespace LauncherNow
         {
             var host = Content.Controls.Count > 0 ? Content.Controls[0] as Panel : null;
             var pos = host?.AutoScrollPosition ?? Point.Empty;
+            bool typing = _search != null && !_search.IsDisposed && _search.Box.Focused;
             RefreshPage();
             if (Content.Controls.Count > 0 && Content.Controls[0] is Panel h) h.AutoScrollPosition = new Point(-pos.X, -pos.Y);
+            if (typing && Page == "apps" && _search != null && !_search.IsDisposed) { _search.Box.Focus(); _search.Box.SelectionStart = _search.Box.TextLength; }
         }
 
         // ── 앱 ──
@@ -185,7 +187,7 @@ namespace LauncherNow
         {
             var t = T.Cur;
             Header(f, "Now 시리즈", "설치 · 업데이트 · 관리를 한곳에서. 앱마다 할 수 있는 일(실행 · 관리 · 업데이트)은 앱의 성격에 따라 다릅니다.");
-            var ups = Catalog.Apps.Where(a => a.HasUpdate && a.CanUpdate).ToList();
+            var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList();
             var all = new TButton(ups.Count > 0 ? "모두 업데이트 (" + ups.Count + ")" : "모두 최신", ups.Count > 0 ? BtnKind.Primary : BtnKind.Normal, "") { Enabled = ups.Count > 0 };
             all.Click += async (s, e) => await Do(ups, "update");
             var re = new TButton("새로 고침", BtnKind.Normal, "");
@@ -196,17 +198,28 @@ namespace LauncherNow
             sort.SelectedIndexChanged += (s, e) => { Kit.Set("sort", SortIds[sort.SelectedIndex]); RefreshPage(); };
             var purge = new TButton("완전 삭제…", BtnKind.Ghost, "");
             purge.Click += async (s, e) => await PurgeDialog(null);
-            var bar = L.Row(all, re, view, sort, purge); bar.Margin = new Padding(0, 0, 0, T.Dpi(14));
+            var bar = L.Row(all, re, view, sort, purge); bar.Margin = new Padding(0, 0, 0, T.Dpi(10));
             f.Controls.Add(bar);
+            // 검색 (이름 · 설명 · 아이디). 줄을 숨기기만 해서 입력 중에 화면이 다시 만들어지지 않음 · Ctrl+F · Esc 로 지움
+            _search = new TInput(360) { Margin = new Padding(0, 0, 0, T.Dpi(12)) };
+            _search.Box.Text = _query;
+            _search.Box.HandleCreated += (s, e) => SendMessage(_search.Box.Handle, 0x1501, (IntPtr)1, I18n.T("앱 검색 (이름 · 설명)  ·  Ctrl+F"));
+            _search.Box.TextChanged += (s, e) => { _query = _search.Box.Text; ApplyFilter(); };
+            _search.Box.KeyDown += (s, e) => { if (e.KeyCode == Keys.Escape && _search.Box.Text.Length > 0) { _search.Box.Text = ""; e.SuppressKeyPress = true; } };
+            f.Controls.Add(_search);
+            _groups.Clear();
             foreach (var grp in new[] { ("pc", "PC 프로그램"), ("mobile", "모바일") })
             {
                 var apps = Sorted(Catalog.Apps.Where(a => a.Group == grp.Item1));
                 if (apps.Count == 0) continue;
-                f.Controls.Add(new Label { Text = grp.Item2, AutoSize = true, Font = t.Bold, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(8)) });
-                if (View == "list") { foreach (var a in apps) f.Controls.Add(MakeRow(a)); continue; }
+                var gl = new Label { Text = grp.Item2, AutoSize = true, Font = t.Bold, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(6), 0, T.Dpi(8)) };
+                f.Controls.Add(gl);
+                var members = new List<(AppEntry, AppRow)>();
+                if (View == "list") { foreach (var a in apps) { var r = MakeRow(a); members.Add((a, r)); f.Controls.Add(r); } _groups.Add((gl, null, members)); continue; }
                 // 타일 · 그리드: 폭에 맞춰 칸 수와 카드 폭을 정함
                 var wrap = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, T.Dpi(4)), Tag = "full" };
-                foreach (var a in apps) wrap.Controls.Add(MakeRow(a));
+                foreach (var a in apps) { var r = MakeRow(a); members.Add((a, r)); wrap.Controls.Add(r); }
+                _groups.Add((gl, wrap, members));
                 int min = View == "tile" ? T.Dpi(340) : T.Dpi(190), gap = T.Dpi(12);
                 wrap.SizeChanged += (s, e) =>
                 {
@@ -216,6 +229,49 @@ namespace LauncherNow
                 };
                 f.Controls.Add(wrap);
             }
+            _noMatch = L.Text("찾는 앱이 없습니다.", true, 600);
+            f.Controls.Add(_noMatch);
+            ApplyFilter();
+        }
+
+        // ── 검색 ──
+        static string _query = "";
+        TInput _search;
+        Label _noMatch;
+        readonly List<(Label label, Control wrap, List<(AppEntry a, AppRow row)> rows)> _groups = new List<(Label, Control, List<(AppEntry, AppRow)>)>();
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+
+        static bool Match(AppEntry a, string q)
+        {
+            foreach (var w in q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
+                if (!new[] { a.Name, a.Id, a.Desc, a.DescEn }.Any(x => x != null && x.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) return false;
+            return true;
+        }
+
+        void ApplyFilter()
+        {
+            if (_noMatch == null || _noMatch.IsDisposed) return;
+            string q = (_query ?? "").Trim();
+            bool any = false;
+            var host = _noMatch.Parent;
+            host?.SuspendLayout();
+            foreach (var (label, wrap, rows) in _groups)
+            {
+                bool g = false;
+                foreach (var (a, r) in rows) { bool m = Match(a, q); if (r.Visible != m) r.Visible = m; g |= m; }
+                if (label.Visible != g) label.Visible = g;
+                if (wrap != null && wrap.Visible != g) wrap.Visible = g;
+                any |= g;
+            }
+            _noMatch.Visible = !any;
+            host?.ResumeLayout(true);
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == (Keys.Control | Keys.F) && Page == "apps" && _search != null && !_search.IsDisposed) { _search.Box.Focus(); _search.Box.SelectAll(); return true; }
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         static readonly string[] ViewIds = { "list", "tile", "grid" }, ViewNames = { "목록", "타일", "그리드" };
@@ -262,7 +318,11 @@ namespace LauncherNow
             }
             else
             {
-                if (a.HasUpdate && a.CanUpdate) B("업데이트", BtnKind.Primary, "", async () => await Do(new List<AppEntry> { a }, "update"));
+                if (a.HasUpdate && a.CanUpdate)
+                {
+                    B("변경 내역", BtnKind.Ghost, "", () => { NotesDialog(a); return Task.CompletedTask; });
+                    B("업데이트", a.Skipped ? BtnKind.Normal : BtnKind.Primary, "", async () => await Do(new List<AppEntry> { a }, "update"));
+                }
                 if (a.CanRun) B("실행", BtnKind.Normal, "", () => { Kit.Open(a.ExePath); return Task.CompletedTask; });
                 if (a.CanManage)
                 {
@@ -273,6 +333,15 @@ namespace LauncherNow
                         m.Items.Add(I18n.T("재설치"), null, async (s, e) => await Do(new List<AppEntry> { a }, "reinstall")).Enabled = a.Released;
                         m.Items.Add(I18n.T("수정…"), null, (s, e) => ModifyDialog(a));
                         m.Items.Add(I18n.T("설치 폴더 열기"), null, (s, e) => Kit.Open(a.InstallDir));
+                        m.Items.Add(I18n.T("변경 내역 보기…"), null, (s, e) => NotesDialog(a)).Enabled = a.Latest != null && a.Latest.Error == null;
+                        if (a.HasUpdate && !a.Skipped) m.Items.Add(I18n.F("이 업데이트 건너뛰기 (v{0})", a.Latest.VerText), null, (s, e) => { Kit.Set("skip." + a.Id, a.Latest.VerText); OnCatalog(); });
+                        if (a.Skipped) m.Items.Add(I18n.T("건너뛴 업데이트 다시 알리기"), null, (s, e) => { Kit.Set("skip." + a.Id, null); OnCatalog(); });
+                        if (Labs.On(Labs.Rollback)) m.Items.Add(I18n.T("🧪 이전 버전 설치…"), null, async (s, e) => await RollbackDialog(a)).Enabled = a.Released;
+                        if (Labs.On(Labs.Backup))
+                        {
+                            m.Items.Add(I18n.T("🧪 지금 설정 백업"), null, (s, e) => BackupNow(a)).Enabled = SettingsBackup.CanBackup(a);
+                            m.Items.Add(I18n.T("🧪 설정 백업에서 복원…"), null, (s, e) => RestoreDialog(a)).Enabled = SettingsBackup.List(a).Count > 0;
+                        }
                         m.Items.Add(new ToolStripSeparator());
                         m.Items.Add(I18n.T("제거"), null, async (s, e) => { if (Dialogs.Confirm(this, a.Name + " 을(를) 제거할까요?\n\n설정 파일은 남겨 둡니다 (다시 설치하면 그대로 이어집니다).", "제거", "취소", true)) await Do(new List<AppEntry> { a }, "uninstall"); });
                         m.Items.Add(I18n.T("완전 삭제 (설정 · 기록까지)…"), null, async (s, e) => await PurgeDialog(a));
@@ -286,21 +355,46 @@ namespace LauncherNow
         }
 
         /// <summary>설치 · 업데이트 · 재설치 · 제거 (여러 앱 한꺼번에, 관리자 권한은 한 번)</summary>
-        async Task Do(List<AppEntry> apps, string op)
+        /// <param name="scopes">op "import": 앱 아이디 → 모든 사용자로 설치할지 (가져온 목록 그대로, 설치 창 없이)</param>
+        async Task Do(List<AppEntry> apps, string op, Dictionary<string, bool> scopes = null)
         {
             if (apps.Count == 0) return;
             var errors = new List<string>();
             var jobs = new List<(AppEntry a, Job j)>();
-            bool ok = Dialogs.Progress(this, op == "uninstall" ? "제거" : op == "install" ? "설치" : op == "reinstall" ? "재설치" : "업데이트", async (progress, ct) =>
+            bool ok = Dialogs.Progress(this, op == "uninstall" ? "제거" : op == "install" || op == "import" ? "설치" : op == "reinstall" ? "재설치" : "업데이트", async (progress, ct) =>
             {
                 foreach (var a in apps) a.Busy = I18n.T(op == "uninstall" ? "제거 중…" : "받는 중…");
-                int i = 0;
-                foreach (var a in apps)
+                // 🧪 업데이트 · 재설치 전에 설정 백업
+                if ((op == "update" || op == "reinstall") && Labs.On(Labs.Backup))
                 {
-                    if (op == "uninstall") { var j = Ops.UninstallJob(a); if (j != null) jobs.Add((a, j)); else errors.Add(a.Name + ": 제거 방법을 찾지 못했습니다"); continue; }
-                    int k = i++;
-                    string file = await Ops.DownloadAsync(a, (p, m) => progress((k + p) / apps.Count * 0.8, m), ct);
-                    jobs.Add((a, Ops.InstallJob(a, file, op == "install" && !a.Installed)));
+                    progress(0, "설정 백업 중…");
+                    await Task.Run(() => { foreach (var a in apps.Where(x => x.Installed)) try { SettingsBackup.Make(a, "update"); } catch (Exception ex) { Kit.Log("설정 백업 실패 " + a.Name + ": " + ex.Message); } });
+                }
+                if (op == "uninstall")
+                    foreach (var a in apps) { var j = Ops.UninstallJob(a); if (j != null) jobs.Add((a, j)); else errors.Add(a.Name + ": 제거 방법을 찾지 못했습니다"); }
+                else
+                {
+                    var files = new string[apps.Count];
+                    if (Labs.On(Labs.Parallel) && apps.Count > 1)
+                    {
+                        // 🧪 동시에 받기 (3개까지)
+                        var part = new double[apps.Count];
+                        using (var gate = new SemaphoreSlim(3))
+                            await Task.WhenAll(apps.Select(async (a, k) =>
+                            {
+                                await gate.WaitAsync(ct);
+                                try { files[k] = await Ops.DownloadAsync(a, (p, m) => { part[k] = p; progress(part.Sum() / apps.Count, m != null ? I18n.F("동시에 받는 중 ({0}개)…", apps.Count) : null); }, ct); }
+                                finally { gate.Release(); }
+                            }));
+                    }
+                    else
+                        for (int k = 0; k < apps.Count; k++) { int kk = k; files[k] = await Ops.DownloadAsync(apps[k], (p, m) => progress((kk + p) / apps.Count * 0.8, m), ct); }
+                    for (int k = 0; k < apps.Count; k++)
+                    {
+                        var a = apps[k];
+                        bool? scope = scopes != null && scopes.TryGetValue(a.Id, out var sc) ? sc : (bool?)null;
+                        jobs.Add((a, Ops.InstallJob(a, files[k], op == "install" && !a.Installed, scope)));
+                    }
                 }
                 await Ops.RunJobsAsync(jobs.Select(x => x.j).ToList(), progress, ct);
             });
@@ -363,7 +457,12 @@ namespace LauncherNow
             if (apps.Count > 0)
             {
                 foreach (var a in apps) a.Busy = I18n.T("지우는 중…");
-                Dialogs.Progress(this, "완전 삭제", async (progress, ct) => errors.AddRange(await Ops.PurgeAsync(apps, progress, ct)), false);
+                Dialogs.Progress(this, "완전 삭제", async (progress, ct) =>
+                {
+                    // 🧪 완전 삭제 전에 설정 백업 (LauncherNow 데이터 폴더에 남음 → 다시 설치한 뒤 '설정 백업에서 복원')
+                    if (Labs.On(Labs.Backup)) { progress(0, "설정 백업 중…"); await Task.Run(() => { foreach (var a in apps) try { SettingsBackup.Make(a, "purge"); } catch (Exception ex) { Kit.Log("설정 백업 실패 " + a.Name + ": " + ex.Message); } }); }
+                    errors.AddRange(await Ops.PurgeAsync(apps, progress, ct));
+                }, false);
                 foreach (var a in apps) a.Busy = null;
                 History("purge", apps, errors);
                 OnCatalog();
@@ -449,7 +548,7 @@ namespace LauncherNow
         {
             try
             {
-                string o = op == "install" ? "설치" : op == "update" ? "업데이트" : op == "reinstall" ? "재설치" : op == "purge" ? "완전 삭제" : "제거";
+                string o = op == "install" || op == "import" ? "설치" : op == "update" ? "업데이트" : op == "reinstall" ? "재설치" : op == "purge" ? "완전 삭제" : op == "rollback" ? "이전 버전" : "제거";
                 foreach (var a in apps)
                 {
                     string err = errors.FirstOrDefault(e => e.StartsWith(a.Name + ":"));
@@ -527,7 +626,157 @@ namespace LauncherNow
             var au = new TCheck("LauncherNow 를 켤 때 업데이트가 있는 앱을 자동으로 업데이트") { Checked = Kit.GetBool("apps.autoupdate", false) };
             au.CheckedChanged += (s, e) => Kit.Set("apps.autoupdate", au.Checked);
             Full(c, au);
+            Full(c, Sub("'이 업데이트 건너뛰기'를 고른 버전은 자동 업데이트 · 모두 업데이트에서 빠집니다 (앱의 '관리' 메뉴에서 다시 알리기)."));
             f.Controls.Add(c);
+
+            // 앱 목록 옮기기 (새 PC · 다시 설치)
+            var mv = new TCard("앱 목록 옮기기");
+            Full(mv, Sub("설치한 Now 앱 목록을 파일로 저장해 두었다가, 새 PC 나 Windows 를 다시 설치한 뒤 한 번에 다시 설치합니다 (설정은 옮기지 않습니다). 명령줄: launchernow export · import"));
+            var ex = new TButton("목록 내보내기…", BtnKind.Normal);
+            ex.Click += (s, e) => ExportList();
+            var im = new TButton("목록 가져와서 설치…", BtnKind.Normal) { Margin = new Padding(T.Dpi(6), 0, 0, 0) };
+            im.Click += async (s, e) => await ImportList();
+            Full(mv, L.Row(ex, im));
+            f.Controls.Add(mv);
+
+            // 실험실
+            var t = T.Cur;
+            var lab = new TCard("실험실");
+            var warn = L.Text(Labs.Warning, false, 860); warn.ForeColor = t.Warn;
+            Full(lab, warn);
+            foreach (var it in Labs.All)
+            {
+                var item = it;
+                var cb = new TCheck(item.Name) { Checked = Labs.On(item.Id) };
+                cb.CheckedChanged += async (s, e) =>
+                {
+                    if (cb.Checked == Labs.On(item.Id)) return;
+                    if (cb.Checked && item.Risk != null && !Dialogs.Confirm(this, I18n.T(item.Risk) + "\n\n" + I18n.T(Labs.Warning), "켜기", "취소", true, I18n.T(item.Name))) { cb.Checked = false; return; }
+                    Labs.Set(item.Id, cb.Checked);
+                    if (item.Id == Labs.Beta) { await Catalog.FetchReleasesAsync(true); OnCatalog(); }
+                };
+                Full(lab, L.Stack(cb, L.Text(item.Desc, true, 860)));
+            }
+            var bf = new TButton("설정 백업 폴더 열기", BtnKind.Ghost);
+            bf.Click += (s, e) => { Directory.CreateDirectory(SettingsBackup.Root); Kit.Open(SettingsBackup.Root); };
+            Full(lab, L.Row(bf));
+            f.Controls.Add(lab);
+        }
+
+        // ── 변경 내역 ──
+        void NotesDialog(AppEntry a)
+        {
+            string text = Notes.For(a);
+            if (text == null) { Dialogs.Info(this, I18n.T("변경 내역을 아직 받지 못했습니다. '새로 고침' 뒤에 다시 보세요.")); return; }
+            string head = a.HasUpdate ? I18n.F("{0}: v{1} → v{2}", a.Name, a.InstalledVersion, a.Latest.VerText) : a.Name + (a.Latest != null ? " v" + a.Latest.VerText : "");
+            var t = T.Cur;
+            string[] btns = a.HasUpdate && a.CanUpdate ? new[] { "업데이트", "닫기" } : new[] { "닫기" };
+            int r = Dialogs.Custom(this, I18n.F("{0} 변경 내역", a.Name), head, btns, b =>
+            {
+                var tb = new TextBox
+                {
+                    Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, WordWrap = true, BorderStyle = BorderStyle.None,
+                    BackColor = t.Input, ForeColor = t.InputText, Font = t.Font, Text = text,
+                    Size = new Size(T.Dpi(600), T.Dpi(340)), Margin = new Padding(0, T.Dpi(4), 0, 0),
+                };
+                b.Body.Controls.Add(tb);
+                b.Shown += (s, e) => { tb.SelectionStart = 0; tb.SelectionLength = 0; b.ActiveControl = null; };
+            }, 660);
+            if (r == 0 && btns.Length == 2) BeginInvoke(new Action(async () => await Do(new List<AppEntry> { a }, "update")));
+        }
+
+        // ── 앱 목록 내보내기 · 가져오기 ──
+        void ExportList()
+        {
+            if (!Catalog.Apps.Any(a => a.IsPc && a.Installed)) { Dialogs.Info(this, I18n.T("설치한 Now 앱이 없습니다.")); return; }
+            using (var d = new SaveFileDialog { Filter = "LauncherNow (*.json)|*.json", FileName = "NowApps-" + Environment.MachineName + "-" + DateTime.Now.ToString("yyyyMMdd") + ".json" })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try { File.WriteAllText(d.FileName, AppList.Export(), new System.Text.UTF8Encoding(false)); Banner(I18n.F("앱 목록을 저장했습니다: {0}", Path.GetFileName(d.FileName)), ("닫기", () => Banner(null), false)); }
+                catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+            }
+        }
+
+        async Task ImportList()
+        {
+            List<(AppEntry a, bool allUsers)> list; List<string> unknown;
+            using (var d = new OpenFileDialog { Filter = "LauncherNow (*.json)|*.json|*.*|*.*" })
+            {
+                if (d.ShowDialog(this) != DialogResult.OK) return;
+                try { list = AppList.Read(File.ReadAllText(d.FileName), out unknown); }
+                catch (Exception ex) { Dialogs.Error(this, I18n.T("읽지 못했습니다: ") + ex.Message); return; }
+            }
+            var want = list.Where(x => !x.a.Installed && x.a.Released).ToList();
+            string extra = (list.Count(x => x.a.Installed) > 0 ? "\n" + I18n.F("이미 설치됨: {0}", string.Join(", ", list.Where(x => x.a.Installed).Select(x => x.a.Name))) : "")
+                         + (list.Count(x => !x.a.Installed && !x.a.Released) > 0 ? "\n" + I18n.F("받을 수 없음: {0}", string.Join(", ", list.Where(x => !x.a.Installed && !x.a.Released).Select(x => x.a.Name))) : "")
+                         + (unknown.Count > 0 ? "\n" + I18n.F("모르는 앱: {0}", string.Join(", ", unknown)) : "");
+            if (want.Count == 0) { Dialogs.Info(this, I18n.T("새로 설치할 앱이 없습니다.") + extra); return; }
+            var checks = new List<TCheck>();
+            int r = Dialogs.Custom(this, I18n.T("앱 목록 가져오기"), I18n.T("고른 앱을 목록에 적힌 위치(모든 사용자 · 나만)로 설치합니다. 모든 사용자용이 있으면 관리자 권한을 한 번 묻습니다.") + extra, new[] { "설치", "취소" }, b =>
+            {
+                foreach (var (a, all) in want)
+                {
+                    var c = new TCheck(a.Name + "  —  " + I18n.T(all ? "모든 사용자" : "나만") + (a.Latest != null ? " · v" + a.Latest.VerText : "")) { Checked = true, Margin = new Padding(0, T.Dpi(3), 0, T.Dpi(3)) };
+                    checks.Add(c); b.Body.Controls.Add(c);
+                }
+            });
+            if (r != 0) return;
+            var pick = want.Where((x, i) => checks[i].Checked).ToList();
+            if (pick.Count == 0) return;
+            await Do(pick.Select(x => x.a).ToList(), "import", pick.ToDictionary(x => x.a.Id, x => x.allUsers));
+        }
+
+        // ── 🧪 이전 버전 ──
+        async Task RollbackDialog(AppEntry a)
+        {
+            var older = Catalog.RecentReleases(a).Where(r => a.InstalledVer == null || r.Ver != a.InstalledVer)
+                .Select(r => (r, asset: Catalog.AssetFor(a, r))).Where(x => x.asset != null).ToList();
+            if (older.Count == 0) { Dialogs.Info(this, I18n.T("설치할 수 있는 다른 버전을 찾지 못했습니다 (사이트의 최근 릴리스 목록 기준). '새로 고침' 뒤에 다시 해 보세요.")); return; }
+            int i = Dialogs.Pick(this, I18n.F("{0} 의 어느 버전을 설치할까요? (지금 v{1})", a.Name, a.InstalledVersion ?? "?"),
+                older.Select(x => "v" + x.r.VerText + (x.r.Published > DateTime.MinValue ? "  ·  " + x.r.Published.ToLocalTime().ToString("yyyy-MM-dd") : "") + (a.InstalledVer != null && x.r.Ver < a.InstalledVer ? "  ·  " + I18n.T("이전 버전") : "")).ToList(), 0, I18n.T("🧪 이전 버전 설치"));
+            if (i < 0) return;
+            var (rel, asset) = older[i];
+            if (!Dialogs.Confirm(this, I18n.F("{0} 을(를) v{1} 로 바꿔 설치할까요?", a.Name, rel.VerText) + "\n\n" + I18n.T("옛 버전은 새 버전이 만든 설정을 읽지 못할 수 있습니다. 새 버전 알림이 다시 보이면 '이 업데이트 건너뛰기'로 끌 수 있습니다."), "설치", "취소", true)) return;
+            var errors = new List<string>();
+            Job job = null;
+            a.Busy = I18n.T("받는 중…");
+            bool ok = Dialogs.Progress(this, I18n.T("이전 버전 설치"), async (progress, ct) =>
+            {
+                if (Labs.On(Labs.Backup)) { progress(0, "설정 백업 중…"); await Task.Run(() => { try { SettingsBackup.Make(a, "rollback"); } catch { } }); }
+                string file = await Ops.DownloadAsync(a, asset.Value.Value, asset.Value.Key, rel.VerText, 0, progress, ct);
+                job = Ops.InstallJob(a, file);
+                await Ops.RunJobsAsync(new List<Job> { job }, progress, ct);
+            });
+            a.Busy = null;
+            if (job != null) { string why = Ops.Explain(job.Code); if (why != null) errors.Add(a.Name + ": " + why + (string.IsNullOrEmpty(job.Output) ? "" : " — " + job.Output)); }
+            try { File.AppendAllText(HistPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + a.Name + "\t이전 버전\t" + rel.VerText + "\t" + (errors.Count == 0 && ok ? "성공" : "실패 · " + string.Join(" ", errors)) + Environment.NewLine); } catch { }
+            Catalog.RefreshInstalled();
+            OnCatalog();
+            if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors));
+            else if (ok) Banner(I18n.F("{0} v{1} 을(를) 설치했습니다.", a.Name, rel.VerText), ("닫기", () => Banner(null), false));
+        }
+
+        // ── 🧪 설정 백업 · 복원 ──
+        void BackupNow(AppEntry a)
+        {
+            try
+            {
+                string f = SettingsBackup.Make(a, "manual");
+                if (f == null) Dialogs.Info(this, I18n.F("{0} 의 설정 폴더가 없어 백업할 것이 없습니다.", a.Name));
+                else Banner(I18n.F("{0} 설정을 백업했습니다.", a.Name), ("폴더 열기", () => Kit.Reveal(f), false), ("닫기", () => Banner(null), false));
+            }
+            catch (Exception ex) { Dialogs.Error(this, ex.Message); }
+        }
+
+        void RestoreDialog(AppEntry a)
+        {
+            var list = SettingsBackup.List(a);
+            if (list.Count == 0) return;
+            int i = Dialogs.Pick(this, I18n.F("{0} 설정을 어느 백업으로 되돌릴까요? 지금 설정은 먼저 백업해 둡니다.", a.Name), list.Select(SettingsBackup.Label).ToList(), 0, I18n.T("🧪 설정 백업에서 복원"));
+            if (i < 0) return;
+            string err = SettingsBackup.Restore(a, list[i]);
+            if (err != null) Dialogs.Error(this, err);
+            else Banner(I18n.F("{0} 설정을 되돌렸습니다. 앱을 다시 켜면 적용됩니다.", a.Name), ("닫기", () => Banner(null), false));
         }
     }
 }

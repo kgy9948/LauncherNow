@@ -12,6 +12,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -63,6 +65,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             if (Store.purging) Store.continuePurge(this@MainActivity)
             Store.refresh(this@MainActivity)
+            if (Store.updateQueue.isNotEmpty()) Store.continueUpdateAll(this@MainActivity)
         }
     }
 }
@@ -79,7 +82,7 @@ private fun Screen(act: MainActivity) {
         return if (r?.version != null && newer(r.version, parseVersion(have))) 0 else 1
     }
     val mobile = Store.apps.filter { it.mobile }.sortedBy { rank(it) }
-    val updates = mobile.count { rank(it) == 0 }
+    val updates = Store.updatable().size
     val pc = Store.apps.filter { it.group != "mobile" }
     LazyColumn(Modifier.fillMaxSize().systemBarsPadding(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
@@ -101,6 +104,15 @@ private fun Screen(act: MainActivity) {
             }
         }
         if (tab == 0) {
+            if (updates > 1 || Store.updateQueue.isNotEmpty()) item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (Store.updateQueue.isEmpty()) Button(onClick = { scope.launch { Store.startUpdateAll(ctx) } }, shape = Btn) { Text(t("모두 업데이트 ($updates)", "Update all ($updates)")) }
+                    else {
+                        Text(t("차례로 업데이트하는 중 · 남은 ${Store.updateQueue.size}개", "Updating one by one · ${Store.updateQueue.size} left"), fontSize = 13.sp, color = p.text, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { Store.stopUpdateAll() }) { Text(t("그만", "Stop")) }
+                    }
+                }
+            }
             items(mobile, key = { it.id }) { MobileCard(it) }
             item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'LauncherNow 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from LauncherNow."), fontSize = 12.sp, color = p.sub) }
         } else {
@@ -136,7 +148,10 @@ private fun MobileCard(a: AppItem) {
     val have = Store.installed[pkg]
     val rel = Store.releases[a.id]
     val upd = have != null && rel?.version != null && newer(rel.version, parseVersion(have))
+    val skip = upd && Store.skipped(a.id, rel)
     val prog = Store.progress[a.id]
+    var notes by remember { mutableStateOf(false) }
+    val compact = Store.lab("compact")
     Card(p) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(a)
@@ -144,13 +159,13 @@ private fun MobileCard(a: AppItem) {
                 Text(a.name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = p.text)
                 val state = when {
                     have == null -> t("설치 안 됨", "Not installed") + (rel?.version?.let { " · v" + rel.versionText } ?: "")
-                    upd -> t("새 버전 ", "Update ") + "v${rel!!.versionText}" + t(" (지금 v$have)", " (now v$have)")
+                    upd -> t("새 버전 ", "Update ") + "v${rel!!.versionText}" + t(" (지금 v$have)", " (now v$have)") + if (skip) t(" · 건너뜀", " · skipped") else ""
                     else -> t("설치됨 · v", "Installed · v") + have
                 }
-                Text(state, fontSize = 13.sp, color = if (upd) p.warn else if (have != null) p.good else p.sub)
+                Text(state, fontSize = 13.sp, color = if (upd && !skip) p.warn else if (have != null) p.good else p.sub)
             }
         }
-        Text(a.description, fontSize = 14.sp, color = p.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        if (!compact) Text(a.description, fontSize = 14.sp, color = p.sub, maxLines = 3, overflow = TextOverflow.Ellipsis)
         if (rel?.error != null && have == null) Text(rel.error, fontSize = 12.sp, color = p.warn)
         if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,7 +178,23 @@ private fun MobileCard(a: AppItem) {
             if (have != null) OutlinedButton(onClick = { Store.uninstall(ctx, pkg) }, shape = Btn) { Text(t("삭제", "Remove")) }
             TextButton(onClick = { Store.openUrl(ctx, a.siteUrl) }) { Text(t("사이트", "Site")) }
         }
+        if (upd) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { notes = true }) { Text(t("변경 내역", "What's new")) }
+            TextButton(onClick = { Store.setSkip(a.id, if (skip) null else rel!!.versionText) }) { Text(if (skip) t("다시 알리기", "Remind me") else t("이 업데이트 건너뛰기", "Skip this update")) }
+        }
     }
+    if (notes && rel != null) AlertDialog(onDismissRequest = { notes = false },
+        title = { Text(a.name + " v" + rel.versionText) },
+        text = { Text(notesPart(rel.notes).ifEmpty { t("(설명 없음)", "(no notes)") }, modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), fontSize = 14.sp) },
+        confirmButton = { TextButton(onClick = { notes = false }) { Text(t("닫기", "Close")) } })
+}
+
+/** 한국어 + '---' + 영어 로 쓴 릴리스 노트에서 폰 언어 부분만 (### · ** 걷어냄) */
+private fun notesPart(body: String): String {
+    val b = body.replace("\r\n", "\n").trim()
+    val m = Regex("(?m)^-{3,}\\s*$").find(b)
+    val part = if (m == null) b else if (t("ko", "en") == "en") b.substring(m.range.last + 1) else b.substring(0, m.range.first)
+    return part.replace(Regex("(?m)^#{1,6}\\s*"), "").replace("**", "").replace("`", "").trim()
 }
 
 @Composable
@@ -242,6 +273,7 @@ private fun Settings() {
         }
         SelfVersion()
         PurgeAll()
+        Labs()
         Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[LauncherNow Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }
@@ -289,4 +321,34 @@ private fun PurgeAll() {
                 colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE5484D))) { Text(t("지우기", "Remove")) } },
             dismissButton = { TextButton(onClick = { ask = false }) { Text(t("취소", "Cancel")) } })
     }
+}
+
+/** 설정 안: 🧪 실험실 (기본 꺼짐) */
+@Composable
+private fun Labs() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var ask by remember { mutableStateOf<String?>(null) }
+    Text(t("실험실", "Labs"), fontWeight = FontWeight.Bold, color = p.text)
+    Text(t("실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", "Experimental features can be unstable and may change or disappear without notice. Turn them off if something goes wrong."), fontSize = 13.sp, color = p.warn)
+    val items = listOf(
+        Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
+        Triple("wifiOnly", t("🧪 Wi‑Fi 에서만 받기", "🧪 Download on Wi‑Fi only"), t("모바일 데이터 · 핫스팟처럼 요금이 드는 연결에서는 앱을 받지 않습니다.", "Doesn't download apps on metered connections such as mobile data or hotspots.")),
+        Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
+    )
+    for ((id, name, desc) in items) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text(name, fontSize = 14.sp, color = p.text)
+                Text(desc, fontSize = 12.sp, color = p.sub)
+            }
+            Switch(Store.lab(id), { on -> if (on && id == "beta") ask = id else { Store.setLab(id, on); if (id == "beta") scope.launch { Store.refresh(ctx, force = true) } } })
+        }
+    }
+    if (ask != null) AlertDialog(onDismissRequest = { ask = null },
+        title = { Text(t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)")) },
+        text = { Text(t("사전 릴리스는 시험 중인 판이라 앱이 멈추거나 설정이 바뀔 수 있습니다. 켤까요?", "Pre-releases are test builds; apps may freeze or settings may change. Turn this on?")) },
+        confirmButton = { TextButton(onClick = { Store.setLab("beta", true); ask = null; scope.launch { Store.refresh(ctx, force = true) } }) { Text(t("켜기", "Turn on")) } },
+        dismissButton = { TextButton(onClick = { ask = null }) { Text(t("취소", "Cancel")) } })
 }

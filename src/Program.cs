@@ -45,6 +45,8 @@ namespace LauncherNow
                     case "update": case "upgrade": return DoCmd(a, "update", cts.Token);
                     case "uninstall": case "remove": return DoCmd(a, "uninstall", cts.Token);
                     case "purge": return PurgeCmd(a, cts.Token);
+                    case "export": return ExportCmd(a);
+                    case "import": return ImportCmd(a, cts.Token);
                     case "version": Cli.Out("LauncherNow " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -65,6 +67,8 @@ namespace LauncherNow
                 ("install <앱>...", "설치 (모든 사용자용은 관리자 권한 요청 한 번)"),
                 ("update [<앱>... | --all]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두)"),
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
+                ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
+                ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
                 ("purge <앱>... | --all [--self]", "완전 삭제: 설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버 · 남은 폴더까지 (--all: 설치된 것과 흔적이 남은 것 모두, --self: LauncherNow 도 마지막에)") })
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
@@ -86,16 +90,16 @@ namespace LauncherNow
             var apps = PcApps.ToList();
             if (Cli.Json)
             {
-                Cli.JsonOut(apps.Select(x => (object)new Dictionary<string, object> { ["id"] = x.Id, ["installed"] = x.Installed, ["version"] = x.InstalledVersion, ["latest"] = x.Latest?.Ver?.ToString(3), ["update"] = x.HasUpdate, ["allUsers"] = x.AllUsers, ["dir"] = x.InstallDir }).ToList());
+                Cli.JsonOut(apps.Select(x => (object)new Dictionary<string, object> { ["id"] = x.Id, ["installed"] = x.Installed, ["version"] = x.InstalledVersion, ["latest"] = x.Latest?.Ver?.ToString(3), ["update"] = x.HasUpdate, ["skipped"] = x.Skipped, ["allUsers"] = x.AllUsers, ["dir"] = x.InstallDir }).ToList());
                 return 0;
             }
             Cli.Table(new[] { I18n.T("앱"), I18n.T("설치한 버전"), I18n.T("최신"), "" }, apps.Select(x => (IList<string>)new[]
             {
                 x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (x.AllUsers ? "" : " (" + I18n.T("사용자") + ")") : "-",
                 x.Latest == null ? (online ? "?" : "") : x.Latest.Error != null ? I18n.T("릴리스 없음") : x.Latest.VerText,
-                x.HasUpdate ? I18n.T("업데이트 있음") : ""
+                x.HasUpdate ? I18n.T(x.Skipped ? "업데이트 있음 (건너뜀)" : "업데이트 있음") : ""
             }));
-            int n = apps.Count(x => x.HasUpdate);
+            int n = apps.Count(x => x.HasUpdate && !x.Skipped);
             if (n > 0) Cli.Out(I18n.F("업데이트 {0}개 — launchernow update --all", n));
             return 0;
         }
@@ -127,6 +131,44 @@ namespace LauncherNow
             return errors.Count > 0 ? 1 : 0;
         }
 
+        static int ExportCmd(List<string> a)
+        {
+            Load(false);
+            string json = AppList.Export();
+            if (a.Count == 0) { Cli.Out(json); return 0; }
+            System.IO.File.WriteAllText(a[0], json, new System.Text.UTF8Encoding(false));
+            Cli.Out(I18n.F("앱 {0}개를 저장했습니다: {1}", PcApps.Count(x => x.Installed), a[0]));
+            return 0;
+        }
+
+        static int ImportCmd(List<string> a, CancellationToken ct)
+        {
+            if (a.Count == 0) { Cli.Err(I18n.T("목록 파일을 주세요 (launchernow export 로 만든 것).")); return 2; }
+            Load(true);
+            var list = AppList.Read(System.IO.File.ReadAllText(a[0]), out var unknown);
+            foreach (var u in unknown) Cli.Out(u + ": " + I18n.T("모르는 앱 (건너뜀)"));
+            foreach (var x in list.Where(x => x.a.Installed)) Cli.Out(x.a.Name + ": " + I18n.T("이미 설치됨"));
+            foreach (var x in list.Where(x => !x.a.Installed && !x.a.Released)) Cli.Out(x.a.Name + ": " + I18n.T("받을 수 있는 릴리스가 없음"));
+            var want = list.Where(x => !x.a.Installed && x.a.Released).ToList();
+            if (want.Count == 0) { Cli.Out(I18n.T("새로 설치할 앱이 없습니다.")); return 0; }
+            foreach (var x in want) Cli.Out("  " + x.a.Name + "  " + I18n.T(x.allUsers ? "모든 사용자" : "나만"));
+            if (!Cli.Confirm(I18n.F("위 {0}개를 설치할까요?", want.Count))) return 1;
+            var jobs = new List<(AppEntry a, Job j)>();
+            Action<double, string> prog = (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); };
+            foreach (var x in want) jobs.Add((x.a, Ops.InstallJob(x.a, Ops.DownloadAsync(x.a, prog, ct).GetAwaiter().GetResult(), false, x.allUsers)));
+            Ops.RunJobsAsync(jobs.Select(j => j.j).ToList(), prog, ct).GetAwaiter().GetResult();
+            Cli.ProgressEnd();
+            Catalog.RefreshInstalled();
+            int bad = 0;
+            foreach (var (x, j) in jobs)
+            {
+                string why = Ops.Explain(j.Code);
+                if (why == null) Cli.Out(x.Name + ": " + I18n.F("설치함 v{0}", x.InstalledVersion ?? "?"));
+                else { bad++; Cli.Err("! " + x.Name + ": " + I18n.T(why)); }
+            }
+            return bad > 0 ? 1 : 0;
+        }
+
         static int DoCmd(List<string> a, string op, CancellationToken ct)
         {
             bool all = Cli.Flag(a, "--all");
@@ -138,7 +180,7 @@ namespace LauncherNow
                 if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", id)); return 2; }
                 apps.Add(x);
             }
-            if (op == "update" && (all || apps.Count == 0)) apps = PcApps.Where(x => x.HasUpdate).ToList();
+            if (op == "update" && (all || apps.Count == 0)) apps = PcApps.Where(x => x.HasUpdate && !x.Skipped).ToList();   // 건너뛴 버전은 이름을 주면 업데이트
             if (apps.Count == 0) { Cli.Out(op == "update" ? I18n.T("모두 최신입니다.") : I18n.T("앱 이름을 주세요.")); return op == "update" ? 0 : 2; }
             foreach (var x in apps.ToList())
             {

@@ -40,21 +40,27 @@ namespace LauncherNow
         public static async Task<string> DownloadAsync(AppEntry a, Action<double, string> progress, CancellationToken ct)
         {
             if (a.LatestAssetUrl == null) throw new InvalidOperationException(a.Name + " 은(는) 아직 받을 수 있는 릴리스가 없습니다.");
-            string path = Path.Combine(DownDir, a.Latest.VerText, a.LatestAssetName ?? Path.GetFileName(new Uri(a.LatestAssetUrl).LocalPath));
-            progress(0, a.Name + " v" + a.Latest.VerText + " 받는 중…");
-            await Updater.DownloadAsync(a.LatestAssetUrl, path, a.LatestAssetSize, new Progress<double>(p => progress(p * 0.8, null)), ct);
+            return await DownloadAsync(a, a.LatestAssetUrl, a.LatestAssetName, a.Latest.VerText, a.LatestAssetSize, progress, ct);
+        }
+
+        /// <summary>정해진 릴리스의 설치 파일 받기 (실험실 '이전 버전' 등)</summary>
+        public static async Task<string> DownloadAsync(AppEntry a, string url, string name, string ver, long size, Action<double, string> progress, CancellationToken ct)
+        {
+            string path = Path.Combine(DownDir, ver, name ?? Path.GetFileName(new Uri(url).LocalPath));
+            progress(0, a.Name + " v" + ver + " 받는 중…");
+            await Updater.DownloadAsync(url, path, size, new Progress<double>(p => progress(p * 0.8, null)), ct);
             return path;
         }
 
         /// <summary>설치 또는 업데이트 작업 만들기 (받은 파일로)</summary>
-        public static Job InstallJob(AppEntry a, string file, bool interactive = false)
+        public static Job InstallJob(AppEntry a, string file, bool interactive = false, bool? allUsers = null)
         {
             // 새로 설치 (창에서): 설치 프로그램의 창을 그대로 — 나만/모든 사용자 · 설치 위치 · 바탕 화면 · 자동 실행을 사용자가 고름 (UAC 는 설치 프로그램이 직접)
             if (interactive && a.InstallType == "setup")
                 return new Job { Exe = file, Args = "/lang=" + (I18n.En ? "en" : "ko"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false, Interactive = true, Timeout = 3 * 3600 * 1000 };
             if (a.InstallType == "exe")
                 return new Job { Exe = file, Args = a.InstallArgs, Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false };
-            bool all = a.Installed ? a.AllUsers : DefaultAllUsers;
+            bool all = a.Installed ? a.AllUsers : allUsers ?? DefaultAllUsers;   // allUsers: 가져온 앱 목록에 적힌 위치
             return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
         }
 

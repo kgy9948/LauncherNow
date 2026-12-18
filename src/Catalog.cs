@@ -42,6 +42,9 @@ namespace LauncherNow
         public string CliPath => InstallDir == null || Cli == null ? null : Path.Combine(InstallDir, Cli + ".com");
         public Version InstalledVer => Updater.Parse(InstalledVersion);
         public bool HasUpdate => Installed && Latest?.Ver != null && InstalledVer != null && Latest.Ver > InstalledVer && LatestAssetUrl != null;
+        /// <summary>사용자가 '이 업데이트 건너뛰기'를 고른 버전 (모두 업데이트 · 자동 업데이트 · 알림 개수에서 뺌)</summary>
+        public bool Skipped => HasUpdate && Kit.Get("skip." + Id, "") == Latest.VerText;
+        public bool WantsUpdate => HasUpdate && CanUpdate && !Skipped;
         public bool Released => Latest != null && Latest.Error == null && LatestAssetUrl != null;
         public string DescText => I18n.En && !string.IsNullOrEmpty(DescEn) ? DescEn : Desc;
     }
@@ -179,6 +182,9 @@ namespace LauncherNow
                                 if (icon.Length > 0) dir = Path.GetDirectoryName(icon);
                             }
                             if (dir == null || (a.Exe != null && !File.Exists(Path.Combine(dir, a.Exe)))) continue;
+                            // 1.1.0: 다른 회사 프로그램을 Now 앱으로 잘못 잡지 않도록 — 표시 이름도 앱 이름이어야 함 (예: WinSCP 6.5.6 은 아님)
+                            string shown = k.GetValue("DisplayName") as string;
+                            if (!string.IsNullOrEmpty(shown) && !shown.StartsWith(a.Name, StringComparison.OrdinalIgnoreCase)) { Kit.Log("Now 앱이 아니라 건너뜀: " + a.Key + " = " + shown); continue; }
                             a.Installed = true; a.AllUsers = all; a.InstallDir = dir;
                             a.InstalledVersion = k.GetValue("DisplayVersion") as string;
                             a.QuietUninstall = k.GetValue("QuietUninstallString") as string;
@@ -199,6 +205,7 @@ namespace LauncherNow
         {
             var repos = Apps.Where(a => a.Repo != null && a.InstallType != "mobile").Select(a => a.Repo).Distinct().ToList();
             var man = await ManifestAsync().ConfigureAwait(false);
+            if (man != null) Manifest = man;
             await Task.WhenAll(repos.Select(r => ReleaseFor(r, force, man))).ConfigureAwait(false);
             foreach (var a in Apps) ApplyRelease(a);
             Changed?.Invoke();
@@ -224,13 +231,42 @@ namespace LauncherNow
             catch (Exception ex) { Kit.Log("releases.json 받기 실패: " + ex.GetBaseException().Message); return null; }
         }
 
-        /// <summary>releases.json 에서 저장소의 최신 정식 릴리스 (GitHub 의 releases/latest 와 같게: 초안 · 사전 릴리스 제외). 없으면 null</summary>
+        /// <summary>마지막으로 받은 releases.json 의 repos (변경 내역 · 이전 버전에 씀)</summary>
+        public static Dictionary<string, object> Manifest;
+
+        /// <summary>releases.json 에서 저장소의 최신 정식 릴리스 (GitHub 의 releases/latest 와 같게: 초안 · 사전 릴리스 제외).
+        /// 실험실 '베타 받기'가 켜져 있으면 사전 릴리스까지 넣어 가장 높은 버전. 없으면 null</summary>
         static ReleaseInfo FromManifest(Dictionary<string, object> man, string repo)
         {
-            if (man == null || !repo.StartsWith(Owner + "/", StringComparison.OrdinalIgnoreCase)) return null;
-            if (!man.TryGetValue(repo.Substring(Owner.Length + 1), out var rels)) return null;
-            var rel = (MiniJson.Arr(rels) ?? new List<object>()).FirstOrDefault(x => !MiniJson.Bool(x, false, "prerelease"));
-            if (rel == null) return null;
+            var stable = Parsed(man, repo, false).FirstOrDefault();
+            if (Labs.On(Labs.Beta))
+            {
+                var pre = Parsed(man, repo, true).FirstOrDefault();
+                if (pre != null && (stable == null || pre.Ver > stable.Ver)) return pre;
+            }
+            return stable;
+        }
+
+        /// <summary>앱 저장소의 최근 릴리스들 (releases.json, 정식만 · 베타 켜짐이면 사전 릴리스도, 높은 버전 먼저)</summary>
+        public static List<ReleaseInfo> RecentReleases(AppEntry a) =>
+            a.Repo == null ? new List<ReleaseInfo>() : Parsed(Manifest, a.Repo, Labs.On(Labs.Beta)).OrderByDescending(r => r.Ver).ToList();
+
+        static List<ReleaseInfo> Parsed(Dictionary<string, object> man, string repo, bool pre)
+        {
+            var l = new List<ReleaseInfo>();
+            if (man == null || repo == null || !repo.StartsWith(Owner + "/", StringComparison.OrdinalIgnoreCase)) return l;
+            if (!man.TryGetValue(repo.Substring(Owner.Length + 1), out var rels)) return l;
+            foreach (var rel in MiniJson.Arr(rels) ?? new List<object>())
+            {
+                if (MiniJson.Bool(rel, false, "draft") || (!pre && MiniJson.Bool(rel, false, "prerelease"))) continue;
+                var r = ParseRelease(rel, repo);
+                if (r != null) l.Add(r);
+            }
+            return l;
+        }
+
+        static ReleaseInfo ParseRelease(object rel, string repo)
+        {
             var r = new ReleaseInfo { Url = MiniJson.Str(rel, "html_url") ?? "https://github.com/" + repo + "/releases" };
             r.Tag = MiniJson.Str(rel, "tag_name") ?? "";
             r.Ver = Updater.Parse(r.Tag);
@@ -240,6 +276,14 @@ namespace LauncherNow
             foreach (var a in MiniJson.Arr(MiniJson.Get(rel, "assets")) ?? new List<object>())
                 r.Assets.Add(new KeyValuePair<string, string>(MiniJson.Str(a, "name") ?? "", MiniJson.Str(a, "browser_download_url")));
             return r;
+        }
+
+        /// <summary>릴리스에서 이 앱의 설치 파일 (이름 · 주소). 없으면 null</summary>
+        public static KeyValuePair<string, string>? AssetFor(AppEntry a, ReleaseInfo r)
+        {
+            if (a.AssetPattern == null || r == null) return null;
+            foreach (var kv in r.Assets) if (Regex.IsMatch(kv.Key, a.AssetPattern, RegexOptions.IgnoreCase)) return kv;
+            return null;
         }
 
         static async Task<ReleaseInfo> ReleaseFor(string repo, bool force, Dictionary<string, object> man)

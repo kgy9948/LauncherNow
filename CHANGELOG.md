@@ -1,5 +1,23 @@
 # LauncherNow 변경 내역
 
+## 1.1.0 — 2026-12-18
+- 새 기능: **앱 검색** — 앱 목록 위 검색 칸 (이름 · 설명, Ctrl+F, Esc 로 지움). 입력하는 동안 화면을 다시 만들지 않아 끊기지 않습니다
+- 새 기능: **변경 내역** — 업데이트가 있는 앱에 '변경 내역' 버튼, '관리 → 변경 내역 보기…'. 설치한 버전 이후의 릴리스 노트를 모두 (지금 언어 부분만) 보여 주고 바로 업데이트할 수 있습니다
+- 새 기능: **이 업데이트 건너뛰기** — '관리' 메뉴에서 고른 버전은 모두 업데이트 · 자동 업데이트 · 알림 개수 · `update --all` 에서 빠집니다 ('건너뛴 업데이트 다시 알리기'로 되돌림)
+- 새 기능: **앱 목록 옮기기** — 설정 › '목록 내보내기…' 로 설치한 앱 목록(JSON)을 저장하고, 새 PC 에서 '목록 가져와서 설치…' 로 한 번에 설치 (모든 사용자 · 나만 위치 그대로). 명령줄 `launchernow export [파일]` · `launchernow import <파일>`
+- 실험실 (설정 › 실험실, 모두 기본 꺼짐): 🧪 베타(사전 릴리스) 받기 · 🧪 이전 버전으로 되돌리기 ('관리 → 이전 버전 설치…') · 🧪 여러 앱 동시에 받기 (3개까지) · 🧪 업데이트 · 삭제 전에 앱 설정 백업 (앱마다 최근 5개, '관리 → 설정 백업에서 복원…')
+- 고침: 설치된 앱을 찾을 때 표시 이름까지 확인해 다른 회사 프로그램(예: WinSCP)을 Now 앱으로 잘못 보지 않게 함
+- LauncherNow for Android 1.2.0: 모두 업데이트 (앱마다 설치 화면이 차례로) · 변경 내역 · 이 업데이트 건너뛰기, 실험실 (🧪 베타 받기 · 🧪 Wi‑Fi 에서만 받기 · 🧪 촘촘한 목록)
+
+---
+- New: **app search** above the list (name · description, Ctrl+F, Esc clears) — rows are filtered in place, so typing never rebuilds the page
+- New: **What's new** — a button on apps with updates and Manage → See what's new…, showing every release note since the installed version (in your language) with a one-click update
+- New: **Skip this update** (Manage menu) — the skipped version is left out of Update all, automatic updates, the badge count and `update --all`
+- New: **Move your app list** — Settings › Export list… saves the installed apps to JSON; Import list and install… reinstalls them on a new PC (same all-users / just-me location). CLI: `launchernow export [file]`, `launchernow import <file>`
+- Labs (Settings › Labs, all off by default): 🧪 get betas (pre-releases) · 🧪 roll back to an earlier version · 🧪 download several apps at once · 🧪 back up app settings before updating or removing (last 5 per app, restore from the Manage menu)
+- Fixed: installed-app detection now also checks the display name, so other vendors' programs (e.g. WinSCP) can't be mistaken for a Now app
+- LauncherNow for Android 1.2.0: Update all (Android's installer opens for each app in turn), What's new, Skip this update; Labs: betas, Wi‑Fi-only downloads, compact list
+
 ## 1.0.14 — 2026-12-18
 - 고침: 앱 20개의 새 버전을 저장소마다 GitHub 에 물어 시간당 60회 한도에 걸리면, 새 버전이 보이지 않거나 늦게 보이던 문제. 이제 사이트의 releases.json (모든 앱의 최근 릴리스, 30분마다 갱신)을 먼저 읽고, 없거나 3시간보다 오래됐을 때만 저장소마다 확인합니다
 
