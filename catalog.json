@@ -1,5 +1,5 @@
 {
-  "version": 14,
+  "version": 15,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -146,6 +146,17 @@
       "flags": ["O:선택", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^PlayNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "PlayNow", "exe": "PlayNow.exe", "cli": "PlayNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/PlayNow/"
+    },
+    {
+      "id": "MapNow", "name": "MapNow", "repo": "kgy9948/MapNow", "color": "#3E6FF2", "group": "pc",
+      "desc": "탐색기보다 빠른 파일 복사 · 이동 — SSD · HDD 를 알아보고, 기다리지 않고, 검증 · 대기열 · 끌어서 놓기 대체 (CLI 지원)", "descEn": "File copy and move that beats Explorer: disk-aware, no waiting, with verification, a queue and optional drag-and-drop replacement (CLI)",
+      "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "install": { "type": "setup", "asset": "^MapNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "MapNow", "exe": "MapNow.exe", "cli": "MapNow", "site": "https://kgy9948.github.io/MapNow/",
+      "modify": [
+        { "label": "탐색기 오른쪽 클릭 · 보내기 · 끌기 메뉴", "on": "shell on", "off": "shell off", "status": "shell status" },
+        { "label": "끌어서 놓기를 MapNow 가 맡기", "on": "shell dragdrop on", "off": "shell dragdrop off", "status": "shell dragdrop status" }
+      ]
     },
     {
       "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",
