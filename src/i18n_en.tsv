@@ -303,3 +303,49 @@ Now 앱을 네 구역으로 모았습니다. 필요한 것을 골라 설치하�
 컴퓨터를 고치고, 만들어내다	Fixing computers, and building them
 무한한 연결성을 섞은 앱	Apps mixed with endless connectivity
 그 밖의 앱	Other apps
+앱 찾기 · 중복 검사	Find apps · check for duplicates
+디스크 검사…	Scan disks…
+모든 물리 디스크에서 Now 앱을 찾아, 등록이 빠진 설치본과 두 군데 이상 깔린 앱을 알려 줍니다. 읽기만 합니다. 명령줄: launchernow scan	Finds Now apps on every physical disk and shows installs missing from Windows and apps installed in more than one place. Read-only. Command line: launchernow scan
+이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾고, 같은 앱이 두 군데 이상 있는지 봅니다. 읽기만 하고 아무것도 지우지 않습니다.	Looks for Now apps on every physical disk in this PC (USB drives included) and checks whether the same app is in more than one place. Read-only: nothing is deleted.
+검사 시작	Start scan
+다시 검사	Scan again
+멈춤	Stop
+개발 빌드 · 임시 사본도 보기	Show dev builds and temporary copies
+디스크 {0}	Disk {0}
+드라이브 문자가 없거나 잠긴 볼륨 {0}개(복구 · 부팅 파티션 등)는 볼 수 없습니다.	{0} volumes without a drive letter or locked (recovery, boot partitions and so on) can't be scanned.
+지난 검사: {0}	Last scan: {0}
+디스크 크기에 따라 몇 분 걸릴 수 있습니다. 검사하는 동안 다른 일을 해도 됩니다.	This can take a few minutes depending on your disks. You can keep working while it runs.
+폴더 {0}개 확인 · {1}	{0} folders checked · {1}
+종류	Type
+위치	Location
+복사본	Copy
+서비스용 사본	Service copy
+시험 설치	Test install
+개발 빌드	Dev build
+임시 폴더 사본	Temp copy
+Windows 에 등록됨	Registered in Windows
+등록 안 됨	Not registered
+실행 중	Running
+로그인하면 켜짐	Starts at sign-in
+PlayNow Host 가 여기서 돎	PlayNow Host runs here
+★ 기준	★ Main
+중복 ({0})	Duplicates ({0})
+한 곳에만 ({0})	One place ({0})
+옛 기록 ({0})	Old records ({0})
+폴더는 없고 설치 기록만 남음	Folder is gone, only the record is left
+그 밖 ({0})	Other ({0})
+로그인할 때 켜지는 것은 {0} 의 v{1} 입니다.	The one that starts at sign-in is v{1} in {0}.
+지금 실행 중인 것은 {0} 의 v{1} 입니다.	The one running now is v{1} in {0}.
+PlayNow Host 와 짝지은 기기 정보가 {0} 에 있습니다. 이 폴더를 지우면 폰을 다시 짝지어야 합니다.	PlayNow Host and its paired devices are in {0}. If you delete this folder you will have to pair your phone again.
+멈췄습니다. 여기까지 찾은 결과입니다.	Stopped. These are the results so far.
+폴더 {0}개를 {1}초 동안 확인했습니다.	Checked {0} folders in {1} seconds.
+중복은 없습니다.	No duplicates.
+같은 앱이 여러 곳에 있는 것이 {0}개입니다.	{0} apps are in more than one place.
+권한이 없어 못 본 폴더 {0}개.	{0} folders could not be read (no permission).
+개발 빌드 · 임시 사본 {0}개는 숨겼습니다.	{0} dev builds and temporary copies are hidden.
+경로 복사	Copy path
+모든 물리 디스크(또는 준 폴더)에서 Now 앱을 찾고 중복 검사 (--all: 개발 빌드 · 임시 사본도)	Find Now apps on all physical disks (or the given folders) and check for duplicates (--all: include dev builds and temporary copies)
+없는 폴더: {0}	No such folder: {0}
+중복: {0} — {1}곳	Duplicate: {0} — {1} places
+폴더가 없는 옛 설치 기록: {0} — {1}	Old install record with no folder: {0} — {1}
+설치됨	Installed

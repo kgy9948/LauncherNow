@@ -581,6 +581,9 @@ namespace LauncherNow
             }
         }
 
+        /// <summary>'앱 찾기 · 중복 검사' 창</summary>
+        void OpenScan() { using (var f = new DiskScanForm { Done = () => { Catalog.RefreshInstalled(); OnCatalog(); } }) f.ShowDialog(this); }
+
         // ── 런처 설정 ──
         void BuildLauncherSettings(FlowLayoutPanel f)
         {
@@ -613,6 +616,12 @@ namespace LauncherNow
             Full(c, au);
             Full(c, Sub("'이 업데이트 건너뛰기'를 고른 버전은 자동 업데이트 · 모두 업데이트에서 빠집니다 (앱의 '관리' 메뉴에서 다시 알리기)."));
             f.Controls.Add(c);
+
+            // 디스크 검사
+            var ds = new TCard("앱 찾기 · 중복 검사");
+            Full(ds, Sub("모든 물리 디스크에서 Now 앱을 찾아, 등록이 빠진 설치본과 두 군데 이상 깔린 앱을 알려 줍니다. 읽기만 합니다. 명령줄: launchernow scan"));
+            var dsb = new TButton("디스크 검사…", BtnKind.Normal); dsb.Click += (s, e) => OpenScan(); Full(ds, dsb);
+            f.Controls.Add(ds);
 
             // 앱 목록 옮기기 (새 PC · 다시 설치)
             var mv = new TCard("앱 목록 옮기기");

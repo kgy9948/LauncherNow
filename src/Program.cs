@@ -60,6 +60,7 @@ namespace LauncherNow
                     case "export": return ExportCmd(a);
                     case "import": return ImportCmd(a, cts.Token);
                     case "labs": return LabsCmd(a);
+                    case "scan": return ScanCmd(a, cts.Token);
                     case "version": Cli.Out(Kit.Meta.Name + " " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -82,6 +83,7 @@ namespace LauncherNow
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
                 ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
+                ("scan [<폴더>...] [--all]", "모든 물리 디스크(또는 준 폴더)에서 Now 앱을 찾고 중복 검사 (--all: 개발 빌드 · 임시 사본도)"),
                 ("labs [revert]", "실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)") }.Concat(Edition.Help))
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
@@ -132,6 +134,21 @@ namespace LauncherNow
             foreach (var it in Labs.All) Cli.Out((Labs.On(it.Id) ? "[on]  " : "[off] ") + I18n.T(it.Name));
             foreach (var t in Tune.All) Cli.Out((Labs.On(t.Id) ? "[on]  " : "[off] ") + I18n.T(t.Name) + (t.HasBackup ? "  · " + I18n.T("원래 값 백업 있음") : ""));
             return 0;
+        }
+
+        /// <summary>launchernow scan [폴더…] [--all] [--json]. 중복이 있으면 종료 코드 4</summary>
+        static int ScanCmd(List<string> a, CancellationToken ct)
+        {
+            bool all = Cli.Flag(a, "--all"); Load(false); foreach (var d in a) if (!System.IO.Directory.Exists(d)) { Cli.Err(I18n.F("없는 폴더: {0}", d)); return 2; }
+            long shown = -20000; var r = DiskScan.Run(a.Count > 0 ? a : null, (n, d, h) => { if (d.Length > 1 && n - shown > 20000) { shown = n; Cli.Progress(I18n.F("폴더 {0}개 확인 · {1}", n.ToString("N0"), d.Substring(0, 2))); } }, ct); Cli.ProgressEnd(); if (a.Count == 0) DiskScan.Remember(r);
+            var show = r.Found.Where(f => all || f.Real).ToList();
+            if (Cli.Json) { Cli.JsonOut(show.Select(f => (object)new Dictionary<string, object> { ["id"] = f.App.Id, ["version"] = f.Version, ["kind"] = f.Kind.ToString(), ["dir"] = f.Dir, ["registered"] = f.Registered, ["running"] = f.Running, ["logon"] = f.LogonRun, ["main"] = f.Main, ["duplicate"] = r.Duplicates.Any(g => g.Key == f.App && f.Real) }).ToList()); return r.Duplicates.Count > 0 ? 4 : 0; }
+            foreach (var d in r.Disks) Cli.Out(d.Title); if (r.Disks.Count > 0) Cli.Out("");
+            Cli.Table(new[] { I18n.T("앱"), I18n.T("버전"), I18n.T("종류"), I18n.T("위치"), I18n.T("상태") }, show.Select(f => (IList<string>)new[] { f.App.Name, f.Version, f.KindText, f.Dir, f.StateText }));
+            foreach (var g in r.Duplicates) { Cli.Out(""); Cli.Out(I18n.F("중복: {0} — {1}곳", g.Key.Name, g.Count())); foreach (var f in g) Cli.Out((f.Main ? "  ★ " : "    ") + "v" + f.Version + "  " + f.Dir); foreach (var x in ScanResult.Advice(g)) Cli.Out("  ! " + x); }
+            foreach (var s in r.Stale) Cli.Out(I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", s.name, s.dir));
+            Cli.Out(""); Cli.Out(I18n.F("폴더 {0}개를 {1}초 동안 확인했습니다.", r.Folders.ToString("N0"), r.Time.TotalSeconds.ToString("0")) + " " + (r.Duplicates.Count == 0 ? I18n.T("중복은 없습니다.") : I18n.F("같은 앱이 여러 곳에 있는 것이 {0}개입니다.", r.Duplicates.Count)));
+            return r.Stopped ? 130 : r.Duplicates.Count > 0 ? 4 : 0;
         }
 
         static int ExportCmd(List<string> a)

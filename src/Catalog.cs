@@ -217,7 +217,7 @@ namespace LauncherNow
         [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
         [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
-        static string ProcessPath(int pid)
+        internal static string ProcessPath(int pid)
         {
             var h = OpenProcess(0x1000, false, pid);   // 관리자 권한으로 도는 앱의 경로도 읽힘
             if (h == IntPtr.Zero) return null;
@@ -237,6 +237,7 @@ namespace LauncherNow
                     var exes = new List<string>(); string name = Path.GetFileNameWithoutExtension(a.Exe);
                     foreach (var p in ps) try { if (string.Equals(p.ProcessName, name, StringComparison.OrdinalIgnoreCase)) exes.Add(ProcessPath(p.Id)); } catch { }
                     try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string exe, out _); exes.Add(exe.Trim()); } } catch { }
+                    exes.Add(DiskScan.Known(a));   // 디스크 검사에서 찾은 자리
                     foreach (var e in exes) if (e != null && Adopt(a, e)) { if (_found.Add(a.Id + "|" + a.InstallDir)) Kit.Log("등록과 다른 폴더에서 찾음: " + a.Name + " " + a.InstallDir); break; }
                 }
             }

@@ -1,10 +1,12 @@
 # LauncherNow 변경 내역
 
 ## 1.5.1 (준비 중)
+- **앱 찾기 · 중복 검사**: 이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾습니다. 같은 앱이 두 군데 이상 깔렸는지, 로그인할 때 어느 쪽이 켜지는지, 폴더가 없는 옛 설치 기록이 있는지 알려 줍니다. 읽기만 하고 지우지 않습니다 (설정 › 디스크 검사, 명령줄 `launchernow scan`)
 - 고침: 예전 등록이 남아 있는 PC 에서 업데이트하면 앱이 원래 폴더가 아니라 Program Files 에 새로 깔리던 문제. 이제 업데이트 · 재설치는 항상 지금 폴더에 합니다
 - 고침: 예전 등록이 남아 있으면 설치해서 쓰고 있는 앱도 '설치 안 됨'으로 보이던 문제. 실행 중이거나 자동 실행으로 켜지는 폴더에서도 찾습니다
 
 ---
+- **Find apps and check for duplicates**: looks for Now apps on every physical disk (USB drives included), and shows apps installed in more than one place, which copy starts at sign-in, and old install records whose folder is gone. Read-only (Settings › Scan disks, or `launchernow scan`)
 - Fixed: on PCs with a stale install record, updating could put the app in Program Files instead of its current folder. Updates and reinstalls now always use the current folder
 - Fixed: an app you have installed could show as not installed when its install record was stale. LauncherNow now also checks the folder it runs or auto-starts from
 
