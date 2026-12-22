@@ -208,6 +208,57 @@ namespace LauncherNow
                     catch { }
                 }
             }
+            FindUnregistered();
+        }
+
+        // ── 등록이 낡았거나 없는 설치 찾기 ──
+        // 등록이 이미 없는 폴더를 가리키면(폴더를 옮겨 설치 · 등록만 남음) 실행 중인 앱과 로그온 자동 실행 값의 폴더를 본다.
+        // 그 폴더에 앱 exe · uninstall.exe · 우리 설치 기록(uninstall.dat, 같은 앱 · 시험 설치 아님)이 모두 있을 때만 설치본 (포터블 · 개발 빌드는 아님)
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(int access, bool inherit, int pid);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int flags, StringBuilder name, ref int size);
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+        static string ProcessPath(int pid)
+        {
+            var h = OpenProcess(0x1000, false, pid);   // 관리자 권한으로 도는 앱의 경로도 읽힘
+            if (h == IntPtr.Zero) return null;
+            try { var sb = new StringBuilder(1024); int n = sb.Capacity; return QueryFullProcessImageName(h, 0, sb, ref n) ? sb.ToString() : null; } finally { CloseHandle(h); }
+        }
+
+        static readonly HashSet<string> _found = new HashSet<string>();
+        static void FindUnregistered()
+        {
+            var miss = Apps.Where(a => !a.Installed && a.InstallType == "setup" && a.Key != null && !string.IsNullOrEmpty(a.Exe)).ToList();
+            if (miss.Count == 0) return;
+            var ps = System.Diagnostics.Process.GetProcesses();
+            try
+            {
+                foreach (var a in miss)
+                {
+                    var exes = new List<string>(); string name = Path.GetFileNameWithoutExtension(a.Exe);
+                    foreach (var p in ps) try { if (string.Equals(p.ProcessName, name, StringComparison.OrdinalIgnoreCase)) exes.Add(ProcessPath(p.Id)); } catch { }
+                    try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string exe, out _); exes.Add(exe.Trim()); } } catch { }
+                    foreach (var e in exes) if (e != null && Adopt(a, e)) { if (_found.Add(a.Id + "|" + a.InstallDir)) Kit.Log("등록과 다른 폴더에서 찾음: " + a.Name + " " + a.InstallDir); break; }
+                }
+            }
+            finally { foreach (var p in ps) p.Dispose(); }
+        }
+
+        static bool Adopt(AppEntry a, string exe)
+        {
+            try
+            {
+                if (!Path.IsPathRooted(exe) || !string.Equals(Path.GetFileName(exe), a.Exe, StringComparison.OrdinalIgnoreCase)) return false;
+                string dir = Path.GetDirectoryName(Path.GetFullPath(exe)), un = Path.Combine(dir, "uninstall.exe"), dat = Path.Combine(dir, "uninstall.dat");
+                if (!File.Exists(exe) || !File.Exists(un) || !File.Exists(dat)) return false;
+                var d = File.ReadAllLines(dat, Encoding.UTF8).Where(l => l.IndexOf('=') > 0).GroupBy(l => l.Substring(0, l.IndexOf('='))).ToDictionary(g => g.Key, g => g.First().Substring(g.Key.Length + 1).Trim());
+                string D(string k) => d.TryGetValue(k, out var v) ? v : "";
+                if (!string.Equals(D("name"), a.Name, StringComparison.OrdinalIgnoreCase) || D("tag").Length > 0) return false;
+                var ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0].Trim();
+                a.InstalledVersion = Updater.Parse(ver) != null ? ver : D("version"); a.InstallDir = dir; a.AllUsers = D("scope") == "all";
+                a.Uninstall = "\"" + un + "\" /uninstall"; a.QuietUninstall = a.Uninstall + " /S"; a.Installed = true;
+                return true;
+            }
+            catch { return false; }
         }
 
         // ── 최신 릴리스 (저장소마다 한 번, 30분 캐시) ──

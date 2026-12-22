@@ -2,9 +2,11 @@
 
 ## 1.5.1 (준비 중)
 - 고침: 예전 등록이 남아 있는 PC 에서 업데이트하면 앱이 원래 폴더가 아니라 Program Files 에 새로 깔리던 문제. 이제 업데이트 · 재설치는 항상 지금 폴더에 합니다
+- 고침: 예전 등록이 남아 있으면 설치해서 쓰고 있는 앱도 '설치 안 됨'으로 보이던 문제. 실행 중이거나 자동 실행으로 켜지는 폴더에서도 찾습니다
 
 ---
 - Fixed: on PCs with a stale install record, updating could put the app in Program Files instead of its current folder. Updates and reinstalls now always use the current folder
+- Fixed: an app you have installed could show as not installed when its install record was stale. LauncherNow now also checks the folder it runs or auto-starts from
 
 ## 1.5.0 (2026-12-22) — 새 화면 · New look
 - **내 앱**: 설치한 앱을 아이콘 실행판으로. 누르면 실행하고 ⋯ (오른쪽 버튼 · 메뉴 키)로 관리합니다. 업데이트할 앱은 맨 위에 모입니다
