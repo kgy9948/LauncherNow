@@ -1,5 +1,15 @@
 # LauncherNow 변경 내역
 
+## 1.6.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
+- **앱을 켤 때 짧은 부팅 애니메이션**: 로켓이 아래에서 솟아오릅니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
+- **끄기**: 설정 › 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다
+- **Android 앱**에도 같은 애니메이션과 끄기 스위치 (설정). 화면을 누르면 건너뜁니다
+
+---
+- **A short startup animation**: the rocket rises from below, then a circle opens from the logo onto the app (about 1.5 s)
+- **Turn it off** with the startup animation switch in Settings › Display. Click or press a key to skip it once. It does not play when animation effects are off in Windows
+- **The Android app** has the same animation and switch (in Settings). Tap the screen to skip it
+
 ## 1.5.1 (2026-12-22) — 디스크에서 앱 찾기 · 중복 검사 · Find apps on every disk
 - **앱 찾기 · 중복 검사**: 이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾습니다. 같은 앱이 두 군데 이상 깔렸는지, 로그인할 때 어느 쪽이 켜지는지, 폴더가 없는 옛 설치 기록이 있는지 알려 줍니다. 읽기만 하고 지우지 않습니다 (설정 › 디스크 검사, 명령줄 `launchernow scan`)
 - 고침: 예전 등록이 남아 있는 PC 에서 업데이트하면 앱이 원래 폴더가 아니라 Program Files 에 새로 깔리던 문제. 이제 업데이트 · 재설치는 항상 지금 폴더에 합니다
