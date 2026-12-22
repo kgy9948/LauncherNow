@@ -1,5 +1,5 @@
 {
-  "version": 16,
+  "version": 17,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -164,6 +164,13 @@
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^EditNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "EditNow", "exe": "EditNow.exe", "cli": "EditNow", "site": "https://kgy9948.github.io/EditNow/"
+    },
+    {
+      "id": "PinbNow", "name": "PinbNow", "repo": "kgy9948/PinbNow", "color": "#FF7A2F", "group": "pc",
+      "desc": "밤 장터 핀볼 — 한 화면에 다 보이는 새 테이블, 임무 · 멀티볼 · 연습, 키보드와 게임패드", "descEn": "Night-market pinball: a brand-new table in one view, missions, multiball and practice, with keyboard or gamepad",
+      "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
+      "install": { "type": "setup", "asset": "^PinbNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "PinbNow", "exe": "PinbNow.exe", "site": "https://kgy9948.github.io/PinbNow/"
     },
     {
       "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",
