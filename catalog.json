@@ -1,5 +1,5 @@
 {
-  "version": 23,
+  "version": 24,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -174,7 +174,7 @@
     },
     {
       "id": "StackNow", "name": "StackNow", "repo": "kgy9948/StackNow", "color": "#C27A2C", "group": "pc", "zone": "arcade",
-      "desc": "결을 이어 녹이는 낙하 블록 퍼즐 — 모드 열 가지 · 4칸만 · 5칸만 · 대전 · 다시 보기 (Windows + Android)", "descEn": "Falling-block puzzle about joining grain: ten modes, four-cell or five-cell pieces, versus and replays (Windows + Android)",
+      "desc": "결을 이어 녹이는 낙하 블록 퍼즐 — 고정 모드 넷 × 모드 여덟 · PC 와 폰끼리 대전 · 다시 보기 (Windows + Android)", "descEn": "Falling-block puzzle about joining grain: four piece sets with eight modes each, PC vs phone matches and replays (Windows + Android)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
       "install": { "type": "setup", "asset": "^StackNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "StackNow", "exe": "StackNow.exe", "site": "https://kgy9948.github.io/StackNow/",
