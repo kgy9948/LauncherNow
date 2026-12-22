@@ -1,6 +1,6 @@
 # LauncherNow 변경 내역
 
-## 1.7.0 (준비 중)
+## 1.7.0 (2026-12-22) — 마인크래프트 팩 설치 · Minecraft packs
 - **마인크래프트 팩 설치**: 쓰는 런처(공식 · Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher · 직접 고르기)와 인스턴스를 고르면 세계가 바로 들어갑니다. 리소스팩은 그 세계에서만 켜지고, 업데이트해도 플레이 기록은 그대로입니다. Prism 은 실행하면 그 세계로 바로 들어갑니다
 
 ---

@@ -1,5 +1,5 @@
 {
-  "version": 27,
+  "version": 28,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -207,6 +207,42 @@
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
       "install": { "type": "setup", "asset": "^HarborNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "HarborNow", "exe": "HarborNow.exe", "site": "https://kgy9948.github.io/HarborNow/"
+    },
+    {
+      "id": "TINP",
+      "name": "TINP",
+      "repo": "kgy9948/TINP",
+      "color": "#22C3E6",
+      "group": "pc",
+      "zone": "arcade",
+      "desc": "모드 없이 바닐라 마인크래프트(Java 26.3 · 26.4)에서 하는 FPS. 무기 229종 · 스킬 162종 · 맵 59종 · 봇",
+      "descEn": "A shooter that runs in vanilla Minecraft (Java 26.3 and 26.4), no mods: 229 weapons, 162 skills, 59 maps, bots",
+      "flags": [
+        "X",
+        "X",
+        "O",
+        "O",
+        "O",
+        "X",
+        "X",
+        "X",
+        "X"
+      ],
+      "install": {
+        "type": "minecraft",
+        "asset": "^TINP-[\\d.]+-mc[\\d.]+-ko-world\\.zip$",
+        "prefix": "TINP",
+        "world": "TINP",
+        "mc": [
+          "26.3",
+          "26.4"
+        ],
+        "langs": [
+          "ko",
+          "en"
+        ]
+      },
+      "site": "https://kgy9948.github.io/TINP/"
     },
     {
       "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",

@@ -8,6 +8,7 @@
 ## 기능
 - Now 시리즈 앱 설치 · 업데이트(모두 업데이트) · 재설치 · 제거 · 수정 · 실행
 - 모든 사용자용 설치는 관리자 권한 요청 한 번 (여러 앱도 한 번), 받은 파일 SHA-256 확인
+- 마인크래프트 팩(TINP) 설치: 공식 · Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher 또는 직접 고른 런처의 인스턴스에 세계를 넣고, 리소스팩은 그 세계에서만 켬
 - 앱 연결 자동 설정: Claude Code ↔ ClaNotiNow · ServerNow ↔ ClientNow · ReNow ↔ DeckNow ↔ ClaNotiNow
 - 앱 검색 · 변경 내역 보기 · 이 업데이트 건너뛰기 · 앱 목록 내보내기/가져오기 (새 PC 로 옮기기)
 - 실험실 (기본 꺼짐): 여러 앱 동시에 받기
