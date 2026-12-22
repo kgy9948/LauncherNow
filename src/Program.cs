@@ -16,6 +16,8 @@ namespace LauncherNow
             {
                 Name = "LauncherNow", Repo = "kgy9948/LauncherNow", Brand = Color.FromArgb(0x4F, 0x6B, 0xFF),
                 DescKo = "Now 시리즈 런처 · 컴패니언", DescEn = "Now series launcher and companion",
+                UpdateKo = "런처만 새 버전으로 바뀝니다. 설치해 둔 다른 Now 앱은 앱 목록에서 따로 업데이트하세요.",
+                UpdateEn = "Only the launcher is updated. Update your other Now apps from the app list.",
                 NeedsAdmin = false, ExtraThemes = true, Cli = true,
             };
             if (Updater.HandleApplyUpdate(args)) return 0;

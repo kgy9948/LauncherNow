@@ -103,6 +103,9 @@ namespace LauncherNow
         public const string IconBaseUrl = "https://kgy9948.github.io/LauncherNow/icons/";
         static string IconCachePath(string id) => Path.Combine(Kit.DataDir, "icons", string.Concat((id ?? "").Where(char.IsLetterOrDigit)) + ".png");
 
+        /// <summary>아이콘을 새로 받을 때마다 늘어남 (화면을 다시 그려야 하는지 가리는 데 씀)</summary>
+        public static int IconStamp;
+
         /// <summary>exe 에 아이콘이 없는 앱(런처보다 늦게 나온 앱)은 웹사이트의 icons/<앱>.png 를 받아 둔다. 새로 받은 게 있으면 true</summary>
         static async Task<bool> FetchIconsAsync()
         {
@@ -118,7 +121,7 @@ namespace LauncherNow
                     if (bytes.Length < 8 || bytes[0] != 0x89 || bytes[1] != (byte)'P') continue;   // PNG 만
                     Directory.CreateDirectory(Path.GetDirectoryName(f));
                     File.WriteAllBytes(f, bytes);
-                    any = true;
+                    any = true; IconStamp++;
                 }
                 catch { }
             }

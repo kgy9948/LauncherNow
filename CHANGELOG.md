@@ -1,5 +1,21 @@
 # LauncherNow 변경 내역
 
+## 1.4.0 (2026-12-22) — 앱 안에서 업데이트 · 깜빡임 고침 · In-app updates and flicker fixes
+- **LauncherNow 업데이트 창**: 새 버전 확인 → 달라진 점 → 받기 → 설치 → 다시 열기까지 브라우저를 열지 않고 앱 안에서 끝납니다. LauncherNow 에 맞는 안내가 나오고, '끝낼 때 설치' 와 '이 버전 건너뛰기' 를 고를 수 있습니다
+- 설치 권한 요청을 취소하면 앱을 끄지 않고 지금 버전을 그대로 씁니다
+- **페이지를 바꿀 때 깜빡이던 것 고침**: 예전에는 덜 그려진 화면이 최대 0.1초 동안 조각조각 보였습니다. 이제 다 그린 뒤 한 번에 바뀝니다
+- **창이 사라졌다 나타나지 않음**: 테마 · 언어 · 모니터 배율이 바뀔 때 새 창을 다 그린 뒤 바꿔 끼웁니다. 알림 영역에 있거나 최소화한 창은 저절로 튀어나오지 않고, 다른 프로그램(게임)을 쓰는 중이면 포커스를 가져오지 않으며, 최대화한 창은 그대로 최대화됩니다
+- 게임 전체 화면 전환처럼 배율이 잠깐 바뀔 때 여러 번 다시 그리지 않음 · 같은 페이지를 다시 그려도 보던 자리 유지
+- 처음 켤 때 앱 목록 · 아이콘 · 새 버전 정보가 들어올 때마다 화면을 여러 번 다시 만들던 것을 한 번으로 줄임
+
+---
+- **LauncherNow update window**: check, read what changed, download, install and reopen without leaving the app or opening a browser. It shows guidance written for LauncherNow, plus "Install on exit" and "Skip this version"
+- Cancelling the administrator prompt now leaves the app running on the current version
+- **No more flicker when switching pages**: half-drawn pages used to show for up to 0.1 s; the new page now appears all at once
+- **The window no longer vanishes and comes back** when the theme, language or monitor scale changes. Hidden or minimized windows stay put, focus is not taken from the app or game you are using, and maximized windows stay maximized
+- Brief scale changes (a game going full screen) no longer redraw the window several times; refreshing a page keeps your scroll position
+- On startup the app list, icons and version info now cause one redraw instead of several
+
 ## 1.3.2 — 2026-12-18 · Android 1.4.1
 - 앱 목록(카탈로그 14): PlayNow for Android 가 세 가지 판으로 나뉨 — **Duo** (기본 · 모든 기능, `com.namulabs.playnow`) · **AllTimes** (게임 런처, 듀얼 화면 없음, `com.namulabs.playnow.alltimes`) · **Compact** (일반 앱, 런처 · 듀얼 화면 없음, `com.namulabs.playnow.compact`). Duo 는 새 이름(`PlayNow-Duo-…apk`)과 옛 이름(`PlayNow-…apk`) 모두 찾습니다.
 - LauncherNow for Android 1.4.1: PlayNow 카드에서 **판 고르기** (Duo · AllTimes · Compact, ✓ = 설치된 판). 설치된 판을 알아서 찾아 설치됨 · 업데이트를 보여 주고, 고른 판의 APK 를 받습니다. 모든 Now 앱 지우기 · 아이콘 바로 가기도 모든 판을 다룹니다.

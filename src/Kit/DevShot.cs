@@ -24,6 +24,7 @@ namespace NowKit
             string[] only = args.Length > 2 && !args[2].StartsWith("--") ? args[2].Split(',') : null;   // --en 만 줘도 모든 페이지
             string keepTheme = Kit.Get("theme", "auto");
             I18n.Init(args.Contains("--en") ? "en" : "ko");
+            if (args.Contains("--flicker")) { Kit.ApplyTheme(); DevFlicker.OnScreen = args.Contains("--onscreen"); DevFlicker.Run(dir, only, () => make()); return; }   // 깜빡임 재기 (화면 밖)
             try
             {
                 foreach (var th in new[] { "light", "dark" })
@@ -32,8 +33,6 @@ namespace NowKit
                     var f = make();
                     f.StartPosition = FormStartPosition.Manual; f.Location = new Point(40, 40); f.TopMost = true;
                     f.Show(); Pump(600);
-                    // --wait=밀리초: 릴리스 확인처럼 늦게 오는 정보가 화면에 반영될 때까지 기다림
-                    var w = args.FirstOrDefault(a => a.StartsWith("--wait=")); if (w != null && int.TryParse(w.Substring(7), out int wm)) Pump(wm);
                     var keys = f.NavKeys().Where(k => only == null || only.Contains(k)).ToList();
                     foreach (var k in keys)
                     {

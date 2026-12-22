@@ -156,8 +156,8 @@ namespace LauncherNow
             AddFillPage("updates", "업데이트 기록", "", BuildHistory);
             ExtraSettings = BuildLauncherSettings;
             AddSettingsPage();
-            Catalog.Changed += OnCatalog;
-            FormClosed += (s, e) => Catalog.Changed -= OnCatalog;
+            Catalog.Changed += CatalogSoon;
+            FormClosed += (s, e) => { Catalog.Changed -= CatalogSoon; _catSoon?.Dispose(); };
             // 켜 둔 채로 다시 앞으로 가져오면: 10분이 지났으면 새 앱 · 새 버전을 다시 확인
             Activated += async (s, e) =>
             {
@@ -217,10 +217,33 @@ namespace LauncherNow
             if (FirstRun.HasWork) await AfterWizard();
         }
 
+        System.Windows.Forms.Timer _catSoon; string _catKey;
+        /// <summary>목록 · 아이콘 · 새 버전 정보가 잇달아 들어올 때 (처음 켰을 때 등): 모아서 한 번만, 보이는 것이 달라졌을 때만 다시 그림</summary>
+        void CatalogSoon()
+        {
+            if (IsDisposed) return;
+            if (InvokeRequired) { try { BeginInvoke(new Action(CatalogSoon)); } catch { } return; }
+            if (_catSoon == null)
+            {
+                _catSoon = new System.Windows.Forms.Timer { Interval = 400 };
+                _catSoon.Tick += (s, e) => { _catSoon.Stop(); if (!IsDisposed && CatalogKey() != _catKey) OnCatalog(); };
+            }
+            _catSoon.Stop(); _catSoon.Start();
+        }
+        static string CatalogKey()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (var a in Catalog.Apps)
+                sb.Append(a.Id).Append('|').Append(a.Name).Append('|').Append(a.DescText).Append('|').Append(a.Group).Append('|').Append(a.Site).Append('|').Append(a.Installed).Append('|').Append(a.InstalledVersion)
+                  .Append('|').Append(a.Latest?.VerText).Append('|').Append(a.Latest?.Error).Append('|').Append(a.LatestAssetUrl).Append('|').Append(a.LatestAssetSize).Append('|').Append(a.Busy).Append('|').Append(a.WantsUpdate).Append('\n');
+            return sb.Append(Catalog.IconStamp).Append('|').Append(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(Catalog.Apps)).ToString();   // 목록이 새 객체면 단추가 옛 항목을 붙들지 않게 다시 그림
+        }
+
         void OnCatalog()
         {
             if (IsDisposed) return;
             if (InvokeRequired) { try { BeginInvoke(new Action(OnCatalog)); } catch { } return; }
+            _catKey = CatalogKey();
             if (Page == "apps" || Page == "links") RefreshKeepScroll();
             int n = Catalog.Apps.Count(a => a.WantsUpdate);
             Nav.Items.First(i => i.Key == "apps").Text = n > 0 ? "앱 (" + n + ")" : "앱";
