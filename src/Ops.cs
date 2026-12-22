@@ -62,8 +62,11 @@ namespace LauncherNow
             if (a.InstallType == "exe")
                 return new Job { Exe = file, Args = a.InstallArgs, Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false };
             bool all = a.Installed ? a.AllUsers : allUsers ?? DefaultAllUsers;   // allUsers: 가져온 앱 목록에 적힌 위치
-            return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
+            return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me") + SameDir(a), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
         }
+
+        /// <summary>업데이트 · 재설치는 지금 폴더에. 설치 프로그램은 다른 범위에 남은 옛 등록(폴더는 이미 없음)을 먼저 보고 기본 폴더에 새로 깔 수 있어서 직접 알려 줌</summary>
+        internal static string SameDir(AppEntry a) => a.Installed && !string.IsNullOrEmpty(a.InstallDir) && a.InstallDir.IndexOf('"') < 0 ? " \"/D=" + a.InstallDir.TrimEnd('\\') + "\"" : "";
 
         public static Job UninstallJob(AppEntry a)
         {
