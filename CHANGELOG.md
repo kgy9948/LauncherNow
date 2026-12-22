@@ -1,5 +1,11 @@
 # LauncherNow 변경 내역
 
+## 1.7.0 (준비 중)
+- **마인크래프트 팩 설치**: 쓰는 런처(공식 · Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher · 직접 고르기)와 인스턴스를 고르면 세계가 바로 들어갑니다. 리소스팩은 그 세계에서만 켜지고, 업데이트해도 플레이 기록은 그대로입니다. Prism 은 실행하면 그 세계로 바로 들어갑니다
+
+---
+- **Install Minecraft packs**: choose your launcher (official, Prism, MultiMC, CurseForge, Modrinth, ATLauncher, GDLauncher or your own) and an instance, and the world is added. Its resource pack turns on only in that world, updates keep your progress, and Prism opens straight into the world
+
 ## 1.6.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 로켓이 아래에서 솟아오릅니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 설정 › 화면 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

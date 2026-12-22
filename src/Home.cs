@@ -80,7 +80,7 @@ namespace LauncherNow
         // ── 내 앱 ──
         void BuildMine(FlowLayoutPanel f)
         {
-            var t = T.Cur; var mine = Catalog.Apps.Where(a => a.IsPc && a.Installed).OrderBy(a => a.Name, Ko).ToList(); var ups = mine.Where(a => a.WantsUpdate).ToList();
+            var t = T.Cur; var mine = Catalog.Apps.Where(a => a.Listed && a.Installed).OrderBy(a => a.Name, Ko).ToList(); var ups = mine.Where(a => a.WantsUpdate).ToList();
             Header(f, ups.Count > 0 ? I18n.F("업데이트할 앱이 {0}개 있어요", ups.Count) : mine.Count > 0 ? (mine.Any(a => a.Repo != null && a.Latest == null) ? "내 앱" : "모두 최신이에요") : "아직 설치한 앱이 없어요", mine.Count > 0 ? "아이콘을 누르면 실행하고, ⋯ 을 누르면 관리합니다." : "둘러보기에서 필요한 앱을 골라 설치하세요.");
             var re = new TButton("새로 고침", BtnKind.Normal, "\uE72C"); re.Click += async (s, e) => { re.Enabled = false; Catalog.RefreshInstalled(); await Catalog.FetchReleasesAsync(true); }; var go = new TButton("둘러보기", mine.Count == 0 ? BtnKind.Primary : BtnKind.Normal, "\uE719"); go.Click += (s, e) => ShowPage("browse"); var bar = new List<Control>();
             if (ups.Count > 0) { var all = new TButton(I18n.F("모두 업데이트 ({0})", ups.Count), BtnKind.Primary, "\uE896"); all.Click += async (s, e) => await Do(ups, "update"); bar.Add(all); } bar.Add(re); bar.Add(go); var row = L.Row(bar.ToArray()); row.Margin = new Padding(0, 0, 0, T.Dpi(18)); f.Controls.Add(row);
@@ -88,7 +88,7 @@ namespace LauncherNow
             var wrap = new FlowLayoutPanel { AutoSize = true, WrapContents = true, BackColor = Color.Transparent, Margin = Padding.Empty, Tag = "full" }; foreach (var a in mine) wrap.Controls.Add(new AppTile(a, () => Run(a), (c, p) => ManageMenu(a).Show(c, p))); f.Controls.Add(wrap);
             wrap.SizeChanged += (s, e) => { int w = wrap.MaximumSize.Width > 0 ? wrap.MaximumSize.Width : wrap.Width, gap = T.Dpi(10), cols = Math.Max(2, (w + gap) / (T.Dpi(138) + gap)), cw = Math.Min(T.Dpi(170), (w - gap * cols) / cols); foreach (Control c in wrap.Controls) if (c.Width != cw) { c.Width = cw; c.Invalidate(); } };
         }
-        void Run(AppEntry a) { Launcher.Run(a); if (Labs.On(Labs.MinAfterRun)) WindowState = FormWindowState.Minimized; }
+        void Run(AppEntry a) { if (a.IsMc) { string err = McPack.Play(a); if (err != null) { Dialogs.Error(this, err); return; } } else Launcher.Run(a); if (Labs.On(Labs.MinAfterRun)) WindowState = FormWindowState.Minimized; }
 
         // ── 둘러보기 ──
         void BuildBrowse(FlowLayoutPanel f)

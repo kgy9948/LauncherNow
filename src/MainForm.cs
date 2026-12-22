@@ -334,6 +334,7 @@ namespace LauncherNow
         /// <summary>앱 관리 메뉴 (줄의 '관리' · 실행판의 ⋯)</summary>
         ContextMenuStrip ManageMenu(AppEntry a)
         {
+            if (a.IsMc) return McMenu(a);
             var m = new ContextMenuStrip { Renderer = new TMenuRenderer(), Font = T.Cur.Font };
             if (a.HasUpdate && a.CanUpdate) m.Items.Add(I18n.F("업데이트 (v{0})", a.Latest.VerText), null, async (s, e) => await Do(new List<AppEntry> { a }, "update"));
             m.Items.Add(I18n.T("재설치"), null, async (s, e) => await Do(new List<AppEntry> { a }, "reinstall")).Enabled = a.Released;
@@ -399,6 +400,8 @@ namespace LauncherNow
         /// <param name="scopes">op "import": 앱 아이디 → 모든 사용자로 설치할지 (가져온 목록 그대로, 설치 창 없이)</param>
         async Task Do(List<AppEntry> apps, string op, Dictionary<string, bool> scopes = null)
         {
+            foreach (var mc in apps.Where(a => a.IsMc).ToList()) await McDo(mc, op);
+            apps = apps.Where(a => !a.IsMc).ToList();
             if (apps.Count == 0) return;
             var errors = new List<string>();
             var jobs = new List<(AppEntry a, Job j)>();

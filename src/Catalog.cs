@@ -39,6 +39,10 @@ namespace LauncherNow
         public bool CanManage => Flag(3);
         public bool CanUpdate => Flag(4);
         public bool IsPc => InstallType == "setup" || InstallType == "exe";
+        /// <summary>마인크래프트 팩 (McPack.cs 가 설치 · 실행)</summary>
+        public bool IsMc => InstallType == "minecraft";
+        /// <summary>이 PC 에서 설치 · 관리하는 것 (목록 · 업데이트에 나옴)</summary>
+        public bool Listed => IsPc || IsMc;
         public string ExePath => InstallDir == null || Exe == null ? null : Path.Combine(InstallDir, Exe);
         public string CliPath => InstallDir == null || Cli == null ? null : Path.Combine(InstallDir, Cli + ".com");
         public Version InstalledVer => Updater.Parse(InstalledVersion);
@@ -166,8 +170,8 @@ namespace LauncherNow
                 for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
                 foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
                     a.Modify.Add(new ModifyItem { Label = MiniJson.Str(m, "label"), On = MiniJson.Str(m, "on"), Off = MiniJson.Str(m, "off"), Status = MiniJson.Str(m, "status"), Admin = MiniJson.Bool(m, false, "admin") });
-                // 1.0.10: IRONSIGHT (마인크래프트 팩) 은 프로젝트가 삭제되어 지원하지 않음 — 예전 카탈로그에 남아 있어도 숨김
-                if (a.Id != null && a.Name != null && a.InstallType != "minecraft") list.Add(a);
+                // 마인크래프트 팩은 새 형식(prefix · mc 목록)만. 1.6.0 까지의 런처는 minecraft 종류를 모두 숨기므로 카탈로그에 넣어도 됨
+                if (a.Id != null && a.Name != null && (!a.IsMc || MiniJson.Str(o, "install", "prefix") != null && MiniJson.Arr(MiniJson.Get(o, "install", "mc")) != null)) list.Add(a);
             }
             return list;
         }
@@ -180,6 +184,7 @@ namespace LauncherNow
             foreach (var a in Apps)
             {
                 a.Installed = false; a.InstalledVersion = a.InstallDir = a.QuietUninstall = a.Uninstall = null; a.AllUsers = false;
+                if (a.IsMc) { McPack.FillState(a); continue; }
                 if (a.Key == null) continue;
                 foreach (var (hive, all) in new[] { (Registry.LocalMachine, true), (Registry.CurrentUser, false) })
                 {
