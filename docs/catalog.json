@@ -1,5 +1,5 @@
 {
-  "version": 20,
+  "version": 21,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -160,7 +160,7 @@
     },
     {
       "id": "EditNow", "name": "EditNow", "repo": "kgy9948/EditNow", "color": "#E4577A", "group": "pc",
-      "desc": "지금 선 하나로 자르고 잇는 영상 편집기 — 원본 화질 그대로 내보내기, GPU 가속, 적은 메모리 (CLI 지원)", "descEn": "Video editor built around the Now line: export at original quality, GPU acceleration, light on memory (CLI)",
+      "desc": "지금 선 중심의 영상 편집기 — 간단한 컷(Cuts) · 트랙과 자막(Edits) · 크로마키와 효과(Acts), 원본 화질 그대로 내보내기, GPU 가속 (CLI 지원)", "descEn": "Video editor built around the Now line: quick cuts (Cuts), tracks and captions (Edits), chroma key and effects (Acts), original-quality export, GPU acceleration (CLI)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^EditNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "EditNow", "exe": "EditNow.exe", "cli": "EditNow", "site": "https://kgy9948.github.io/EditNow/"
