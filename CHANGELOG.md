@@ -1,5 +1,19 @@
 # LauncherNow 변경 내역
 
+## 1.5.0 (2026-12-22) — 새 화면 · New look
+- **내 앱**: 설치한 앱을 아이콘 실행판으로. 누르면 실행하고 ⋯ (오른쪽 버튼 · 메뉴 키)로 관리합니다. 업데이트할 앱은 맨 위에 모입니다
+- **둘러보기**: 앱을 네 구역(Recording LABS · ARCADE ZONE · PC FIX BUILDING · Connect mix)으로 묶고 검색 · 보기 · 정렬을 한 줄로
+- 어두운 테마에서 스크롤바도 어둡게
+- 뺀 기능: 이전 버전 설치 · 베타(사전 릴리스) 받기 · 앱 설정 백업/복원 · 완전 삭제 (명령줄 `purge` 포함). 항상 최신 정식 버전만 설치 · 업데이트합니다
+- 앱 설정까지 지우려면 앱을 제거한 뒤 `%APPDATA%\NAMU.LABS\<앱 이름>` 폴더를 지우세요. 예전에 만든 설정 백업 ZIP 은 `%APPDATA%\NAMU.LABS\LauncherNow\backups` 에 그대로 남아 있습니다
+
+---
+- **My apps**: installed apps are now a launchpad. Click to run, use ⋯ (right-click or the menu key) to manage. Apps with updates are listed first
+- **Browse**: apps are grouped into four zones (Recording LABS, ARCADE ZONE, PC FIX BUILDING, Connect mix), with search, view and sort in one row
+- Scroll bars follow the dark theme
+- Removed: installing previous versions, beta (pre-release) updates, app settings backup/restore, and full erase (including the `purge` command). LauncherNow now always installs the latest stable version
+- To erase an app's settings, uninstall it and delete `%APPDATA%\NAMU.LABS\<app name>`. Settings backups you made earlier stay in `%APPDATA%\NAMU.LABS\LauncherNow\backups`
+
 ## 1.4.0 (2026-12-22) — 앱 안에서 업데이트 · 깜빡임 고침 · In-app updates and flicker fixes
 - **LauncherNow 업데이트 창**: 새 버전 확인 → 달라진 점 → 받기 → 설치 → 다시 열기까지 브라우저를 열지 않고 앱 안에서 끝납니다. LauncherNow 에 맞는 안내가 나오고, '끝낼 때 설치' 와 '이 버전 건너뛰기' 를 고를 수 있습니다
 - 설치 권한 요청을 취소하면 앱을 끄지 않고 지금 버전을 그대로 씁니다

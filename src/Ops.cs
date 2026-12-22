@@ -24,9 +24,9 @@ namespace LauncherNow
         public string Output;
     }
 
-    public static class Ops
+    public static partial class Ops
     {
-        public static string DownDir => Path.Combine(Path.GetTempPath(), "NAMU.LABS", "LauncherNow");
+        public static string DownDir => Path.Combine(Path.GetTempPath(), "NAMU.LABS", Kit.Meta.Name);
         /// <summary>새로 설치할 때 위치: 모든 사용자(Program Files) 기본</summary>
         public static bool DefaultAllUsers => Kit.Get("install.scope", "all") == "all";
 
@@ -48,6 +48,7 @@ namespace LauncherNow
         {
             string path = Path.Combine(DownDir, ver, name ?? Path.GetFileName(new Uri(url).LocalPath));
             progress(0, a.Name + " v" + ver + " 받는 중…");
+            if (Edition.Download != null && await Edition.Download(a, url, path, ct)) return path;
             await Updater.DownloadAsync(url, path, size, new Progress<double>(p => progress(p * 0.8, null)), ct);
             return path;
         }
@@ -73,129 +74,6 @@ namespace LauncherNow
             if (cmd == null) return null;
             SplitCommand(cmd, out string exe, out string args);
             return new Job { Exe = exe, Args = args, Label = a.Name + " 제거", Elevate = a.AllUsers && !Kit.IsAdmin };
-        }
-
-        // ── 완전 삭제: 앱의 제거 프로그램을 /purge 로 (설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버까지), 그다음 남은 흔적 ──
-        public static Job PurgeJob(AppEntry a)
-        {
-            var j = UninstallJob(a);
-            if (j == null) return null;
-            if (a.InstallType != "exe" && j.Args.IndexOf("/purge", StringComparison.OrdinalIgnoreCase) < 0) j.Args = (j.Args + " /purge").Trim();   // exe 형(ClaNotiNow)은 uninstall 이 설정까지 지움
-            j.Label = a.Name + " 완전 삭제";
-            return j;
-        }
-
-        /// <summary>제거한 뒤에도 남을 수 있는 폴더 (설정 · 기록 · 임시 파일). 설치되어 있으면 설치 폴더는 빼고 본다</summary>
-        public static List<string> LeftoverDirs(AppEntry a)
-        {
-            var l = new List<string>();
-            foreach (var sf in new[] { Environment.SpecialFolder.ApplicationData, Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolder.CommonApplicationData })
-            {
-                string b = Environment.GetFolderPath(sf);
-                if (string.IsNullOrEmpty(b)) continue;
-                l.Add(Path.Combine(b, "NAMU.LABS", a.Name));
-                l.Add(Path.Combine(b, a.Name));   // 예: ClaNotiNow → %APPDATA%\ClaNotiNow
-            }
-            l.Add(Path.Combine(Path.GetTempPath(), "NAMU.LABS", a.Name));
-            if (!a.Installed) l.Add(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", a.Name));
-            return l.Where(d => Directory.Exists(d) && (a.InstallDir == null || !string.Equals(Path.GetFullPath(d).TrimEnd('\\'), Path.GetFullPath(a.InstallDir).TrimEnd('\\'), StringComparison.OrdinalIgnoreCase)))
-                    .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        }
-
-        const string NamuKey = @"Software\NAMU.LABS";
-        /// <summary>남은 레지스트리: 로그온 자동 실행 값 · HKCU\Software\NAMU.LABS\앱</summary>
-        public static List<string> LeftoverRegs(AppEntry a)
-        {
-            var l = new List<string>();
-            try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey)) if (k?.GetValue(a.Name) != null) l.Add(@"HKCU\" + RunKey + " · " + a.Name); } catch { }
-            try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(NamuKey + "\\" + a.Name)) if (k != null) l.Add(@"HKCU\" + NamuKey + "\\" + a.Name); } catch { }
-            return l;
-        }
-
-        /// <summary>설치는 지웠는데 흔적이 남은 앱</summary>
-        public static bool HasLeftovers(AppEntry a) => !a.Installed && (LeftoverDirs(a).Count > 0 || LeftoverRegs(a).Count > 0);
-
-        static bool DeleteDir(string d)
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                try
-                {
-                    foreach (var f in Directory.EnumerateFiles(d, "*", SearchOption.AllDirectories)) try { File.SetAttributes(f, FileAttributes.Normal); } catch { }
-                    Directory.Delete(d, true);
-                    return true;
-                }
-                catch { if (!Directory.Exists(d)) return true; Thread.Sleep(400); }
-            }
-            return !Directory.Exists(d);
-        }
-
-        /// <summary>제거된 앱의 남은 폴더 · 레지스트리 지우기. 지우지 못한 것을 돌려준다</summary>
-        public static List<string> SweepLeftovers(AppEntry a)
-        {
-            var left = new List<string>();
-            if (a.Installed) return left;   // 제거가 안 됐으면 설정은 그대로 둔다
-            foreach (var d in LeftoverDirs(a)) if (!DeleteDir(d)) left.Add(d);
-            try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true)) k?.DeleteValue(a.Name, false); } catch { }
-            try { Microsoft.Win32.Registry.CurrentUser.DeleteSubKeyTree(NamuKey + "\\" + a.Name, false); } catch { }
-            try { using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(NamuKey)) if (k != null && k.SubKeyCount == 0 && k.ValueCount == 0) Microsoft.Win32.Registry.CurrentUser.DeleteSubKey(NamuKey, false); } catch { }
-            foreach (var r in LeftoverRegs(a)) left.Add(r);
-            return left;
-        }
-
-        /// <summary>완전 삭제 (여러 앱, 관리자 권한은 한 번): 설치된 것은 /purge 제거, 그다음 모두의 흔적 정리. 오류 · 남은 것 목록을 돌려준다</summary>
-        public static async Task<List<string>> PurgeAsync(List<AppEntry> apps, Action<double, string> progress, CancellationToken ct)
-        {
-            var errors = new List<string>();
-            var jobs = new List<(AppEntry a, Job j)>();
-            foreach (var a in apps.Where(x => x.Installed))
-            {
-                var j = PurgeJob(a);
-                if (j != null) jobs.Add((a, j)); else errors.Add(a.Name + ": 제거 방법을 찾지 못했습니다");
-            }
-            if (jobs.Count > 0) await RunJobsAsync(jobs.Select(x => x.j).ToList(), progress, ct);
-            foreach (var (a, j) in jobs) { string why = Explain(j.Code); if (why != null) errors.Add(a.Name + ": " + why + (string.IsNullOrEmpty(j.Output) ? "" : " — " + j.Output)); }
-            Catalog.RefreshInstalled();
-            progress(0.97, "남은 설정 · 기록 지우는 중…");
-            await Task.Run(() =>
-            {
-                foreach (var a in apps)
-                {
-                    if (a.Installed) continue;
-                    foreach (var l in SweepLeftovers(a)) errors.Add(a.Name + ": 지우지 못함 — " + l);
-                }
-            });
-            foreach (var a in apps) Kit.Log("완전 삭제 " + a.Name + " → " + (a.Installed ? "남음" : "지움"));
-            return errors;
-        }
-
-        /// <summary>LauncherNow 자신 완전 삭제: 등록된 제거 프로그램을 /purge 로 띄움 (끝나기를 기다리지 않음 — 제거 프로그램이 LauncherNow 를 닫음).
-        /// 설치 등록이 없으면(포터블 · 개발 실행) 설정 폴더만 잠시 뒤 지움. 돌려주는 값: 제거 프로그램을 띄웠는지</summary>
-        public static bool PurgeSelf()
-        {
-            foreach (var hive in new[] { Microsoft.Win32.RegistryHive.LocalMachine, Microsoft.Win32.RegistryHive.CurrentUser })
-                try
-                {
-                    using (var b = Microsoft.Win32.RegistryKey.OpenBaseKey(hive, Microsoft.Win32.RegistryView.Registry64))
-                    using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\LauncherNow"))
-                    {
-                        string cmd = (k?.GetValue("QuietUninstallString") as string) ?? ((k?.GetValue("UninstallString") as string) is string u ? u + " /S" : null);
-                        if (cmd == null) continue;
-                        SplitCommand(cmd, out string exe, out string args);
-                        if (!File.Exists(exe)) continue;
-                        Process.Start(new ProcessStartInfo(exe, (args + " /purge").Trim()) { UseShellExecute = true, WorkingDirectory = Path.GetTempPath() });
-                        return true;
-                    }
-                }
-                catch (System.ComponentModel.Win32Exception) { return false; }   // UAC 취소
-                catch { }
-            try
-            {
-                string d = Kit.DataDir, t = Path.Combine(Path.GetTempPath(), "NAMU.LABS", "LauncherNow");
-                Process.Start(new ProcessStartInfo("cmd.exe", "/c ping 127.0.0.1 -n 3 > nul & rmdir /s /q \"" + d + "\" & rmdir /s /q \"" + t + "\"") { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = Path.GetTempPath() });
-            }
-            catch { }
-            return false;
         }
 
         // ── 로그온할 때 자동 실행 (HKCU Run, 앱 이름 — 설치 프로그램 · 제거와 같은 값) ──

@@ -182,7 +182,6 @@ LauncherNow 앱 목록 파일이 아닙니다.	This is not a LauncherNow app lis
 모든 사용자	All users
 나만	Just me
 동시에 받는 중 ({0}개)…	Downloading {0} at once…
-설정 백업 중…	Backing up settings…
 설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)	Save the installed app list to a JSON file (prints it if no file is given)
 목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치	Install the apps in a list file that aren't installed yet, where the list says
 앱 {0}개를 저장했습니다: {1}	Saved {0} apps: {1}
@@ -194,40 +193,13 @@ LauncherNow 앱 목록 파일이 아닙니다.	This is not a LauncherNow app lis
 실험실	Labs
 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.	Experimental features can be unstable and may change or disappear without notice. Turn them off if something goes wrong.
 켜기	Turn on
-🧪 베타(사전 릴리스) 받기	🧪 Get betas (pre-releases)
-새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 먼저 써 볼 수 있지만 버그가 있을 수 있습니다.	Includes pre-releases when checking for and installing updates. You get things early, but they may have bugs.
-사전 릴리스는 시험 중인 판이라 앱이 멈추거나 설정이 바뀔 수 있습니다. 켤까요?	Pre-releases are test builds; apps may freeze or settings may change. Turn this on?
-🧪 이전 버전으로 되돌리기	🧪 Roll back to an earlier version
-앱의 '관리' 메뉴에 '이전 버전 설치…'가 생깁니다 (최근 릴리스 중에서 고름).	Adds 'Install an earlier version…' to each app's Manage menu (pick from recent releases).
-옛 버전은 새 버전이 만든 설정을 읽지 못할 수 있습니다. 되돌리기 전에 설정 백업(실험실)도 켜 두는 것을 권합니다. 켤까요?	An older version may not read settings written by a newer one. Turning on settings backup (Labs) first is recommended. Turn this on?
 🧪 여러 앱 동시에 받기	🧪 Download several apps at once
 '모두 업데이트' 등에서 설치 파일을 한 번에 3개까지 함께 받아 더 빨리 끝냅니다.	Update all and similar actions download up to 3 installers at the same time to finish sooner.
-🧪 업데이트 · 삭제 전에 앱 설정 백업	🧪 Back up app settings before updating or removing
-업데이트 · 재설치 · 완전 삭제 전에 그 앱의 설정 폴더를 ZIP 으로 보관하고 (앱마다 최근 5개), '관리 → 설정 백업에서 복원…'으로 되돌립니다.	Before an update, reinstall or full removal, keeps the app's settings folder as a ZIP (the last 5 per app); restore with Manage → Restore settings from backup…
-설정 백업 폴더 열기	Open the backup folder
-🧪 이전 버전 설치…	🧪 Install an earlier version…
-🧪 이전 버전 설치	🧪 Install an earlier version
-🧪 지금 설정 백업	🧪 Back up settings now
-🧪 설정 백업에서 복원…	🧪 Restore settings from backup…
-🧪 설정 백업에서 복원	🧪 Restore settings from backup
 설치할 수 있는 다른 버전을 찾지 못했습니다 (사이트의 최근 릴리스 목록 기준). '새로 고침' 뒤에 다시 해 보세요.	No other version to install was found (in the site's recent-release list). Press 'Refresh' and try again.
-{0} 의 어느 버전을 설치할까요? (지금 v{1})	Which version of {0} should be installed? (now v{1})
 이전 버전	earlier version
 {0} 을(를) v{1} 로 바꿔 설치할까요?	Install v{1} of {0} in place of the current one?
 옛 버전은 새 버전이 만든 설정을 읽지 못할 수 있습니다. 새 버전 알림이 다시 보이면 '이 업데이트 건너뛰기'로 끌 수 있습니다.	An older version may not read settings written by a newer one. When the update reminder comes back, you can silence it with 'Skip this update'.
-이전 버전 설치	Install an earlier version
-{0} v{1} 을(를) 설치했습니다.	Installed {0} v{1}.
-{0} 의 설정 폴더가 없어 백업할 것이 없습니다.	{0} has no settings folder, so there is nothing to back up.
-{0} 설정을 백업했습니다.	Backed up {0}'s settings.
 폴더 열기	Open folder
-{0} 설정을 어느 백업으로 되돌릴까요? 지금 설정은 먼저 백업해 둡니다.	Which backup should {0}'s settings go back to? The current settings are backed up first.
-{0} 설정을 되돌렸습니다. 앱을 다시 켜면 적용됩니다.	Restored {0}'s settings. They take effect the next time the app starts.
-{0} 이(가) 켜져 있습니다. 앱을 끄고 다시 해 주세요.	{0} is running. Close it and try again.
-업데이트 전	before update
-완전 삭제 전	before full removal
-되돌리기 전	before rollback
-복원 전	before restore
-직접 백업	manual backup
 # 1.2.0: 실험실 2차 (앱을 더 빨리 띄우기 · 시스템 튜닝 · 모두 되돌리기)
 🧪 앱 미리 읽어 두기	🧪 Pre-read apps
 LauncherNow 를 켤 때 설치된 Now 앱의 프로그램 파일(exe · dll)을 낮은 우선순위로 한 번 읽어 Windows 캐시에 올려 둡니다. 처음 실행이 빨라집니다 (최대 400 MB, 시스템 값은 바꾸지 않음).	When LauncherNow starts, reads the installed Now apps' program files (exe · dll) once at low priority so Windows keeps them cached. First launches get faster (up to 400 MB, no system settings change).
@@ -317,3 +289,17 @@ LauncherNow 새 버전을 자동으로 확인 (하루 한 번)	Check for new Lau
 포터블: 이 폴더의 exe 를 등록하므로 폴더를 옮기면 다시 켜 주세요.	Portable: this folder's exe is registered, so turn it on again if you move the folder.
 처음 설정 다시…	Run first-run setup again…
 테마 · 언어 · 시작 · 설치 위치 · 앱 고르기 · 실험실을 단계별로 다시 고릅니다.	Choose theme · language · startup · install location · apps · Labs again, step by step.
+내 앱	My apps
+둘러보기	Browse
+업데이트할 앱이 {0}개 있어요	{0} apps have updates
+모두 최신이에요	Everything is up to date
+아직 설치한 앱이 없어요	No apps installed yet
+아이콘을 누르면 실행하고, ⋯ 을 누르면 관리합니다.	Click an icon to run it, or ⋯ to manage it.
+둘러보기에서 필요한 앱을 골라 설치하세요.	Pick the apps you need in Browse.
+Now 앱을 네 구역으로 모았습니다. 필요한 것을 골라 설치하세요.	Now apps in four zones. Pick what you need.
+업데이트 (v{0})	Update (v{0})
+당신의 모든 순간을 담아내고 편집하는 곳	Where every moment of yours is captured and edited
+심심한 당신을 채워줄 오락실	An arcade to fill your idle hours
+컴퓨터를 고치고, 만들어내다	Fixing computers, and building them
+무한한 연결성을 섞은 앱	Apps mixed with endless connectivity
+그 밖의 앱	Other apps

@@ -28,6 +28,7 @@ namespace LauncherNow
         public bool Installed;
         public string InstalledVersion, InstallDir, QuietUninstall, Uninstall;
         public bool AllUsers;
+        public bool Own;        // 이 판에서만 다루는 앱 (공개 사이트에 묻지 않음)
         public ReleaseInfo Latest;
         public string LatestAssetUrl; public long LatestAssetSize; public string LatestAssetName;
         public string Busy;     // 진행 중인 작업 글 (null = 쉬는 중)
@@ -49,7 +50,7 @@ namespace LauncherNow
         public string DescText => I18n.En && !string.IsNullOrEmpty(DescEn) ? DescEn : Desc;
     }
 
-    public static class Catalog
+    public static partial class Catalog
     {
         public const string RemoteUrl = "https://kgy9948.github.io/LauncherNow/catalog.json";
         public static List<AppEntry> Apps = new List<AppEntry>();
@@ -81,6 +82,7 @@ namespace LauncherNow
         public static async Task FetchRemoteAsync()
         {
             LastFetch = DateTime.UtcNow;
+            if (Edition.Fetch != null) await Edition.Fetch().ConfigureAwait(false);
             try
             {
                 // 10분 단위로 캐시를 넘김 (새 앱이 나오면 런처를 켜 둔 채로도 곧 보이게)
@@ -114,6 +116,7 @@ namespace LauncherNow
             {
                 try
                 {
+                    if (a.Own) continue;
                     if (typeof(Catalog).Assembly.GetManifestResourceInfo("icon." + a.Id + ".png") != null) continue;
                     string f = IconCachePath(a.Id);
                     if (File.Exists(f) && File.GetLastWriteTimeUtc(f) > DateTime.UtcNow.AddDays(-7)) continue;
@@ -135,31 +138,38 @@ namespace LauncherNow
                 var root = MiniJson.Parse(json);
                 var names = MiniJson.Arr(MiniJson.Get(root, "flagNames"));
                 if (names != null) FlagNames = names.Select(x => x as string).ToArray();
-                var list = new List<AppEntry>();
-                foreach (var o in MiniJson.Arr(MiniJson.Get(root, "apps")))
-                {
-                    var a = new AppEntry
-                    {
-                        Raw = MiniJson.Obj(o),
-                        Id = MiniJson.Str(o, "id"), Name = MiniJson.Str(o, "name"), Repo = MiniJson.Str(o, "repo"),
-                        Desc = MiniJson.Str(o, "desc") ?? "", DescEn = MiniJson.Str(o, "descEn"), Group = MiniJson.Str(o, "group") ?? "pc",
-                        Key = MiniJson.Str(o, "key"), Exe = MiniJson.Str(o, "exe"), Cli = MiniJson.Str(o, "cli"), Site = MiniJson.Str(o, "site"),
-                        InstallType = MiniJson.Str(o, "install", "type") ?? "mobile", AssetPattern = MiniJson.Str(o, "install", "asset"),
-                        InstallArgs = MiniJson.Str(o, "install", "args") ?? "", UninstallArgs = MiniJson.Str(o, "uninstallArgs"),
-                    };
-                    try { a.Color = ColorTranslator.FromHtml(MiniJson.Str(o, "color") ?? "#777777"); } catch { a.Color = Color.Gray; }
-                    var fl = MiniJson.Arr(MiniJson.Get(o, "flags"));
-                    for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
-                    foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
-                        a.Modify.Add(new ModifyItem { Label = MiniJson.Str(m, "label"), On = MiniJson.Str(m, "on"), Off = MiniJson.Str(m, "off"), Status = MiniJson.Str(m, "status"), Admin = MiniJson.Bool(m, false, "admin") });
-                    // 1.0.10: IRONSIGHT (마인크래프트 팩) 은 프로젝트가 삭제되어 지원하지 않음 — 예전 카탈로그에 남아 있어도 숨김
-                    if (a.Id != null && a.Name != null && a.InstallType != "minecraft") list.Add(a);
-                }
+                var list = ReadApps(root);
                 if (list.Count == 0) return false;
+                Edition.AddApps(list);
                 Apps = list;
                 return true;
             }
             catch (Exception ex) { Kit.Log("카탈로그 읽기 실패: " + ex.Message); return false; }
+        }
+
+        internal static List<AppEntry> ReadApps(object root)
+        {
+            var list = new List<AppEntry>();
+            foreach (var o in MiniJson.Arr(MiniJson.Get(root, "apps")) ?? new List<object>())
+            {
+                var a = new AppEntry
+                {
+                    Raw = MiniJson.Obj(o),
+                    Id = MiniJson.Str(o, "id"), Name = MiniJson.Str(o, "name"), Repo = MiniJson.Str(o, "repo"),
+                    Desc = MiniJson.Str(o, "desc") ?? "", DescEn = MiniJson.Str(o, "descEn"), Group = MiniJson.Str(o, "group") ?? "pc",
+                    Key = MiniJson.Str(o, "key"), Exe = MiniJson.Str(o, "exe"), Cli = MiniJson.Str(o, "cli"), Site = MiniJson.Str(o, "site"),
+                    InstallType = MiniJson.Str(o, "install", "type") ?? "mobile", AssetPattern = MiniJson.Str(o, "install", "asset"),
+                    InstallArgs = MiniJson.Str(o, "install", "args") ?? "", UninstallArgs = MiniJson.Str(o, "uninstallArgs"),
+                };
+                try { a.Color = ColorTranslator.FromHtml(MiniJson.Str(o, "color") ?? "#777777"); } catch { a.Color = Color.Gray; }
+                var fl = MiniJson.Arr(MiniJson.Get(o, "flags"));
+                for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
+                foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
+                    a.Modify.Add(new ModifyItem { Label = MiniJson.Str(m, "label"), On = MiniJson.Str(m, "on"), Off = MiniJson.Str(m, "off"), Status = MiniJson.Str(m, "status"), Admin = MiniJson.Bool(m, false, "admin") });
+                // 1.0.10: IRONSIGHT (마인크래프트 팩) 은 프로젝트가 삭제되어 지원하지 않음 — 예전 카탈로그에 남아 있어도 숨김
+                if (a.Id != null && a.Name != null && a.InstallType != "minecraft") list.Add(a);
+            }
+            return list;
         }
 
         const string Uninst = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
@@ -238,11 +248,11 @@ namespace LauncherNow
         public static Dictionary<string, object> Manifest;
 
         /// <summary>releases.json 에서 저장소의 최신 정식 릴리스 (GitHub 의 releases/latest 와 같게: 초안 · 사전 릴리스 제외).
-        /// 실험실 '베타 받기'가 켜져 있으면 사전 릴리스까지 넣어 가장 높은 버전. 없으면 null</summary>
+        /// 없으면 null</summary>
         static ReleaseInfo FromManifest(Dictionary<string, object> man, string repo)
         {
             var stable = Parsed(man, repo, false).FirstOrDefault();
-            if (Labs.On(Labs.Beta))
+            if (Edition.Prerelease)
             {
                 var pre = Parsed(man, repo, true).FirstOrDefault();
                 if (pre != null && (stable == null || pre.Ver > stable.Ver)) return pre;
@@ -250,9 +260,9 @@ namespace LauncherNow
             return stable;
         }
 
-        /// <summary>앱 저장소의 최근 릴리스들 (releases.json, 정식만 · 베타 켜짐이면 사전 릴리스도, 높은 버전 먼저)</summary>
+        /// <summary>앱 저장소의 최근 릴리스들 (releases.json, 높은 버전 먼저)</summary>
         public static List<ReleaseInfo> RecentReleases(AppEntry a) =>
-            a.Repo == null ? new List<ReleaseInfo>() : Parsed(Manifest, a.Repo, Labs.On(Labs.Beta)).OrderByDescending(r => r.Ver).ToList();
+            a.Repo == null ? new List<ReleaseInfo>() : Parsed(Manifest, a.Repo, Edition.Prerelease).OrderByDescending(r => r.Ver).ToList();
 
         static List<ReleaseInfo> Parsed(Dictionary<string, object> man, string repo, bool pre)
         {
@@ -268,7 +278,7 @@ namespace LauncherNow
             return l;
         }
 
-        static ReleaseInfo ParseRelease(object rel, string repo)
+        internal static ReleaseInfo ParseRelease(object rel, string repo)
         {
             var r = new ReleaseInfo { Url = MiniJson.Str(rel, "html_url") ?? "https://github.com/" + repo + "/releases" };
             r.Tag = MiniJson.Str(rel, "tag_name") ?? "";
@@ -292,7 +302,7 @@ namespace LauncherNow
         static async Task<ReleaseInfo> ReleaseFor(string repo, bool force, Dictionary<string, object> man)
         {
             lock (_rel) if (!force && _rel.TryGetValue(repo, out var c) && (DateTime.UtcNow - c.at).TotalMinutes < 30 && c.r.Error == null) return c.r;
-            var r = FromManifest(man, repo) ?? await Updater.LatestAsync(repo, "-").ConfigureAwait(false);
+            var r = (Edition.Release != null ? await Edition.Release(repo).ConfigureAwait(false) : null) ?? FromManifest(man, repo) ?? await Updater.LatestAsync(repo, "-").ConfigureAwait(false);
             if (r.Error != null) Kit.Log("릴리스 확인 실패 " + repo + ": " + r.Error);
             lock (_rel) _rel[repo] = (DateTime.UtcNow, r);
             return r;

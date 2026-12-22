@@ -7,7 +7,7 @@ using NowKit;
 
 namespace LauncherNow
 {
-    static class Program
+    static partial class Program
     {
         [STAThread]
         static int Main(string[] args)
@@ -20,17 +20,20 @@ namespace LauncherNow
                 UpdateEn = "Only the launcher is updated. Update your other Now apps from the app list.",
                 NeedsAdmin = false, ExtraThemes = true, Cli = true,
             };
+            Edition.Setup();
             if (Updater.HandleApplyUpdate(args)) return 0;
             if (args.Length >= 3 && args[0] == "--worker") return Ops.Worker(args[1], args[2]);
             // 제거 프로그램(setup.ini cleanup.exec)이 부름: 실험실이 바꾼 시스템 값을 원래대로 (창 · 출력 없음)
             if (args.Length >= 1 && args[0] == "--labs-revert") { var errs = Tune.RevertAll(); foreach (var e in errs) Kit.Log("되돌리기 실패: " + e); return errs.Count == 0 ? 0 : 1; }
+            if (args.Length >= 2 && args[0].EndsWith("-shot") && !Edition.Gate(true)) return 3;
             if (args.Length >= 2 && args[0] == "--shot") { DevShot.Run(args, () => { Catalog.LoadLocal(); return new MainForm(); }); return 0; }
             if (args.Length > 0 && (!args[0].StartsWith("--") || args[0] == "--help" || args[0] == "-h")) return CliMain(args);
             if (args.Length >= 2 && args[0] == "--wizard-shot") { FirstRun.Shot(args); return 0; }
             if (!Kit.SingleInstance()) return 0;
+            if (args.Contains(Startup.MinArg)) MainForm.StartMinimized = true;
+            if (!Edition.Gate(false)) return 0;
             FirstRun.Detect();   // 설정 파일이 없던 첫 실행이면 창을 띄운 뒤 설정 마법사
             Startup.Heal();
-            if (args.Contains(Startup.MinArg)) MainForm.StartMinimized = true;
             Catalog.LoadLocal();
             Kit.RunGui(() => new MainForm());
             return 0;
@@ -46,17 +49,18 @@ namespace LauncherNow
             Console.CancelKeyPress += (s, e) => { e.Cancel = true; cts.Cancel(); };
             try
             {
+                if (cmd != "help" && cmd != "version" && !cmd.StartsWith("-") && cmd != "/?" && !Edition.Gate(true)) return 3;
+                if (Edition.Command(cmd, a, cts.Token) is int code) return code;
                 switch (cmd)
                 {
                     case "list": case "ls": return ListCmd(a);
                     case "install": return DoCmd(a, "install", cts.Token);
                     case "update": case "upgrade": return DoCmd(a, "update", cts.Token);
                     case "uninstall": case "remove": return DoCmd(a, "uninstall", cts.Token);
-                    case "purge": return PurgeCmd(a, cts.Token);
                     case "export": return ExportCmd(a);
                     case "import": return ImportCmd(a, cts.Token);
                     case "labs": return LabsCmd(a);
-                    case "version": Cli.Out("LauncherNow " + Kit.Version); return 0;
+                    case "version": Cli.Out(Kit.Meta.Name + " " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
                 }
@@ -78,8 +82,7 @@ namespace LauncherNow
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
                 ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
-                ("labs [revert]", "실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)"),
-                ("purge <앱>... | --all [--self]", "완전 삭제: 설정 · 기록 · 시작 프로그램 · 방화벽 · 드라이버 · 남은 폴더까지 (--all: 설치된 것과 흔적이 남은 것 모두, --self: LauncherNow 도 마지막에)") })
+                ("labs [revert]", "실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)") }.Concat(Edition.Help))
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
 
@@ -115,32 +118,6 @@ namespace LauncherNow
         }
 
         static AppEntry Find(string id) => PcApps.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Name, id, StringComparison.OrdinalIgnoreCase));
-
-        static int PurgeCmd(List<string> a, CancellationToken ct)
-        {
-            bool all = Cli.Flag(a, "--all"), self = Cli.Flag(a, "--self");
-            Load(false);
-            var apps = new List<AppEntry>();
-            foreach (var id in a)
-            {
-                var x = Find(id);
-                if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", id)); return 2; }
-                apps.Add(x);
-            }
-            if (all) apps = PcApps.Where(x => x.Installed || Ops.HasLeftovers(x)).ToList();
-            foreach (var x in apps.ToList()) if (!x.Installed && !Ops.HasLeftovers(x)) { Cli.Out(x.Name + ": " + I18n.T("지울 것이 없음")); apps.Remove(x); }
-            if (apps.Count == 0 && !self) { Cli.Out(I18n.T(all ? "지울 Now 앱이 없습니다." : "앱 이름을 주세요 (또는 --all).")); return all ? 0 : 2; }
-            foreach (var x in apps) Cli.Out("  " + x.Name + "  " + (x.Installed ? "v" + (x.InstalledVersion ?? "?") : I18n.T("설정 · 기록만 남음")));
-            if (self) Cli.Out("  LauncherNow");
-            if (!Cli.Confirm(I18n.T("위 앱을 설정 · 기록까지 완전히 지울까요? 되돌릴 수 없습니다."))) return 1;
-            var errors = Ops.PurgeAsync(apps, (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct).GetAwaiter().GetResult();
-            Cli.ProgressEnd();
-            foreach (var x in apps.Where(x => !x.Installed && !errors.Any(e => e.StartsWith(x.Name + ":")))) Cli.Out(x.Name + ": " + I18n.T("완전히 지움"));
-            foreach (var e in errors) Cli.Err("! " + e);
-            if (self && errors.Count == 0) foreach (var e in Tune.RevertAll()) Cli.Err("! " + e);
-            if (self && errors.Count == 0) Cli.Out("LauncherNow: " + I18n.T(Ops.PurgeSelf() ? "제거 프로그램을 시작했습니다" : "설정 · 기록을 지웁니다 (포터블이면 프로그램 폴더는 직접 지워 주세요)"));
-            return errors.Count > 0 ? 1 : 0;
-        }
 
         /// <summary>launchernow labs [revert]</summary>
         static int LabsCmd(List<string> a)

@@ -72,7 +72,7 @@ namespace LauncherNow
     /// <summary>Windows 에 로그인하면 LauncherNow 실행 (HKCU Run "LauncherNow" — 설치 프로그램의 '로그인하면 자동 실행'과 같은 값)</summary>
     public static class Startup
     {
-        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run", Name = "LauncherNow";
+        const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run"; static string Name => Kit.Meta.Name;
         public const string MinArg = "--minimized";
         static string Value { get { try { using (var k = Registry.CurrentUser.OpenSubKey(RunKey)) return k?.GetValue(Name) as string; } catch { return null; } } }
         static string ExePart(string cmd)
