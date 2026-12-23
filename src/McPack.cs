@@ -1,6 +1,6 @@
 // 마인크래프트 Java 팩(데이터팩 + 리소스팩이 든 세계) 설치 · 업데이트 · 실행 · 제거
 //  쓰는 런처(공식 · Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher · 직접 고르기)와 인스턴스를 골라, saves 에 세계 하나를 넣는다.
-//  리소스팩은 세계 안의 resources.zip 으로 → 그 세계를 열 때만 게임이 알아서 켠다 (다른 세계 · options.txt 는 건드리지 않음)
+//  리소스팩은 세계 안의 resourcepacks\resources.zip (1.x 는 resources.zip) 으로 → 그 세계를 열 때만 게임이 알아서 켠다 (다른 세계 · options.txt 는 건드리지 않음)
 //  업데이트는 데이터팩과 리소스팩 파일만 바꾼다 → 세계 · 기록 · 설정은 그대로
 //  카탈로그: install { type:"minecraft", asset:"^X-[\\d.]+-mc[\\d.]+-ko-world\\.zip$", prefix:"X", mc:["26.4","26.3"], langs:["ko","en"], world:"X" }
 //  릴리스 파일: <prefix>-<버전>-mc<mc>-<언어>-world.zip · …-resourcepack.zip
@@ -46,7 +46,7 @@ namespace LauncherNow
 
         public static void FillState(AppEntry a)
         {
-            var l = Places(a); a.Installed = l.Count > 0; a.InstallDir = l.FirstOrDefault()?.WorldDir;
+            var l = Places(a); foreach (var p in l) FixPack(p); a.Installed = l.Count > 0; a.InstallDir = l.FirstOrDefault()?.WorldDir;
             a.InstalledVersion = l.Count == 0 ? null : l.Select(p => p.Ver).OrderBy(v => Updater.Parse(v) ?? new Version(0, 0)).First();   // 여러 곳이면 가장 옛것 기준으로 업데이트 알림
         }
 
@@ -146,13 +146,28 @@ namespace LauncherNow
             if (url == null) throw new InvalidOperationException(I18n.F("릴리스에 {0} 파일이 없습니다.", name)); return name;
         }
 
+        /// <summary>게임이 세계의 리소스팩을 읽는 자리. 1.x 는 세계 바로 아래, 26 판부터는 resourcepacks 안 (26.3 LevelResource 로 확인. 옛 자리는 읽지 않음)</summary>
+        public static string PackPath(string mc) => (mc ?? "").StartsWith("1.") ? "resources.zip" : @"resourcepacks\resources.zip";
+        /// <summary>세계 파일 안에 리소스팩이 이미 들어 있는지 (그러면 따로 받지 않음)</summary>
+        public static bool HasPack(string worldZip, string mc) { string tail = "/" + PackPath(mc).Replace('\\', '/'); using (var z = ZipFile.OpenRead(worldZip)) return z.Entries.Any(e => e.FullName.EndsWith(tail) && e.FullName.IndexOf('/') == e.FullName.Length - tail.Length); }
+        /// <summary>1.7.0 이 옛 자리에 넣은 리소스팩을 맞는 자리로 옮김 (LauncherNow 가 넣은 세계만, 열려 있으면 다음에)</summary>
+        public static bool FixPack(McPlace p)
+        {
+            try
+            {
+                string was = Path.Combine(p.WorldDir, "resources.zip"), now = Path.Combine(p.WorldDir, PackPath(p.Mc)); if (was == now || !File.Exists(was) || File.Exists(now) || !File.Exists(Path.Combine(p.WorldDir, Marker)) || WorldOpen(p.WorldDir)) return false;
+                Directory.CreateDirectory(Path.GetDirectoryName(now)); File.Move(was, now); Kit.Log("리소스팩 자리를 고침: " + now); return true;
+            }
+            catch (Exception ex) { Kit.Log("리소스팩 자리 고치기 실패: " + ex.Message); return false; }
+        }
+
         /// <summary>받아서 넣기 (새로 · 업데이트). 이미 있는 세계면 팩 파일만 바꿈</summary>
         public static async Task InstallAsync(AppEntry a, McPlace p, Action<double, string> progress, CancellationToken ct)
         {
             if (a.Latest == null || a.Latest.Error != null) throw new InvalidOperationException("릴리스 정보를 아직 받지 못했습니다.");
-            string dir = Path.Combine(Ops.DownDir, a.Id + "-" + a.Latest.VerText), wn = Asset(a, p.Mc, p.Lang, "world", out string wu), rn = Asset(a, p.Mc, p.Lang, "resourcepack", out string ru);
+            string dir = Path.Combine(Ops.DownDir, a.Id + "-" + a.Latest.VerText), wn = Asset(a, p.Mc, p.Lang, "world", out string wu);
             progress(0, "세계 받는 중…"); string w = await Updater.DownloadAsync(wu, Path.Combine(dir, wn), 0, new Progress<double>(x => progress(x * .45, null)), ct);
-            progress(.45, "리소스팩 받는 중…"); string r = await Updater.DownloadAsync(ru, Path.Combine(dir, rn), 0, new Progress<double>(x => progress(.45 + x * .45, null)), ct);
+            string r = null; if (!HasPack(w, p.Mc)) { string rn = Asset(a, p.Mc, p.Lang, "resourcepack", out string ru); progress(.45, "리소스팩 받는 중…"); r = await Updater.DownloadAsync(ru, Path.Combine(dir, rn), 0, new Progress<double>(x => progress(.45 + x * .45, null)), ct); }
             progress(.9, "마인크래프트에 넣는 중…"); await Task.Run(() => Put(a, p, w, r, a.Latest.VerText)); try { Directory.Delete(dir, true); } catch { }
         }
 
@@ -160,7 +175,6 @@ namespace LauncherNow
         public static void Put(AppEntry a, McPlace p, string worldZip, string resZip, string ver)
         {
             if (!Directory.Exists(p.Dir)) { if (!Directory.Exists(Path.GetDirectoryName(p.Dir))) throw new IOException(I18n.F("게임 폴더가 없습니다: {0}", p.Dir)); Directory.CreateDirectory(p.Dir); }
-            using (var z = ZipFile.OpenRead(resZip)) if (z.GetEntry("pack.mcmeta") == null) throw new InvalidDataException("받은 리소스팩이 올바르지 않습니다.");
             string dst = p.WorldDir; bool mine = File.Exists(Path.Combine(dst, Marker));
             if (Directory.Exists(dst) && !mine) throw new IOException(I18n.F("같은 이름의 세계가 이미 있습니다: {0}. 다른 이름으로 설치해 주세요.", p.World));
             if (mine && WorldOpen(dst)) throw new IOException(I18n.F("{0} 세계가 열려 있습니다. 게임에서 나온 뒤 다시 해 주세요.", p.World));
@@ -176,14 +190,15 @@ namespace LauncherNow
                     }
                 }
                 var packs = Directory.Exists(Path.Combine(tmp, "datapacks")) ? Directory.GetFiles(Path.Combine(tmp, "datapacks"), "*.zip") : new string[0]; if (packs.Length == 0) throw new InvalidDataException("받은 파일에 데이터팩이 없습니다.");
-                File.Copy(resZip, Path.Combine(tmp, "resources.zip"));
+                string rp = PackPath(p.Mc), rpTmp = Path.Combine(tmp, rp); if (resZip != null) { Directory.CreateDirectory(Path.GetDirectoryName(rpTmp)); File.Copy(resZip, rpTmp, true); }
+                bool good = false; if (File.Exists(rpTmp)) using (var z = ZipFile.OpenRead(rpTmp)) good = z.GetEntry("pack.mcmeta") != null; if (!good) throw new InvalidDataException("받은 리소스팩이 올바르지 않습니다.");
                 File.WriteAllText(Path.Combine(tmp, Marker), MiniJson.Write(MiniJson.O("id", a.Id, "ver", ver, "mc", p.Mc, "lang", p.Lang, "packs", packs.Select(x => (object)Path.GetFileName(x)).ToList())), new UTF8Encoding(false));
                 if (!mine) Directory.Move(tmp, dst);
                 else
                 {
                     // 업데이트: 옛 팩 파일을 옆으로 치우고 새 것을 넣음. 하나라도 실패하면 되돌림
-                    var old = (MiniJson.Arr(MiniJson.Get(MiniJson.Parse(Read(Path.Combine(dst, Marker)) ?? "{}"), "packs")) ?? new List<object>()).OfType<string>().Select(x => @"datapacks\" + Path.GetFileName(x)); var add = packs.Select(x => @"datapacks\" + Path.GetFileName(x)).Concat(new[] { "resources.zip", Marker }).ToList();
-                    var moved = new List<string>(); var put = new List<string>(); Directory.CreateDirectory(Path.Combine(dst, "datapacks"));
+                    var old = (MiniJson.Arr(MiniJson.Get(MiniJson.Parse(Read(Path.Combine(dst, Marker)) ?? "{}"), "packs")) ?? new List<object>()).OfType<string>().Select(x => @"datapacks\" + Path.GetFileName(x)).Concat(new[] { "resources.zip" }); var add = packs.Select(x => @"datapacks\" + Path.GetFileName(x)).Concat(new[] { rp, Marker }).ToList();
+                    var moved = new List<string>(); var put = new List<string>(); Directory.CreateDirectory(Path.Combine(dst, "datapacks")); Directory.CreateDirectory(Path.GetDirectoryName(Path.Combine(dst, rp)));
                     try
                     {
                         foreach (var f in old.Concat(add).Distinct(StringComparer.OrdinalIgnoreCase)) { string x = Path.Combine(dst, f); if (!File.Exists(x)) continue; if (File.Exists(x + ".old")) File.Delete(x + ".old"); File.Move(x, x + ".old"); moved.Add(x); }
