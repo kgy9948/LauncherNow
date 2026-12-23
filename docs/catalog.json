@@ -1,5 +1,5 @@
 {
-  "version": 29,
+  "version": 30,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -196,7 +196,7 @@
     },
     {
       "id": "ShootNow", "name": "ShootNow", "repo": "kgy9948/ShootNow", "color": "#2447C8", "group": "pc", "zone": "arcade",
-      "desc": "플레이어가 단 한 명 남아 있던 때 — 혼자 또는 2~4명이 함께 하는 TINP 프리퀄 1인칭 슈팅", "descEn": "When one player was still left: a first-person prequel to the TINP series, solo or co-op for 2 to 4",
+      "desc": "플레이어가 단 한 명 남아 있던 때 — 스토리 · 디펜스 · 데스매치 · 팀 매치 · 멀티, TINP 프리퀄 1인칭 슈팅", "descEn": "When one player was still left: a first-person prequel to the TINP series with story, defense, deathmatch, teams and multiplayer",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
       "install": { "type": "setup", "asset": "^ShootNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ShootNow", "exe": "ShootNow.exe", "site": "https://kgy9948.github.io/ShootNow/"
