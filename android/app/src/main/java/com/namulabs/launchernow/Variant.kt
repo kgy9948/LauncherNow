@@ -1,0 +1,43 @@
+package com.namulabs.launchernow
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.os.Bundle
+import androidx.compose.runtime.Composable
+import okhttp3.OkHttpClient
+import org.json.JSONObject
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+
+/** 화면에서 갈아 끼우거나 더할 수 있는 자리 */
+enum class Slot { Root, Header, Self, AppMore, PcCard, Settings }
+
+/** 이름 · 저장소 · 색처럼 빌드마다 달라질 수 있는 것과 화면의 자리를 한데 모음. 기본값이 곧 LauncherNow */
+open class Variant {
+    open val name = "LauncherNow"
+    open val selfRepo = Store.SELF_REPO
+    open val selfApk = Regex("^LauncherNow-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE)
+    open val light: Pal get() = Light
+    open val dark: Pal get() = Dark
+    /** 목록에서 뺄 실험실 기능 */
+    open val hiddenLabs: Set<String> = emptySet()
+    /** 화면으로 돌아왔을 때 바로 새로 고칠지 */
+    open val active get() = true
+    /** 받기 · 설치를 돌릴 자리 */
+    open val installContext: CoroutineContext = EmptyCoroutineContext
+
+    open fun text(s: String) = s
+    open fun client(b: OkHttpClient.Builder) = b
+    open fun apps(list: List<AppItem>) = list
+    /** 새로 고칠 때 같이 할 일 (앱 목록이 바뀌었으면 true) */
+    open suspend fun fetch(ctx: Context) = false
+    /** 저장소를 읽지 못할 때의 안내 (code 0 = 묻기 전, null = 보통대로) */
+    open fun repoError(repo: String, code: Int): String? = null
+    open fun assetUrl(repo: String, asset: JSONObject): String = asset.optString("browser_download_url")
+    open suspend fun icon(ctx: Context, a: AppItem): Bitmap? = Store.loadIcon(ctx, a.id)
+    open fun boot(act: MainActivity, saved: Bundle?, dark: Boolean) = NowBoot.play(act, saved, dark)
+
+    @Composable open fun Part(at: Slot, app: AppItem?, content: @Composable () -> Unit) { content() }
+
+    companion object { var cur = Variant() }
+}

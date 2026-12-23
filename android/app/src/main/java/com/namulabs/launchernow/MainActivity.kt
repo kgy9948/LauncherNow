@@ -36,8 +36,8 @@ import kotlinx.coroutines.launch
 /** Now 앱 공통 '심플 라이트 · 심플 다크' (포인트 색만 LauncherNow 남색) */
 class Pal(val dark: Boolean, val window: Color, val surface: Color, val border: Color, val text: Color, val sub: Color, val accent: Color, val good: Color, val warn: Color)
 private fun c(rgb: Long) = Color(0xFF000000 or rgb)
-private val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x4F6BFF), c(0x2EA043), c(0xD68C00))
-private val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x6F86FF), c(0x46D17E), c(0xFFC14D))
+internal val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x4F6BFF), c(0x2EA043), c(0xD68C00))
+internal val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x6F86FF), c(0x46D17E), c(0xFFC14D))
 internal val LocalPal = staticCompositionLocalOf { Dark }
 internal val Shape = RoundedCornerShape(16.dp)
 internal val Btn = RoundedCornerShape(11.dp)
@@ -53,19 +53,23 @@ class MainActivity : ComponentActivity() {
                     navigationBarStyle = SystemBarStyle.auto(0xE6FFFFFF.toInt(), 0x801B1B1B.toInt()) { dark })
                 onDispose {}
             }
-            val p = if (dark) Dark else Light
+            val p = if (dark) Variant.cur.dark else Variant.cur.light
             CompositionLocalProvider(LocalPal provides p) {
                 val scheme = if (dark) darkColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
                              else lightColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
-                MaterialTheme(colorScheme = scheme) { Surface(Modifier.fillMaxSize(), color = p.window) { Screen(this) } }
+                MaterialTheme(colorScheme = scheme) { Surface(Modifier.fillMaxSize(), color = p.window) { Variant.cur.Part(Slot.Root, null) { Screen(this) } } }
             }
         }
-        NowBoot.play(this, savedInstanceState, when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(this) })
+        Variant.cur.boot(this, savedInstanceState, when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(this) })
     }
 
     override fun onResume() {
         super.onResume()
-        // 설치 · 지우기 화면에서 돌아오면 설치 상태를 다시 본다
+        if (Variant.cur.active) sync()
+    }
+
+    /** 설치 · 지우기 화면에서 돌아오면 설치 상태를 다시 본다 */
+    fun sync() {
         lifecycleScope.launch {
             if (Store.purging) Store.continuePurge(this@MainActivity)
             Store.refresh(this@MainActivity)
@@ -94,14 +98,15 @@ private fun Screen(act: MainActivity) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("LauncherNow", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.text)
+                    Text(Variant.cur.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.text)
                     Text(t("Now 시리즈 · RealCam 을 한곳에서 설치 · 업데이트", "Install and update the Now series and RealCam in one place"), fontSize = 13.sp, color = p.sub)
                 }
                 if (Store.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 else TextButton(onClick = { scope.launch { Store.refresh(ctx, force = true) } }) { Text(t("새로 고침", "Refresh")) }
+                Variant.cur.Part(Slot.Header, null) {}
             }
         }
-        item { SelfUpdate() }
+        item { Variant.cur.Part(Slot.Self, null) { SelfUpdate() } }
         Store.status?.let { s -> item { Card(p) { Text(s, color = p.warn, fontSize = 14.sp); TextButton(onClick = { Store.status = null }) { Text(t("닫기", "Dismiss")) } } } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -122,10 +127,10 @@ private fun Screen(act: MainActivity) {
             items(mobile, key = { it.id }) { MobileCard(it) }
             item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'LauncherNow 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from LauncherNow."), fontSize = 12.sp, color = p.sub) }
         } else {
-            items(pc, key = { it.id }) { PcCard(it) }
+            items(pc, key = { it.id }) { a -> Variant.cur.Part(Slot.PcCard, a) { PcCard(a) } }
             item { Text(t("PC 앱은 PC 의 LauncherNow 로 설치하세요. 여기서는 소개 페이지를 엽니다.", "Install PC apps with LauncherNow on the PC. Here you can open their pages."), fontSize = 12.sp, color = p.sub) }
         }
-        item { Settings() }
+        item { Variant.cur.Part(Slot.Settings, null) { Settings() } }
     }
 }
 
@@ -137,7 +142,7 @@ internal fun Card(p: Pal, content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun Icon(a: AppItem) {
+internal fun Icon(a: AppItem) {
     val bmp = Store.icons[a.id]
     if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)))
     else Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(a.color)), contentAlignment = Alignment.Center) {
@@ -197,6 +202,7 @@ private fun MobileCard(a: AppItem) {
             TextButton(onClick = { notes = true }) { Text(t("변경 내역", "What's new")) }
             TextButton(onClick = { Store.setSkip(a.id, if (skip) null else rel!!.versionText) }) { Text(if (skip) t("다시 알리기", "Remind me") else t("이 업데이트 건너뛰기", "Skip this update")) }
         }
+        Variant.cur.Part(Slot.AppMore, a) {}
     }
     if (notes && rel != null) AlertDialog(onDismissRequest = { notes = false },
         title = { Text(a.name + " v" + rel.versionText) },
@@ -205,7 +211,7 @@ private fun MobileCard(a: AppItem) {
 }
 
 /** 한국어 + '---' + 영어 로 쓴 릴리스 노트에서 폰 언어 부분만 (### · ** 걷어냄) */
-private fun notesPart(body: String): String {
+internal fun notesPart(body: String): String {
     val b = body.replace("\r\n", "\n").trim()
     val m = Regex("(?m)^-{3,}\\s*$").find(b)
     val part = if (m == null) b else if (t("ko", "en") == "en") b.substring(m.range.last + 1) else b.substring(0, m.range.first)
@@ -353,7 +359,7 @@ internal fun labItems() = listOf(
         Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
         Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("LauncherNow 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from LauncherNow higher in the list (apps with updates stay on top).")),
         Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the LauncherNow icon to open your 4 most-used Now apps directly.")),
-)
+).filter { it.first !in Variant.cur.hiddenLabs }
 
 /** 설정 안: 🧪 실험실 (기본 꺼짐) */
 @Composable
