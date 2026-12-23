@@ -1,5 +1,5 @@
 {
-  "version": 34,
+  "version": 35,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -324,6 +324,34 @@
       "flags": ["X", "X", "X", "X", "X", "O", "X", "X", "X"],
       "install": { "type": "mobile" },
       "mobile": { "package": "dev.procam", "apk": "^RealCam-[\\d.]+\\.apk$" }
+    },
+    {
+      "id": "PlayNowStreamAndroid",
+      "name": "PlayNow Stream Android",
+      "repo": "kgy9948/PlayNowAndroid",
+      "color": "#C64BC8",
+      "group": "mobile",
+      "desc": "게임 스트리밍만 (Android) — 런처 없이 PC 게임을 폰 · 태블릿에서, 밖에서도 연결",
+      "descEn": "Game streaming only (Android): play your PC's games on a phone or tablet without a launcher, also from outside",
+      "flags": [
+        "X",
+        "X",
+        "X",
+        "X",
+        "X",
+        "O",
+        "O",
+        "O",
+        "X"
+      ],
+      "install": {
+        "type": "mobile"
+      },
+      "site": "https://kgy9948.github.io/PlayNowStream/",
+      "mobile": {
+        "package": "com.namulabs.playnow.stream",
+        "apk": "^PlayNow-Stream-[\\d.]+(-preview)?-arm64-v8a\\.apk$"
+      }
     },
     {
       "id": "PlayNowAndroid", "name": "PlayNow Android", "repo": "kgy9948/PlayNowAndroid", "color": "#E84A9A", "group": "mobile",
