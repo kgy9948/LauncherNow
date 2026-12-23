@@ -56,9 +56,13 @@ data class AppItem(
     val siteUrl get() = site ?: if (id == "ClientNow") "https://kgy9948.github.io/ServerNow/client/" else "https://kgy9948.github.io/$id/"
 }
 
-data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?, val apkName: String?, val apkSize: Long, val error: String? = null, val notes: String = "") {
+data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?, val apkName: String?, val apkSize: Long, val error: String? = null, val notes: String = "",
+    /** 파일의 SHA-256 (소문자 16진수, 모르면 null) */ val sha256: String? = null) {
     val versionText get() = version?.joinToString(".") ?: tag
 }
+
+/** 릴리스 파일 정보의 "digest": "sha256:…" */
+fun sha256Of(asset: JSONObject): String? = asset.optString("digest").lowercase().removePrefix("sha256:").takeIf { Regex("[0-9a-f]{64}").matches(it) }
 
 fun parseVersion(s: String?): List<Int>? {
     val m = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(s ?: "") ?: return null
@@ -171,14 +175,19 @@ object Store {
 
     // ── 모두 업데이트: 앱마다 Android 설치 화면이 차례로 뜬다 (화면으로 돌아올 때마다 다음 앱) ──
     val updateQueue = mutableStateListOf<String>()
-    suspend fun startUpdateAll(ctx: Context) { updateQueue.clear(); updateQueue.addAll(updatable().map { it.id }); continueUpdateAll(ctx) }
+    suspend fun startUpdateAll(ctx: Context) = startQueue(ctx, updatable().map { it.id })
+    /** 여러 앱을 차례로 설치 · 업데이트 */
+    suspend fun startQueue(ctx: Context, ids: List<String>) {
+        updateQueue.clear(); if (ids.isEmpty() || Variant.cur.installAll(ctx, ids)) return
+        updateQueue.addAll(ids); continueUpdateAll(ctx)
+    }
     fun stopUpdateAll() { updateQueue.clear() }
     suspend fun continueUpdateAll(ctx: Context) {
         if (progress.isNotEmpty()) return
         val next = updateQueue.firstOrNull() ?: return
         updateQueue.removeAt(0)
         val r = releases[next] ?: return continueUpdateAll(ctx)
-        install(ctx, next, r)
+        installHere(ctx, next, r)
     }
 
     internal fun parse(json: String): List<AppItem> {
@@ -288,7 +297,7 @@ object Store {
                 for (i in 0 until assets.length()) {
                     val a = assets.getJSONObject(i); val n = a.optString("name")
                     if (pattern?.matches(n) == true || (pattern == null && n.endsWith(".apk", true))) {
-                        val r = Release(tag, parseVersion(n) ?: parseVersion(tag), Variant.cur.assetUrl(repo, a), n, a.optLong("size"), notes = j.optString("body"))
+                        val r = Release(tag, parseVersion(n) ?: parseVersion(tag), Variant.cur.assetUrl(repo, a), n, a.optLong("size"), notes = j.optString("body"), sha256 = sha256Of(a))
                         if (best == null || newer(r.version, best!!.version)) best = r
                     }
                 }
@@ -404,13 +413,14 @@ object Store {
     fun openUrl(ctx: Context, url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
     /** APK 를 받아 Android 설치 화면을 연다 (처음 한 번은 '이 출처의 앱 설치 허용') */
-    suspend fun install(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { download(ctx, key, r)?.let { openInstaller(ctx, it) }; Unit }
+    suspend fun install(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { if (!Variant.cur.installAll(ctx, listOf(key))) installHere(ctx, key, r) }
+    private suspend fun installHere(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { download(ctx, key, r)?.let { openInstaller(ctx, it) }; Unit }
 
-    /** APK 를 받아 둔 파일 (받지 못했으면 null 이고 까닭은 status 에) */
-    suspend fun download(ctx: Context, key: String, r: Release): File? {
+    /** APK 를 받아 둔 파일 (받지 못했으면 null 이고 까닭은 status 에). ask = Android 설치 화면에 필요한 허용도 확인 */
+    suspend fun download(ctx: Context, key: String, r: Release, ask: Boolean = true): File? {
         val url = r.apkUrl ?: run { status = t("이 릴리스에는 안드로이드 앱(APK)이 없습니다", "This release has no Android app (APK)"); return null }
         if (progress.containsKey(key)) return null
-        if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
+        if (ask && Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
             status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for LauncherNow, then come back and tap again")
             runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return null

@@ -64,8 +64,7 @@ fun FirstRunWizard() {
             val ok = ids.filter { id -> Store.releases[id]?.apkUrl != null && Store.apps.firstOrNull { it.id == id }?.pkg?.let { Store.installed[it] } == null }
             val none = ids.filter { id -> Store.releases[id]?.apkUrl == null }.mapNotNull { id -> Store.apps.firstOrNull { it.id == id }?.name }
             if (none.isNotEmpty()) Store.status = t("받을 수 있는 릴리스가 없어 건너뛰었습니다: ", "Skipped (no release to download): ") + none.joinToString(", ")
-            Store.updateQueue.clear(); Store.updateQueue.addAll(ok)
-            Store.continueUpdateAll(ctx)
+            Store.startQueue(ctx, ok)
         }
     }
     fun next() {
@@ -123,6 +122,7 @@ fun FirstRunWizard() {
                             runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName))) }
                         }, shape = Btn) { Text(t("설정 열기", "Open settings")) }
                     }
+                    Variant.cur.Part(Slot.Wizard, null) {}
                 }
                 2 -> {
                     val cands = Store.apps.filter { it.mobile && Store.installed[it.pkg] == null }

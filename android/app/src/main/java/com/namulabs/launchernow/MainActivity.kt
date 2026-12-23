@@ -115,6 +115,7 @@ private fun Screen(act: MainActivity) {
             }
         }
         if (tab == 0) {
+            if (Variant.cur.appsPart) item { Variant.cur.Part(Slot.Apps, null) {} }
             if (updates > 1 || Store.updateQueue.isNotEmpty()) item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (Store.updateQueue.isEmpty()) Button(onClick = { scope.launch { Store.startUpdateAll(ctx) } }, shape = Btn) { Text(t("모두 업데이트 ($updates)", "Update all ($updates)")) }
