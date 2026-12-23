@@ -44,6 +44,8 @@ data class AppItem(
     val id: String, val name: String, val repo: String, val color: Long, val group: String,
     val desc: String, val descEn: String, val site: String?, val basePkg: String?, val baseApk: Regex?,
     val editions: List<Edition> = emptyList(),
+    /** 이 앱이 대신하는 옛 앱의 패키지 (카탈로그의 replaces) · 이 앱을 대신하는 새 앱 id (replacedBy) */
+    val replaces: List<String> = emptyList(), val replacedBy: String? = null,
 ) {
     val mobile get() = basePkg != null || editions.isNotEmpty()
     /** 지금 보여 주는 판 (판이 없으면 null) — 고른 판, 없으면 설치된 판, 없으면 기본 판 */
@@ -60,6 +62,10 @@ data class Release(val tag: String, val version: List<Int>?, val apkUrl: String?
     /** 파일의 SHA-256 (소문자 16진수, 모르면 null) */ val sha256: String? = null) {
     val versionText get() = version?.joinToString(".") ?: tag
 }
+
+/** 겹치는 앱 묶음. old = 새 앱으로 바뀐 옛 앱 */
+data class OverlapItem(val pkg: String, val name: String, val version: String, val old: Boolean)
+data class Overlap(val id: String, val name: String, val items: List<OverlapItem>)
 
 /** 릴리스 파일 정보의 "digest": "sha256:…" */
 fun sha256Of(asset: JSONObject): String? = asset.optString("digest").lowercase().removePrefix("sha256:").takeIf { Regex("[0-9a-f]{64}").matches(it) }
@@ -203,7 +209,9 @@ object Store {
                 baseApk = m?.optString("apk")?.ifEmpty { null }?.let { regex(it) },
                 editions = if (eds == null) emptyList() else (0 until eds.length()).map { eds.getJSONObject(it) }.map { e ->
                     Edition(e.optString("id"), e.optString("name"), e.optString("desc"), e.optString("descEn"), e.optString("package"), e.optString("apk").ifEmpty { null }?.let { regex(it) })
-                }.filter { it.id.isNotEmpty() && it.pkg.isNotEmpty() })
+                }.filter { it.id.isNotEmpty() && it.pkg.isNotEmpty() },
+                replaces = (m?.optJSONArray("replaces") ?: o.optJSONArray("replaces")).let { r -> if (r == null) emptyList() else (0 until r.length()).map { r.optString(it) }.filter { it.matches(Regex("[A-Za-z][\\w.]*")) } },
+                replacedBy = o.optString("replacedBy").ifEmpty { null })
         }.filter { it.id.isNotEmpty() }
     }
 
@@ -268,6 +276,24 @@ object Store {
         for (a in apps) for (pkg in a.allPkgs) installed[pkg] = runCatching { pm.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull()
         syncEditions()   // 다른 판을 설치 · 삭제했으면 보여 주는 판이 바뀜
         installed[ctx.packageName] = runCatching { pm.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
+        val l = overlap(apps) { pkg -> installed[pkg] ?: if (apps.any { pkg in it.allPkgs }) null else runCatching { pm.getPackageInfo(pkg, 0).versionName ?: "?" }.getOrNull() }
+        if (l != overlaps) overlaps = l
+    }
+
+    // ── 겹치는 앱: 한 앱의 여러 판 · 새 앱이 대신하는 옛 앱 (새 앱이 설치되어 있을 때만) ──
+    var overlaps by mutableStateOf<List<Overlap>>(emptyList()); private set
+    internal fun overlap(apps: List<AppItem>, have: (String) -> String?): List<Overlap> = apps.mapNotNull { a ->
+        val eds = a.editions.filter { have(it.pkg) != null }
+        val old = (a.replaces + apps.filter { it.replacedBy == a.id }.flatMap { it.allPkgs }).distinct().filter { it !in a.allPkgs && have(it) != null }
+        val now = a.allPkgs.filter { have(it) != null }
+        val items = (if (eds.size > 1) eds.map { OverlapItem(it.pkg, it.name, have(it.pkg)!!, false) } else emptyList()) +
+            (if (now.isNotEmpty()) old.map { p -> OverlapItem(p, apps.firstNotNullOfOrNull { x -> x.editions.firstOrNull { it.pkg == p }?.name ?: x.name.takeIf { x.basePkg == p } } ?: p, have(p)!!, true) } else emptyList())
+        if (items.isEmpty()) null else Overlap(a.id, a.name, items)
+    }
+    /** 고른 앱 지우기 (고르는 창에서 데이터가 함께 지워진다고 알린 뒤에만) */
+    suspend fun remove(ctx: Context, pkgs: List<String>) {
+        if (pkgs.isEmpty() || Variant.cur.uninstallAll(ctx, pkgs)) return
+        purgeQueue.clear(); purgeKept.clear(); purgeDone = 0; purgeAsked = null; purgeSelf = false; purgeQueue.addAll(pkgs); continuePurge(ctx)
     }
 
     /** 저장소의 최신 릴리스 (APK 는 패턴이 맞는 것, LauncherNow 자신은 LauncherNow-버전.apk) */

@@ -39,6 +39,8 @@ open class Variant {
     open val appsPart = false
     /** 고른 앱들(앱 id · Store.SELF)을 직접 받아 설치했거나 설치하는 중이면 true. false 면 앱마다 Android 설치 화면을 연다 */
     open suspend fun installAll(ctx: Context, keys: List<String>) = false
+    /** 고른 패키지들을 직접 지웠거나 지우는 중이면 true (데이터까지 지우는 데 사용자가 이미 동의함). false 면 앱마다 Android 삭제 화면을 연다 */
+    open suspend fun uninstallAll(ctx: Context, pkgs: List<String>) = false
     open fun boot(act: MainActivity, saved: Bundle?, dark: Boolean) = NowBoot.play(act, saved, dark)
 
     @Composable open fun Part(at: Slot, app: AppItem?, content: @Composable () -> Unit) { content() }

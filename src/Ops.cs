@@ -240,12 +240,13 @@ namespace LauncherNow
         static int Internal(string what, string arg)
         {
             if (what == "path-add" || what == "path-remove") return PathEdit(true, arg, what == "path-add") ? 0 : 1;
-            return -12;
+            return what.StartsWith("dup-") ? Dedupe.Admin(what, arg) : -12;
         }
 
         // ── PATH ──
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, string l, int flags, int timeout, out IntPtr result);
+        internal static void PathChanged() => SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, "Environment", 2, 3000, out _);
         public static bool PathHas(bool machine, string dir) => PathRead(machine).Split(';').Any(x => string.Equals(x.TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase));
         static string PathRead(bool machine)
         {

@@ -394,3 +394,83 @@ Microsoft Store 판 마인크래프트 런처	Minecraft Launcher from the Micros
 {0} 세계를 휴지통으로 보낼까요?\n\n그 세계의 플레이 기록도 함께 갑니다. 되살리려면 휴지통에서 복원하세요. 다른 세계와 마인크래프트는 건드리지 않습니다.	Move the {0} world to the Recycle Bin?\n\nIts progress goes with it; restore it from the Recycle Bin to undo. Other worlds and Minecraft are not touched.
 설치한 곳	Installed in
 아직 넣은 세계가 없습니다. '설치'에서 마인크래프트 런처와 인스턴스를 고릅니다.	No world added yet. Install lets you choose your Minecraft launcher and instance.
+겹치는 앱 정리…	Clean up duplicates…
+겹치는 앱 정리	Clean up duplicates
+이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾고, 같은 앱이 두 군데 이상 있는지 봅니다. 검사는 읽기만 하고, 지우는 것은 '겹치는 앱 정리'에서 고른 뒤에만 합니다.	Finds Now apps on every physical disk of this PC (USB drives included) and checks whether an app is in more than one place. The scan only reads; things are removed only after you pick them under 'Clean up duplicates'.
+앱마다 ★ 하나를 남기고 체크한 것을 지웁니다. 다른 것을 남기려면 그 줄을 두 번 누르세요. 앱의 설정과 데이터는 지우지 않고, 사본은 휴지통으로 갑니다.	Keeps the ★ copy of each app and removes the checked ones. Double-click a row to keep that one instead. App settings and data are never deleted, and copies go to the Recycle Bin.
+설치 방식	How it's installed
+크기	Size
+마지막 사용	Last used
+알아 둘 것	Good to know
+이것을 남기기	Keep this one
+★ 남김	★ Keep
+선택한 것 지우기…	Remove checked…
+체크한 것이 없습니다.	Nothing is checked.
+{0}개를 지웁니다 · {1}	{0} to remove · {1}
+설치됨 · 모든 사용자	Installed · all users
+설치됨 · 나만	Installed · just me
+등록 안 된 설치본	Installed, not registered
+제거 프로그램으로 지움 (설정은 남음)	Uninstalled (settings stay)
+폴더를 휴지통으로	Folder to the Recycle Bin
+실행 파일만 휴지통으로	Only the program file to the Recycle Bin
+파일을 휴지통으로	File to the Recycle Bin
+Windows 에 설치된 앱으로 등록됨	Registered as an installed app
+가장 새 버전	Newest version
+버전은 모두 같음	All the same version
+지금 실행 중	Running now
+로그인할 때 켜짐	Starts at sign-in
+직접 고름	Your choice
+남길 것보다 새 버전입니다	Newer than the one to keep
+이 폴더에 설정과 기록(data)이 함께 있습니다. 지우면 휴지통에서만 되살릴 수 있습니다	This folder also holds its settings and history (data). Once removed they can only come back from the Recycle Bin
+지금 실행 중입니다	Running now
+로그인할 때 이것이 켜집니다	This one starts at sign-in
+짝지은 기기 정보가 이 폴더에 있습니다	Paired devices are stored in this folder
+남길 것보다 나중에 썼습니다	Used more recently than the one to keep
+남길 것이 이 폴더 안에 있어 지울 수 없습니다	The one to keep is inside this folder, so it can't be removed
+폴더가 없는 옛 설치 기록	Old install entries without a folder
+백업 파일을 만든 뒤 이 기록만 지움	Backed up to a file, then only this entry is removed
+받아 둔 설치 파일	Downloaded installers
+설치 파일	Installers
+아래를 지울까요?	Remove these?
+설정과 기록(data)도 함께 휴지통으로 갑니다	Its settings and history (data) go to the Recycle Bin too
+그 밖 {0}개	{0} more
+폴더가 없는 옛 설치 기록 {0}개 (백업 파일을 만듦)	{0} old install entries without a folder (backed up first)
+받아 둔 설치 파일 {0}개	{0} downloaded installers
+실행 중이라 먼저 끝냅니다: {0}. 저장하지 않은 것이 있으면 먼저 저장하세요.	These are running and will be closed first: {0}. Save your work first.
+실행 중이라 먼저 끝냅니다: {0}	Running, so they're closed first: {0}
+지운 것	Removed
+되돌리려면	To undo
+{0}개 중 {1}개를 정리했습니다.	Cleaned up {1} of {0}.
+이 드라이브에는 휴지통이 없어 지우지 않았습니다. 폴더를 열어 직접 지워 주세요.	This drive has no Recycle Bin, so nothing was removed. Open the folder and delete it yourself.
+권한이 없거나 사용 중이라 휴지통으로 보내지 못했습니다.	Couldn't move it to the Recycle Bin: no permission, or it's in use.
+휴지통으로 보내지 못했습니다 (코드 {0}).	Couldn't move it to the Recycle Bin (code {0}).
+휴지통에서 '복원'을 누르면 돌아옵니다.	Use 'Restore' in the Recycle Bin.
+지울 것을 확인하는 중…	Checking what to remove…
+남길 것이 없거나 이 폴더 안에 있어 지우지 않았습니다.	Not removed: the copy to keep is missing or inside this folder.
+이미 없습니다.	Already gone.
+제거했습니다. 설정은 그대로 있습니다.	Uninstalled. Its settings are still there.
+제거하지 못했습니다: 	Couldn't uninstall: 
+런처에서 다시 설치하면 설정까지 돌아옵니다.	Install it again from the launcher and your settings are back.
+휴지통으로 보냈습니다.	Moved to the Recycle Bin.
+백업 파일을 만들지 못해 그대로 두었습니다: 	Left as it was, because the backup couldn't be written: 
+되돌리려면 이 파일을 두 번 누르세요: {0}	Double-click this file to undo: {0}
+옛 설치 기록을 지웠습니다.	Old install entry removed.
+바로 가기와 시작 프로그램을 고치는 중…	Repairing shortcuts and startup entries…
+가리키는 곳을 고치지 못했습니다: 	Couldn't repair it: 
+시작 프로그램	Startup entry
+남긴 앱을 가리키게 고쳤습니다.	Now points to the copy you kept.
+겹치는 앱이 없습니다.	No duplicates.
+남길 까닭: 	Why keep it: 
+받아 둔 설치 파일: 	Downloaded installer: 
+dedupe --keep <폴더> --remove <폴더>... [--dead <앱>] [--yes]	dedupe --keep <folder> --remove <folder>... [--dead <app>] [--yes]
+남길 폴더와 지울 폴더에서 같은 앱을 찾지 못했습니다. 개발 빌드와 임시 사본은 다루지 않습니다.	The folders don't hold copies of the same app. Development builds and temporary copies aren't handled.
+지울 수 있는 {0} 사본이 아닙니다: {1}	Not a removable copy of {0}: {1}
+남김: 	Keep: 
+지움: 	Remove: 
+지울 옛 기록이 없습니다.	No old entries to remove.
+이대로 정리할까요? 앱의 설정과 데이터는 지우지 않습니다.	Go ahead? App settings and data are not deleted.
+scan [<폴더>...] --duplicates [--json]	scan [<folder>...] --duplicates [--json]
+겹치는 앱마다 남길 것과 지울 만한 것	What to keep and what could go, for each duplicated app
+dedupe --keep <폴더> --remove <폴더>...	dedupe --keep <folder> --remove <folder>...
+하나만 남기고 고른 사본 지우기 (설정은 그대로, 사본은 휴지통으로)	Keep one copy and remove the others (settings stay, copies go to the Recycle Bin)
+옛 설치 기록	Old entries

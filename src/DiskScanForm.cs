@@ -13,7 +13,7 @@ namespace LauncherNow
 {
     public sealed class DiskScanForm : ThemedForm
     {
-        readonly TList _list = new TList { Dock = DockStyle.Fill, Sortable = false }; readonly Label _state, _disks, _warn; readonly TButton _go; readonly TCheck _all; readonly TProgress _bar;
+        readonly TList _list = new TList { Dock = DockStyle.Fill, Sortable = false }; readonly Label _state, _disks, _warn; readonly TButton _go, _dup; IEnumerable<string> _roots; readonly TCheck _all; readonly TProgress _bar;
         CancellationTokenSource _cts; ScanResult _r;
         /// <summary>검사를 마쳤을 때 (런처가 설치 상태를 다시 읽게)</summary>
         public Action Done;
@@ -22,11 +22,12 @@ namespace LauncherNow
         {
             var t = T.Cur; T.DpiScale = T.FormScale(this); Text = I18n.T("앱 찾기 · 중복 검사"); ShowInTaskbar = false; StartPosition = FormStartPosition.CenterParent; ShowMinMax = false; ClientSize = new Size(T.Dpi(1040), T.Dpi(680)); MinimumSize = new Size(T.Dpi(720), T.Dpi(460));
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = t.Window, Padding = new Padding(T.Dpi(22), T.Dpi(14), T.Dpi(22), T.Dpi(10)) };
-            top.Controls.Add(L.Text("이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾고, 같은 앱이 두 군데 이상 있는지 봅니다. 읽기만 하고 아무것도 지우지 않습니다.", false, 920));
+            top.Controls.Add(L.Text("이 PC 의 모든 물리 디스크(USB 외장 포함)에서 Now 앱을 찾고, 같은 앱이 두 군데 이상 있는지 봅니다. 검사는 읽기만 하고, 지우는 것은 '겹치는 앱 정리'에서 고른 뒤에만 합니다.", false, 920));
             _disks = L.Text("", true, 920); top.Controls.Add(_disks);
             _go = new TButton("검사 시작", BtnKind.Primary); _go.Click += async (s, e) => { if (_cts != null) _cts.Cancel(); else await Scan(); };
             _all = new TCheck("개발 빌드 · 임시 사본도 보기") { Margin = new Padding(T.Dpi(14), T.Dpi(6), 0, 0) }; _all.CheckedChanged += (s, e) => Fill();
-            var row = L.Row(_go, _all); row.Margin = new Padding(0, T.Dpi(10), 0, 0); top.Controls.Add(row);
+            _dup = new TButton("겹치는 앱 정리…", BtnKind.Normal) { Enabled = false }; _dup.Click += (s, e) => { using (var d = new DedupeForm(Dedupe.Groups(_r))) { d.ShowDialog(this); if (d.Changed) { Done?.Invoke(); _ = Scan(_roots); } } };
+            var row = L.Row(_go, _dup, _all); row.Margin = new Padding(0, T.Dpi(10), 0, 0); top.Controls.Add(row);
             _bar = new TProgress { Width = T.Dpi(920), Height = T.Dpi(6), Visible = false, Margin = new Padding(0, T.Dpi(10), 0, 0) }; top.Controls.Add(_bar);
             _state = L.Text("", true, 920); _state.Margin = new Padding(0, T.Dpi(8), 0, 0); top.Controls.Add(_state);
             _warn = L.Text("", false, 980); _warn.ForeColor = t.Warn; _warn.Margin = new Padding(0, T.Dpi(8), 0, 0); top.Controls.Add(_warn);
@@ -45,7 +46,7 @@ namespace LauncherNow
 
         public async Task Scan(IEnumerable<string> roots = null)
         {
-            if (_cts != null) return; var cts = _cts = new CancellationTokenSource(); _go.Text = I18n.T("멈춤"); _bar.Visible = true; _bar.Value = 0; int tick = 0;
+            if (_cts != null) return; _roots = roots; _dup.Enabled = false; var cts = _cts = new CancellationTokenSource(); _go.Text = I18n.T("멈춤"); _bar.Visible = true; _bar.Value = 0; int tick = 0;
             try
             {
                 var r = await Task.Run(() => DiskScan.Run(roots, (n, dir, hit) => { try { BeginInvoke(new Action(() => { if (IsDisposed || _cts != cts) return; _bar.Value = tick++ % 50 / 50.0; string at = dir.Length > 70 ? dir.Substring(0, 30) + "…" + dir.Substring(dir.Length - 38) : dir; _state.Text = I18n.F("폴더 {0}개 확인 · {1}", n.ToString("N0"), at); })); } catch { } }, cts.Token));
@@ -57,7 +58,7 @@ namespace LauncherNow
 
         void Fill()
         {
-            if (_r == null) return; var t = T.Cur; var rows = new List<TRow>(); var dup = _r.Duplicates; var dupApps = new HashSet<AppEntry>(dup.Select(g => g.Key));
+            if (_r == null) return; _dup.Enabled = !_r.Stopped && (_r.Duplicates.Count > 0 || _r.Stale.Count > 0 || _r.Setups.Count > 0); var t = T.Cur; var rows = new List<TRow>(); var dup = _r.Duplicates; var dupApps = new HashSet<AppEntry>(dup.Select(g => g.Key));
             void Head(string s) => rows.Add(new TRow(null, s, "", "", "", "") { Header = true });
             TRow Row(FoundApp f, bool main = false) => new TRow(f, f.App.Name, f.Version.Length > 0 ? f.Version : "?", f.KindText, f.Dir, (main ? I18n.T("★ 기준") + (f.StateText.Length > 0 ? " · " : "") : "") + f.StateText);
             if (dup.Count > 0)

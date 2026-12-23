@@ -46,6 +46,8 @@ namespace LauncherNow
         public List<ScanDisk> Disks = new List<ScanDisk>(); public List<FoundApp> Found = new List<FoundApp>();
         /// <summary>폴더가 이미 없는 설치 기록: (앱, 기록된 폴더, 모든 사용자)</summary>
         public List<(string name, string dir, bool all)> Stale = new List<(string, string, bool)>();
+        /// <summary>받아 둔 설치 파일 · 포터블 압축 파일</summary>
+        public List<(AppEntry app, string file)> Setups = new List<(AppEntry, string)>();
         public long Folders, Denied; public TimeSpan Time; public bool Stopped;
         public List<IGrouping<AppEntry, FoundApp>> Duplicates => Found.Where(f => f.Real).GroupBy(f => f.App).Where(g => g.Count() > 1).ToList();
 
@@ -137,6 +139,7 @@ namespace LauncherNow
         {
             var res = new ScanResult(); var sw = Stopwatch.StartNew(); var apps = Catalog.Apps.Where(a => a.IsPc && !string.IsNullOrEmpty(a.Exe)).ToList();
             var byExe = apps.GroupBy(a => a.Exe, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+            var setupRe = new Regex("^(" + string.Join("|", apps.Select(a => Regex.Escape(a.Name.Replace(" ", ""))).Distinct()) + @")-\d+(?:\.\d+)+-(?:Setup\.exe|Portable\.zip)$", RegexOptions.IgnoreCase); var setups = new ConcurrentBag<(AppEntry, string)>();
             var groups = new List<List<string>>();
             if (roots != null) groups.Add(roots.Select(Path.GetFullPath).ToList()); else { res.Disks = Disks(); groups = res.Disks.Where(d => d.Roots.Count > 0).Select(d => d.Roots).ToList(); }
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\'); long folders = 0, denied = 0; var hits = new ConcurrentDictionary<string, AppEntry>(StringComparer.OrdinalIgnoreCase); string now = "";
@@ -168,6 +171,7 @@ namespace LauncherNow
                                             Interlocked.Increment(ref pending); stack.Push(sub);
                                         }
                                         else if (d.name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && byExe.TryGetValue(d.name, out var a)) hits[dir + (dir.EndsWith(":") ? "\\" : "")] = a;
+                                        else if ((d.name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase) || d.name.EndsWith("-Portable.zip", StringComparison.OrdinalIgnoreCase)) && setupRe.Match(d.name) is var sm && sm.Success) setups.Add((apps.First(x => x.Name.Replace(" ", "").Equals(sm.Groups[1].Value, StringComparison.OrdinalIgnoreCase)), dir + "\\" + d.name));
                                     } while (FindNextFile(h, out d));
                                 }
                                 finally { FindClose(h); }
@@ -181,6 +185,7 @@ namespace LauncherNow
             }
             while (threads.Any(t => t.IsAlive)) { progress?.Invoke(Interlocked.Read(ref folders), now, hits.Count); Thread.Sleep(120); }
             res.Folders = folders; res.Denied = denied; res.Stopped = ct.IsCancellationRequested;
+            foreach (var s in setups.Where(s => !Regex.IsMatch(s.Item2, @"\\(Temp|tmp)\\", RegexOptions.IgnoreCase) && !IsBuild(Path.GetDirectoryName(s.Item2)))) res.Setups.Add(s); res.Setups.Sort((x, y) => string.Compare(x.file, y.file, StringComparison.OrdinalIgnoreCase));
             Judge(res, hits, apps); res.Time = sw.Elapsed; progress?.Invoke(folders, "", res.Found.Count); return res;
         }
 
@@ -194,7 +199,7 @@ namespace LauncherNow
             var regs = new List<(string name, string dir, bool all)>();
             foreach (var (hive, view, all) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64, true), (RegistryHive.LocalMachine, RegistryView.Registry32, true), (RegistryHive.CurrentUser, RegistryView.Default, false) })
                 foreach (var a in apps.Where(a => a.Key != null))
-                    try { using (var b = RegistryKey.OpenBaseKey(hive, view)) using (var k = b.OpenSubKey(Un + a.Key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3 && (k.GetValue("DisplayName") as string ?? a.Name).StartsWith(a.Name, StringComparison.OrdinalIgnoreCase) && !regs.Any(r => r.name == a.Name && Same(r.dir, d))) regs.Add((a.Name, d.Trim('"', ' ').TrimEnd('\\'), all)); } catch { }
+                    try { using (var b = DupSys.Open(hive, view)) using (var k = b.OpenSubKey(Un + a.Key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3 && (k.GetValue("DisplayName") as string ?? a.Name).StartsWith(a.Name, StringComparison.OrdinalIgnoreCase) && !regs.Any(r => r.name == a.Name && Same(r.dir, d))) regs.Add((a.Name, d.Trim('"', ' ').TrimEnd('\\'), all)); } catch { }
             foreach (var r in regs) { var a = apps.First(x => x.Name == r.name); if (!File.Exists(Path.Combine(r.dir, a.Exe))) res.Stale.Add(r); }
             var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var names = new HashSet<string>(apps.Select(a => Path.GetFileNameWithoutExtension(a.Exe)), StringComparer.OrdinalIgnoreCase);
             foreach (var p in Process.GetProcesses()) using (p) try { if (names.Contains(p.ProcessName) && Catalog.ProcessPath(p.Id) is string x) running.Add(x); } catch { }
@@ -224,7 +229,7 @@ namespace LauncherNow
                         : IsBuild(dir) ? FoundKind.Build
                         : File.Exists(Path.Combine(dir, "portable.txt")) ? FoundKind.Portable : FoundKind.Copy;
                     f.Running = running.Contains(f.Exe); f.HasHost = a.Id == "PlayNow" && host != null && In(host, dir);
-                    try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string e, out _); f.LogonRun = Same(e.Trim(), f.Exe); } } catch { }
+                    try { using (var b = DupSys.Open(RegistryHive.CurrentUser, RegistryView.Default)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string e, out _); f.LogonRun = Same(e.Trim(), f.Exe); } } catch { }
                     lock (res.Found) res.Found.Add(f);
                 }
                 catch { }

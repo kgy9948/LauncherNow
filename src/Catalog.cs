@@ -289,7 +289,7 @@ namespace LauncherNow
         const string Owner = "kgy9948";
 
         /// <summary>releases.json 의 repos (저장소 이름 → 최근 릴리스 배열). 못 받았거나 3시간보다 오래됐으면 (자동 갱신이 멈춤) null → 저장소마다 API 로</summary>
-        static async Task<Dictionary<string, object>> ManifestAsync()
+        internal static async Task<Dictionary<string, object>> ManifestAsync()
         {
             try
             {

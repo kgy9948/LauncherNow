@@ -8,6 +8,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -125,6 +126,7 @@ private fun Screen(act: MainActivity) {
                     }
                 }
             }
+            if (Store.overlaps.isNotEmpty()) item { Overlaps() }
             items(mobile, key = { it.id }) { MobileCard(it) }
             item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'LauncherNow 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from LauncherNow."), fontSize = 12.sp, color = p.sub) }
         } else {
@@ -209,6 +211,42 @@ private fun MobileCard(a: AppItem) {
         title = { Text(a.name + " v" + rel.versionText) },
         text = { Text(notesPart(rel.notes).ifEmpty { t("(설명 없음)", "(no notes)") }, modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), fontSize = 14.sp) },
         confirmButton = { TextButton(onClick = { notes = false }) { Text(t("닫기", "Close")) } })
+}
+
+/** 겹치는 앱: 여러 판이 깔린 앱과 새 앱으로 바뀐 옛 앱. 고른 것만 지움 (처음에는 아무것도 고르지 않음) */
+@Composable
+private fun Overlaps() {
+    val p = LocalPal.current
+    val ctx = LocalContext.current
+    var open by remember { mutableStateOf(false) }
+    val picks = remember { mutableStateListOf<String>() }
+    val all = Store.overlaps
+    Card(p) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(t("겹치는 앱", "Overlapping apps"), fontWeight = FontWeight.Bold, color = p.text)
+                Text(all.joinToString(" · ") { it.name }, fontSize = 13.sp, color = p.sub, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            OutlinedButton(onClick = { picks.clear(); open = true }, enabled = !Store.purging, shape = Btn) { Text(t("골라서 지우기…", "Choose to remove…")) }
+        }
+    }
+    if (open) AlertDialog(onDismissRequest = { open = false }, title = { Text(t("겹치는 앱", "Overlapping apps")) },
+        text = {
+            Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (g in all) {
+                    val old = g.items.all { it.old }
+                    Text(g.name, fontWeight = FontWeight.Bold, color = p.text)
+                    Text(if (old) t("이 앱으로 합쳐진 옛 앱이 남아 있습니다.", "Older apps that this one replaced are still installed.") else t("여러 판이 함께 설치되어 있습니다. 판마다 데이터가 따로입니다.", "Several editions are installed. Each keeps its own data."), fontSize = 13.sp, color = p.sub)
+                    for (i in g.items) Row(Modifier.fillMaxWidth().clickable(role = androidx.compose.ui.semantics.Role.Checkbox) { if (!picks.remove(i.pkg)) picks.add(i.pkg) }, verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(i.pkg in picks, { if (!picks.remove(i.pkg)) picks.add(i.pkg) })
+                        Text(i.name + "  v" + i.version + if (i.old && !old) t(" · 옛 앱", " · older app") else "", color = p.text, fontSize = 14.sp)
+                    }
+                }
+                Text(t("지우면 그 앱의 설정과 데이터도 함께 지워지고 되돌릴 수 없습니다.", "Removing an app also deletes its settings and data. This can't be undone."), fontSize = 13.sp, color = p.warn)
+            }
+        },
+        confirmButton = { TextButton(onClick = { val l = picks.toList(); open = false; Store.work.launch { Store.remove(ctx, l) } }, enabled = picks.isNotEmpty(), colors = ButtonDefaults.textButtonColors(contentColor = Color(0xFFE5484D))) { Text(if (picks.isEmpty()) t("지우기", "Remove") else t("${picks.size}개 지우기", "Remove ${picks.size}")) } },
+        dismissButton = { TextButton(onClick = { open = false }) { Text(t("닫기", "Close")) } })
 }
 
 /** 한국어 + '---' + 영어 로 쓴 릴리스 노트에서 폰 언어 부분만 (### · ** 걷어냄) */

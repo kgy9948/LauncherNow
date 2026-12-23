@@ -61,6 +61,7 @@ namespace LauncherNow
                     case "import": return ImportCmd(a, cts.Token);
                     case "labs": return LabsCmd(a);
                     case "scan": return ScanCmd(a, cts.Token);
+                    case "dedupe": return DedupeCmd(a, cts.Token);
                     case "version": Cli.Out(Kit.Meta.Name + " " + Kit.Version); return 0;
                     case "help": case "-h": case "--help": case "/?": Help(); return 0;
                     default: Cli.Err(I18n.F("알 수 없는 명령: {0}", cmd)); Help(); return 2;
@@ -84,6 +85,8 @@ namespace LauncherNow
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
                 ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
                 ("scan [<폴더>...] [--all]", "모든 물리 디스크(또는 준 폴더)에서 Now 앱을 찾고 중복 검사 (--all: 개발 빌드 · 임시 사본도)"),
+                ("scan [<폴더>...] --duplicates [--json]", "겹치는 앱마다 남길 것과 지울 만한 것"),
+                ("dedupe --keep <폴더> --remove <폴더>...", "하나만 남기고 고른 사본 지우기 (설정은 그대로, 사본은 휴지통으로)"),
                 ("labs [revert]", "실험실 기능 상태 (revert: 모두 끄고 실험실이 바꾼 시스템 값을 원래대로)") }.Concat(Edition.Help))
             { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
@@ -139,8 +142,9 @@ namespace LauncherNow
         /// <summary>launchernow scan [폴더…] [--all] [--json]. 중복이 있으면 종료 코드 4</summary>
         static int ScanCmd(List<string> a, CancellationToken ct)
         {
-            bool all = Cli.Flag(a, "--all"); Load(false); foreach (var d in a) if (!System.IO.Directory.Exists(d)) { Cli.Err(I18n.F("없는 폴더: {0}", d)); return 2; }
+            bool all = Cli.Flag(a, "--all"), dups = Cli.Flag(a, "--duplicates"); Load(false); foreach (var d in a) if (!System.IO.Directory.Exists(d)) { Cli.Err(I18n.F("없는 폴더: {0}", d)); return 2; }
             long shown = -20000; var r = DiskScan.Run(a.Count > 0 ? a : null, (n, d, h) => { if (d.Length > 1 && n - shown > 20000) { shown = n; Cli.Progress(I18n.F("폴더 {0}개 확인 · {1}", n.ToString("N0"), d.Substring(0, 2))); } }, ct); Cli.ProgressEnd(); if (a.Count == 0) DiskScan.Remember(r);
+            if (dups) return ShowDups(r);
             var show = r.Found.Where(f => all || f.Real).ToList();
             if (Cli.Json) { Cli.JsonOut(show.Select(f => (object)new Dictionary<string, object> { ["id"] = f.App.Id, ["version"] = f.Version, ["kind"] = f.Kind.ToString(), ["dir"] = f.Dir, ["registered"] = f.Registered, ["running"] = f.Running, ["logon"] = f.LogonRun, ["main"] = f.Main, ["duplicate"] = r.Duplicates.Any(g => g.Key == f.App && f.Real) }).ToList()); return r.Duplicates.Count > 0 ? 4 : 0; }
             foreach (var d in r.Disks) Cli.Out(d.Title); if (r.Disks.Count > 0) Cli.Out("");
@@ -149,6 +153,38 @@ namespace LauncherNow
             foreach (var s in r.Stale) Cli.Out(I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", s.name, s.dir));
             Cli.Out(""); Cli.Out(I18n.F("폴더 {0}개를 {1}초 동안 확인했습니다.", r.Folders.ToString("N0"), r.Time.TotalSeconds.ToString("0")) + " " + (r.Duplicates.Count == 0 ? I18n.T("중복은 없습니다.") : I18n.F("같은 앱이 여러 곳에 있는 것이 {0}개입니다.", r.Duplicates.Count)));
             return r.Stopped ? 130 : r.Duplicates.Count > 0 ? 4 : 0;
+        }
+
+        /// <summary>scan --duplicates: 겹치는 앱마다 남길 것(★)과 까닭, 지울 만한 것(x)</summary>
+        static int ShowDups(ScanResult r)
+        {
+            var l = Dedupe.Groups(r); if (Cli.Json) { Cli.JsonOut(MiniJson.O("groups", l.Select(g => g.Json()).ToList())); return l.Any(g => g.Copies.Count > 0) ? 4 : 0; } if (l.Count == 0) { Cli.Out("겹치는 앱이 없습니다."); return 0; }
+            foreach (var g in l)
+            {
+                Cli.Out(g.App.Name); foreach (var c in g.Copies) { Cli.Out((c == g.Keep ? "  ★ " : c.Tick ? "  x " : "    ") + "v" + c.F.Version + "  " + c.Dir + "  (" + c.How + ")"); if (c == g.Keep) Cli.Out("      " + I18n.T("남길 까닭: ") + g.KeepWhy); foreach (var n in c.Notes) Cli.Out("      ! " + n); }
+                foreach (var d in g.Dead) Cli.Out("    " + I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", g.App.Name, d.Dir)); foreach (var f in g.Setups) Cli.Out("    " + I18n.T("받아 둔 설치 파일: ") + f);
+            }
+            return l.Any(g => g.Copies.Count > 0) ? 4 : 0;
+        }
+        /// <summary>launchernow dedupe --keep 폴더 --remove 폴더... [--dead 앱] [--yes] [--json]</summary>
+        static int DedupeCmd(List<string> a, CancellationToken ct)
+        {
+            string Dir(string p) { p = p?.Trim('"'); if (string.IsNullOrEmpty(p)) return null; if (System.IO.File.Exists(p)) p = System.IO.Path.GetDirectoryName(p); return System.IO.Directory.Exists(p) ? System.IO.Path.GetFullPath(p).TrimEnd('\\') : null; }
+            string keepArg = Cli.Opt(a, "--keep"), deadId = Cli.Opt(a, "--dead"); Cli.Flag(a, "--remove"); string keep = Dir(keepArg); Load(false);
+            if (deadId == null && (keep == null || a.Count == 0)) { Cli.Err("dedupe --keep <폴더> --remove <폴더>... [--dead <앱>] [--yes]"); return 2; }
+            var gone = new List<(DupGroup, DupCopy)>(); var dead = new List<(AppEntry, DupReg)>(); var dirs = new List<string>(); foreach (var x in a.Where(x => x != "--remove")) { var d = Dir(x); if (d == null) { Cli.Err(I18n.F("없는 폴더: {0}", x)); return 2; } dirs.Add(d); }
+            if (keep != null)
+            {
+                var r = DiskScan.Run(new[] { keep }.Concat(dirs).Distinct(StringComparer.OrdinalIgnoreCase), null, ct); r.Setups.Clear(); r.Stale.Clear(); var g = Dedupe.Groups(r).FirstOrDefault(x => x.Copies.Any(c => Dedupe.Same(c.Dir, keep)));
+                if (g == null) { Cli.Err("남길 폴더와 지울 폴더에서 같은 앱을 찾지 못했습니다. 개발 빌드와 임시 사본은 다루지 않습니다."); return 1; } Dedupe.SetKeep(g, g.Copies.First(c => Dedupe.Same(c.Dir, keep)));
+                foreach (var d in dirs) { var c = g.Copies.FirstOrDefault(x => Dedupe.Same(x.Dir, d)); if (c == null || c == g.Keep) { Cli.Err(I18n.F("지울 수 있는 {0} 사본이 아닙니다: {1}", g.App.Name, d)); return 1; } gone.Add((g, c)); }
+                Cli.Out(I18n.T("남김: ") + g.Keep.Dir + "  v" + g.Keep.F.Version); foreach (var (_, c) in gone) { Cli.Out(I18n.T("지움: ") + c.Dir + "  v" + c.F.Version + "  · " + c.Action); foreach (var n in c.Notes) Cli.Out("  ! " + n); }
+            }
+            if (deadId != null) { var x = Find(deadId); if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", deadId)); return 2; } foreach (var d in Dedupe.Regs(x).Where(d => !System.IO.Directory.Exists(d.Dir))) { dead.Add((x, d)); Cli.Out(I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", x.Name, d.Dir)); } if (dead.Count == 0 && gone.Count == 0) { Cli.Out("지울 옛 기록이 없습니다."); return 0; } }
+            var run = Dedupe.Running(gone.Select(x => x.Item2)); if (run.Count > 0) Cli.Out(I18n.F("실행 중이라 먼저 끝냅니다: {0}", string.Join(", ", run.Select(p => p.ProcessName).Distinct())));
+            if (!Cli.Confirm(I18n.T("이대로 정리할까요? 앱의 설정과 데이터는 지우지 않습니다."))) return 1; Dedupe.Close(run);
+            var res = Dedupe.RemoveAsync(gone, dead, new List<string>(), (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct).GetAwaiter().GetResult(); Cli.ProgressEnd(); if (Cli.Json) Cli.JsonOut(MiniJson.O("results", res.Select(x => x.Json()).ToList())); else foreach (var x in res) Cli.Out((x.Ok ? "  " : "! ") + x.App + "  " + x.What + ": " + x.Text + (x.Undo.Length > 0 ? "  " + x.Undo : ""));
+            return res.All(x => x.Ok) ? 0 : 1;
         }
 
         static int ExportCmd(List<string> a)
