@@ -38,7 +38,6 @@ private const val STEPS = 5
 fun FirstRunWizard() {
     val p = LocalPal.current
     val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
     var step by rememberSaveable { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { Store.markFirstRunSeen() }   // 중간에 닫아도 '본 것'
 
@@ -59,7 +58,7 @@ fun FirstRunWizard() {
         Store.wizard = false
         val ids = Store.wizardPicks.toList()
         Store.wizardPicks = emptyList()
-        if (ids.isNotEmpty()) scope.launch {
+        if (ids.isNotEmpty()) Store.work.launch {   // 마법사 화면은 바로 닫히므로 화면의 scope 를 쓰면 끊김
             // 고른 앱을 '모두 업데이트'와 같은 차례 설치로 (앱마다 Android 설치 화면)
             if (Store.releases.isEmpty()) Store.refresh(ctx)
             val ok = ids.filter { id -> Store.releases[id]?.apkUrl != null && Store.apps.firstOrNull { it.id == id }?.pkg?.let { Store.installed[it] } == null }

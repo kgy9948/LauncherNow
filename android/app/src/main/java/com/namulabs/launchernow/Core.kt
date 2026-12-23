@@ -16,7 +16,9 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -163,6 +165,9 @@ object Store {
         val r = releases[a.id]
         r?.apkUrl != null && newer(r.version, parseVersion(have)) && !skipped(a.id, r)
     }
+
+    /** 화면이 닫혀도 이어 갈 일을 돌릴 자리 */
+    internal val work = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     // ── 모두 업데이트: 앱마다 Android 설치 화면이 차례로 뜬다 (화면으로 돌아올 때마다 다음 앱) ──
     val updateQueue = mutableStateListOf<String>()

@@ -4,10 +4,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.NonCancellable
 import okhttp3.OkHttpClient
 import org.json.JSONObject
 import kotlin.coroutines.CoroutineContext
-import kotlin.coroutines.EmptyCoroutineContext
 
 /** 화면에서 갈아 끼우거나 더할 수 있는 자리 */
 enum class Slot { Root, Header, Self, AppMore, PcCard, Settings }
@@ -23,8 +23,8 @@ open class Variant {
     open val hiddenLabs: Set<String> = emptySet()
     /** 화면으로 돌아왔을 때 바로 새로 고칠지 */
     open val active get() = true
-    /** 받기 · 설치를 돌릴 자리 */
-    open val installContext: CoroutineContext = EmptyCoroutineContext
+    /** 받기 · 설치를 돌릴 자리: 카드가 화면 밖으로 나가거나 화면을 돌려도 받던 것을 끊지 않음 */
+    open val installContext: CoroutineContext = NonCancellable
 
     open fun text(s: String) = s
     open fun client(b: OkHttpClient.Builder) = b

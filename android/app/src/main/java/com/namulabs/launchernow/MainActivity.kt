@@ -298,7 +298,7 @@ private fun Settings() {
             }
         }
         var boot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NowBoot.wanted(ctx)) }
-        Row(verticalAlignment = Alignment.CenterVertically) { Text(t("앱을 켤 때 부팅 애니메이션 보기", "Play the startup animation when the app opens"), Modifier.weight(1f), color = p.text); Switch(boot, { boot = it; NowBoot.setWanted(ctx, it) }) }
+        Row(verticalAlignment = Alignment.CenterVertically) { Text(t("앱을 켤 때 부팅 애니메이션 보기", "Play the startup animation when the app opens"), Modifier.weight(1f), color = p.text); Toggle(boot, { boot = it; NowBoot.setWanted(ctx, it) }) }
         OutlinedButton(onClick = { Store.wizard = true }, shape = Btn) { Text(t("처음 설정 다시…", "Run first-run setup again…")) }
         SelfVersion()
         PurgeAll()
@@ -352,6 +352,13 @@ private fun PurgeAll() {
     }
 }
 
+/** 스위치: 꺼져 있을 때도 손잡이와 테두리가 배경에서 뚜렷이 보이게 */
+@Composable
+internal fun Toggle(on: Boolean, change: (Boolean) -> Unit) {
+    val p = LocalPal.current
+    Switch(on, change, colors = SwitchDefaults.colors(uncheckedThumbColor = p.sub, uncheckedBorderColor = p.sub, uncheckedTrackColor = p.surface))
+}
+
 /** 실험실의 켜기/끄기 기능 (아이디, 이름, 설명) — 설정 · 처음 설정 마법사가 같이 씀 */
 internal fun labItems() = listOf(
         Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
@@ -380,7 +387,7 @@ internal fun Labs() {
                 Text(name, fontSize = 14.sp, color = p.text)
                 Text(desc, fontSize = 12.sp, color = p.sub)
             }
-            Switch(Store.lab(id), { on ->
+            Toggle(Store.lab(id), { on ->
                 if (on && id == "beta") ask = id
                 else {
                     Store.setLab(id, on)
@@ -397,7 +404,7 @@ internal fun Labs() {
                 Text(tw.name, fontSize = 14.sp, color = p.text)
                 Text(tw.desc, fontSize = 12.sp, color = p.sub)
             }
-            Switch(Store.lab(tw.id), { on ->
+            Toggle(Store.lab(tw.id), { on ->
                 if (on) { tick++; warn = tw }
                 else Tune.disable(ctx, tw)?.let { e ->
                     Store.status = tw.name + ": " + e + "\n" + t("PC 에서 되돌리기:", "Undo from a PC:") + "\n" + Tune.manualRestore(ctx, tw)
