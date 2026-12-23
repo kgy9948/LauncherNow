@@ -1,5 +1,5 @@
 {
-  "version": 33,
+  "version": 34,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -39,8 +39,51 @@
       "mobile": { "package": "com.namulabs.zipnow", "apk": "^ZipNow-[\\d.]+\\.apk$" }
     },
     {
+      "id": "SNCNow",
+      "name": "SNCNow",
+      "repo": "kgy9948/SNCNow",
+      "color": "#2F7BD0",
+      "group": "pc",
+      "zone": "mix",
+      "desc": "파일 서버와 파일 전송을 한 앱으로 (ServerNow + ClientNow) — SFTP · FTP(S) · WebDAV · SMB · NOW 고속 연결, 두 창 전송",
+      "descEn": "File server and file transfer in one app (ServerNow + ClientNow): SFTP, FTP(S), WebDAV, SMB and the fast NOW link, dual-pane transfers",
+      "flags": [
+        "O:필요할 때만",
+        "O:선택",
+        "O",
+        "O",
+        "O",
+        "O",
+        "O",
+        "X",
+        "O"
+      ],
+      "install": {
+        "type": "setup",
+        "asset": "^SNCNow-[\\d.]+-Setup\\.exe$",
+        "args": "/S"
+      },
+      "key": "SNCNow",
+      "exe": "SNCNow.exe",
+      "cli": "SNCNow",
+      "site": "https://kgy9948.github.io/SNCNow/",
+      "modify": [
+        {
+          "label": "Windows 시작 시 서버 자동 실행",
+          "on": "autostart on",
+          "off": "autostart off",
+          "status": "autostart status",
+          "admin": true
+        }
+      ],
+      "mobile": {
+        "package": "com.namulabs.sncnow",
+        "apk": "^SNCNow-[\\d.]+\\.apk$"
+      }
+    },
+    {
       "id": "ServerNow", "name": "ServerNow", "repo": "kgy9948/ServerNow", "color": "#4D5F94", "group": "pc",
-      "desc": "SMB · FTP · SFTP · WebDAV · SCP · NowLink 파일 서버 (가볍고 효율적)", "descEn": "Lightweight SMB, FTP, SFTP, WebDAV, SCP and NowLink file server",
+      "desc": "SNCNow 로 합쳐졌습니다 — SMB · FTP · SFTP · WebDAV · SCP · NowLink 파일 서버 (가볍고 효율적)", "descEn": "Now part of SNCNow. Lightweight SMB, FTP, SFTP, WebDAV, SCP and NowLink file server",
       "flags": ["O", "O", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^ServerNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ServerNow", "exe": "ServerNow.exe", "cli": "ServerNow",
@@ -51,7 +94,7 @@
     },
     {
       "id": "ClientNow", "name": "ClientNow", "repo": "kgy9948/ServerNow", "color": "#1F95E8", "group": "pc",
-      "desc": "ServerNow 전용 고속 연결 + SFTP · FTP(S) · WebDAV · SMB 두 창 파일 전송", "descEn": "Dual-pane transfers over SFTP, FTP(S), WebDAV and SMB, plus a fast link to ServerNow",
+      "desc": "SNCNow 로 합쳐졌습니다 — ServerNow 전용 고속 연결 + SFTP · FTP(S) · WebDAV · SMB 두 창 파일 전송", "descEn": "Now part of SNCNow. Dual-pane transfers over SFTP, FTP(S), WebDAV and SMB, plus a fast link to ServerNow",
       "flags": ["X", "X", "O", "O", "O", "O", "O", "X", "O"],
       "install": { "type": "setup", "asset": "^ClientNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ClientNow", "exe": "ClientNow.exe", "cli": "ClientNow",
