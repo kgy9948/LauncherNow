@@ -1,18 +1,18 @@
 {
-  "version": 36,
+  "version": 37,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
       "id": "StoraNow", "name": "StoraNow", "repo": "kgy9948/StoraNow", "color": "#F59A12", "group": "pc",
       "desc": "찌꺼기 · 중복 · 큰 파일 · 안 쓰는 파일 · 빈 폴더 · 덤프를 찾아 정리하는 저장 공간 관리", "descEn": "Storage cleaner: junk, duplicates, large, unused files, empty folders and dumps",
-      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^StoraNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "StoraNow", "exe": "StoraNow.exe", "cli": "StoraNow"
     },
     {
       "id": "MemNow", "name": "MemNow", "repo": "kgy9948/MemNow", "color": "#C548D0", "group": "pc",
       "desc": "램 모델 · 슬롯 · 속도 정보와 프로세스 메모리 · 누수 감시 · 메모리 경고 · 최적화 프리셋", "descEn": "RAM info, slots and speed, per-process memory, leak watch, memory alerts and presets",
-      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^MemNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "MemNow", "exe": "MemNow.exe", "cli": "MemNow",
       "modify": [
@@ -22,14 +22,14 @@
     {
       "id": "QSetNow", "name": "QSetNow", "repo": "kgy9948/QSetNow", "color": "#1DB3A0", "group": "pc",
       "desc": "윈도우 설치 후 필수 프로그램 122종(오픈 소스 다수) · 드라이버 설치, 블로트웨어(Edge · Copilot 등) 삭제, 게임 · 작업 · 사무용 최적화, 시작 프로그램 관리", "descEn": "Post-install setup: 122 essential apps (many open source), drivers, bloatware removal (Edge, Copilot…), Windows tuning presets and startup apps",
-      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^QSetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"
     },
     {
       "id": "ZipNow", "name": "ZipNow", "repo": "kgy9948/ZipNow", "color": "#EA4577", "group": "pc",
       "desc": "가볍고 빠른 압축 · 압축 풀기 · ZIP 고치기 (모든 코어 사용, CLI 지원)", "descEn": "Light, fast archiver using every core: edit ZIPs in place, with a CLI",
-      "flags": ["O:선택적", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:선택적", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^ZipNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ZipNow", "exe": "ZipNow.exe", "cli": "ZipNow",
       "modify": [
@@ -124,14 +124,14 @@
     {
       "id": "NetNow", "name": "NetNow", "repo": "kgy9948/NetNow", "color": "#6CA81C", "group": "pc",
       "desc": "방화벽 상태 · 어떤 프로그램이 어떤 포트를 쓰는지 · 방화벽 규칙 관리 (추가 · 수정 · 삭제)", "descEn": "Firewall status, which program uses which port, and firewall rule management",
-      "flags": ["O:규칙을 바꿀 때", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:규칙을 바꿀 때", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^NetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "NetNow", "exe": "NetNow.exe", "cli": "NetNow", "site": "https://kgy9948.github.io/NetNow/"
     },
     {
       "id": "ControlNow", "name": "ControlNow", "repo": "kgy9948/ControlNow", "color": "#9B4DFF", "group": "pc",
       "desc": "게임 컨트롤러로 PC 를 조작 — 마우스 · 키 · 매크로 · 볼륨 · ReNow · DeckNow", "descEn": "Control the PC with a game controller — mouse, keys, macros, volume, ReNow, DeckNow",
-      "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["X", "O:선택", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^ControlNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/ControlNow/"
     },
@@ -145,7 +145,7 @@
     {
       "id": "GOptiNow", "name": "GOptiNow", "repo": "kgy9948/GOptiNow", "color": "#3B4FF0", "group": "pc",
       "desc": "게임 최적화 설정 34가지(일반 · 시스템 · 보안 · UAC)를 지금 값 · 권장 값 · 위험도와 함께 바꾸고 전부 되돌리기, 게임 프로필(우선순위 · 코어 · 전원) · 메모리 관리", "descEn": "34 game optimization settings (general, system, security and UAC) with current and recommended values and risk, all revertible; game profiles (priority, cores, power) and memory management",
-      "flags": ["O:필수", "X", "O", "O", "O", "O", "X", "X", "O"],
+      "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^GOptiNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "GOptiNow", "exe": "GOptiNow.exe", "cli": "GOptiNow", "site": "https://kgy9948.github.io/GOptiNow/"
     },
