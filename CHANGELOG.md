@@ -4,13 +4,13 @@
 - 고침: TINP 의 리소스팩이 게임에서 켜지지 않던 문제. 마인크래프트 26.3 이 읽지 않는 자리에 넣고 있었습니다. 이미 설치한 세계는 런처를 켜면 저절로 고쳐지고, 플레이 기록은 그대로입니다 (세계가 열려 있으면 닫은 뒤 다음에)
 - 리소스팩이 세계 파일 안에 들어 있는 팩도 설치할 수 있습니다
 - **Android 1.6.2** 고침: 앱을 받는 중에 목록을 스크롤하면 받기가 끊기던 문제, 처음 설정에서 고른 앱이 설치되지 않던 문제. 꺼진 스위치도 또렷하게 보입니다
-- **Android 1.6.1** 고침: 실험실 'Wi‑Fi 에서만 받기'를 켜고 앱을 설치하거나 업데이트하면 LauncherNow 가 꺼지던 문제. 이 기능을 켜 두었다면 끄고 나서 1.6.1 로 업데이트하세요
+- **Android 1.6.1** 고침: 실험실 'Wi‑Fi 에서만 받기'를 켜고 앱을 설치하거나 업데이트하면 LauncherNow 가 꺼지던 문제. 이 기능을 켜 두었다면 끄고 나서 업데이트하세요
 
 ---
 - Fixed: the TINP resource pack did not turn on in the game, because it was placed where Minecraft 26.3 does not look. Worlds you have already installed are fixed when you open the launcher, and your progress is kept (if the world is open, it is fixed next time)
 - Packs that ship the resource pack inside the world file can be installed too
 - **Android 1.6.2** fixed: scrolling the list no longer stops a download, and apps picked in the first-run setup are now installed. Switches that are off are easy to see
-- **Android 1.6.1** fixed: LauncherNow closed when you installed or updated an app with Labs 'Download on Wi‑Fi only' turned on. If it is on, turn it off before you update to 1.6.1
+- **Android 1.6.1** fixed: LauncherNow closed when you installed or updated an app with Labs 'Download on Wi‑Fi only' turned on. If it is on, turn it off before you update
 
 ## 1.7.0 (2026-12-22) — 마인크래프트 팩 설치 · Minecraft packs
 - **마인크래프트 팩 설치**: 쓰는 런처(공식 · Prism · MultiMC · CurseForge · Modrinth · ATLauncher · GDLauncher · 직접 고르기)와 인스턴스를 고르면 세계가 바로 들어갑니다. 리소스팩은 그 세계에서만 켜지고, 업데이트해도 플레이 기록은 그대로입니다. Prism 은 실행하면 그 세계로 바로 들어갑니다
