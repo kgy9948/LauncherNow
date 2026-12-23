@@ -11,6 +11,8 @@ namespace NowKit
     public sealed class DesktopEntry
     {
         public string Id, Name, Comment = "", CommentKo = "", Exec, Args = "", IconName, Categories = "Utility;", Mime = "", Keywords = "", KeywordsKo = "", WmClass;
+        /// <summary>메뉴 아이콘의 오른쪽 클릭 동작: 이름 · 한국어 이름 · 인자</summary>
+        public System.Collections.Generic.List<(string id, string name, string ko, string args)> Actions = new();
         public bool ExtractAndRun;   // FUSE 가 없는 시스템의 AppImage
         static string AppsDir => Path.Combine(Kit.DataHome, "applications");
         public static string PathOf(string id) => Path.Combine(AppsDir, id + ".desktop");
@@ -21,8 +23,9 @@ namespace NowKit
         public string Text()
         {
             var b = new StringBuilder("[Desktop Entry]\nType=Application\nVersion=1.0\n"); void L(string k, string v) { if (!string.IsNullOrEmpty(v)) b.Append(k).Append('=').Append(One(v)).Append('\n'); }
-            L("Name", Name); L("Comment", Comment); L("Comment[ko]", CommentKo); L("Exec", (ExtractAndRun ? "env APPIMAGE_EXTRACT_AND_RUN=1 " : "") + ExecQuote(Exec) + (Args.Length > 0 ? " " + Args : ""));
-            L("Icon", IconName ?? Id); L("Terminal", "false"); L("Categories", Categories); L("MimeType", Mime); L("Keywords", Keywords); L("Keywords[ko]", KeywordsKo); L("StartupWMClass", WmClass ?? Id); L("StartupNotify", "true"); L("X-NowApp", "true"); return b.ToString();
+            string Run(string args) => (ExtractAndRun ? "env APPIMAGE_EXTRACT_AND_RUN=1 " : "") + ExecQuote(Exec) + (args.Length > 0 ? " " + args : ""); L("Name", Name); L("Comment", Comment); L("Comment[ko]", CommentKo); L("Exec", Run(Args));
+            L("Icon", IconName ?? Id); L("Terminal", "false"); L("Categories", Categories); L("MimeType", Mime); L("Keywords", Keywords); L("Keywords[ko]", KeywordsKo); L("StartupWMClass", WmClass ?? Id); L("StartupNotify", "true"); L("X-NowApp", "true"); if (Actions.Count > 0) L("Actions", string.Concat(Actions.ConvertAll(a => a.id + ";")));
+            foreach (var a in Actions) { b.Append("\n[Desktop Action ").Append(One(a.id)).Append("]\n"); L("Name", a.name); L("Name[ko]", a.ko); L("Exec", Run(a.args ?? "")); } return b.ToString();
         }
         public void Install(byte[] png256, string svg = null)
         {

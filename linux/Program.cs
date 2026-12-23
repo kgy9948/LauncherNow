@@ -21,7 +21,7 @@ namespace LauncherNow
                 UpdateKo = "런처만 새 버전으로 바뀝니다. 설치해 둔 Now 앱은 '내 앱'에서 따로 업데이트하세요.", UpdateEn = "Only the launcher is updated. Update your Now apps from 'My apps'.",
                 Boot = () => (BootScene.Light, BootScene.Dark, BootScene.Ms, BootScene.Parts),
             };
-            Edition.Release = LinuxApps.LatestAsync; Edition.Setup(); return NowApp.Run(args, Kit.Meta, () => { Catalog.LoadLocal(); return new MainWindow(); }, CliMain, Help);
+            Edition.Release = LinuxApps.LatestAsync; Edition.Prerelease = Kit.GetBool(Edition.BetaKey, false); Edition.Setup(); return NowApp.Run(args, Kit.Meta, () => { Catalog.LoadLocal(); return new MainWindow(); }, CliMain, Help);
         }
 
         static void Help()
@@ -29,7 +29,7 @@ namespace LauncherNow
             Cli.Out(Kit.Meta.Title + " " + Kit.Version + " — " + (I18n.En ? Kit.Meta.DescEn : Kit.Meta.DescKo)); Cli.Out(""); Cli.Out(I18n.F("사용법: {0} <명령> [옵션] [--json] [-y]", Kit.Meta.Cmd)); Cli.Out("");
             foreach (var (u, d) in new[] {
                 ("list [--offline] [--all]", "리눅스에서 쓰는 Now 앱: 설치한 버전 · 최신 버전 (--all: 다른 기기의 앱도)"), ("install <앱>...", "설치 (내 계정에만, 관리자 권한 없음)"), ("update [<앱>... | --all]", "업데이트 (앱을 안 주면 업데이트가 있는 것 모두)"),
-                ("remove <앱>... [--data]", "제거 (--data: 설정 · 기록까지)"), ("open <앱> [인자...]", "실행"), ("export [<파일>]", "설치한 앱 목록을 저장 (파일을 안 주면 화면에)"), ("import <파일>", "목록 파일의 앱 중 없는 것을 설치 (Windows 에서 만든 목록도 됨)") }.Concat(Edition.Help)) { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
+                ("remove <앱>... [--data]", "제거 (--data: 설정 · 기록까지)"), ("open <앱> [인자...]", "실행"), ("export [<파일>]", "설치한 앱 목록을 저장 (파일을 안 주면 화면에)"), ("beta [on|off]", "베타 버전도 받을지 (list · install · update 에 --beta 를 붙이면 그때만)"), ("import <파일>", "목록 파일의 앱 중 없는 것을 설치 (Windows 에서 만든 목록도 됨)") }.Concat(Edition.Help)) { Cli.Out("  " + u); Cli.Out("      " + I18n.T(d)); }
         }
 
         internal static async Task Load(bool online)
@@ -41,9 +41,11 @@ namespace LauncherNow
         static int? CliMain(string cmd, List<string> a)
         {
             using var cts = new CancellationTokenSource(); Console.CancelKeyPress += (s, e) => { e.Cancel = true; cts.Cancel(); }; if (cmd is "version" or "--version" or "self-update" or "autostart" or "menu") { if (cmd == "self-update" && !Edition.Gate(true)) return 3; if (Edition.Command(cmd, a, cts.Token) is int c0) return c0; return null; }
-            if (cmd is not ("list" or "ls" or "install" or "update" or "upgrade" or "remove" or "uninstall" or "open" or "export" or "import") && !Edition.Help.Any(h => h.Item1.Split(' ')[0] == cmd)) return null; if (!Edition.Gate(true)) return 3; if (Edition.Command(cmd, a, cts.Token) is int code) return code;
+            if (cmd is not ("list" or "ls" or "install" or "update" or "upgrade" or "remove" or "uninstall" or "open" or "export" or "import" or "beta") && !Edition.Help.Any(h => h.Item1.Split(' ')[0] == cmd)) return null; if (!Edition.Gate(true)) return 3; if (Edition.Command(cmd, a, cts.Token) is int code) return code;
+            if (cmd is "list" or "ls" or "install" or "update" or "upgrade" && Cli.Flag(a, "--beta")) Edition.Prerelease = true;
             switch (cmd)
             {
+                case "beta": if (a.Count > 0) { if (a[0] is not ("on" or "off")) { Cli.Err("beta on 또는 beta off"); return 2; } LinuxApps.SetBeta(a[0] == "on"); } if (Cli.Json) Cli.JsonOut(MiniJson.O("beta", Edition.Prerelease)); else Cli.Out(Edition.Prerelease ? "베타 버전도 받습니다." : "정식 버전만 받습니다."); return 0;
                 case "list": case "ls": return List(a); case "install": return Do(a, "install", cts.Token); case "update": case "upgrade": return Do(a, "update", cts.Token); case "remove": case "uninstall": return Remove(a);
                 case "open":
                     if (a.Count == 0) { Cli.Err("앱 이름을 주세요."); return 2; } Load(false).Wait(); var o = Find(a[0]); if (o == null) { Cli.Err(I18n.F("없는 앱: {0} ({1} list)", a[0], Kit.Meta.Cmd)); return 2; } if (!o.Installed) { Cli.Err(I18n.F("{0}: 설치되어 있지 않음", o.Name)); return 1; }
@@ -60,7 +62,7 @@ namespace LauncherNow
         static int List(List<string> a)
         {
             bool online = !Cli.Flag(a, "--offline"), all = Cli.Flag(a, "--all"); Load(online).Wait(); var apps = LinuxApps.All.ToList(); if (Cli.Json) { Cli.JsonOut((all ? Catalog.Apps : apps).Select(Row).ToList()); return 0; }
-            Cli.Table(new[] { "앱", "설치한 버전", "최신", "" }, apps.Select(x => (IList<string>)new[] { x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (LinuxApps.Of(x).Source == "now" ? "" : " (" + I18n.T(LinuxApps.Of(x).Source == "system" ? "시스템 꾸러미" : "직접 설치") + ")") : "-", x.Released ? x.Latest.VerText : !online ? "" : I18n.T(LinuxApps.NotChecked(x) ? "확인하지 못함" : "준비 중"), x.HasUpdate ? I18n.T(x.Skipped ? "업데이트 있음 (건너뜀)" : "업데이트 있음") : "" }));
+            Cli.Table(new[] { "앱", "설치한 버전", "최신", "" }, apps.Select(x => (IList<string>)new[] { x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (LinuxApps.Of(x).Source == "now" ? "" : " (" + I18n.T(LinuxApps.Of(x).Source == "system" ? "시스템 꾸러미" : "직접 설치") + ")") : "-", x.Released ? x.Latest.VerText : !online || x.Installed && !LinuxApps.NotChecked(x) ? "" : I18n.T(LinuxApps.NotChecked(x) ? "확인하지 못함" : "준비 중"), x.HasUpdate ? I18n.T(x.Skipped ? "업데이트 있음 (건너뜀)" : "업데이트 있음") : LinuxApps.OnlyBeta(x) is { } b ? I18n.F("베타 v{0} 있음 (--beta)", b.VerText) : "" }));
             if (all) foreach (var k in new[] { AppKind.Windows, AppKind.Android, AppKind.Minecraft }) { var l = Catalog.Apps.Where(x => LinuxApps.Of(x).Kind == k).ToList(); if (l.Count > 0) { Cli.Out(""); Cli.Out(I18n.T(k == AppKind.Windows ? "Windows 앱" : k == AppKind.Android ? "Android 앱" : "마인크래프트 팩") + ": " + string.Join(", ", l.Select(x => x.Name))); } }
             int n = apps.Count(x => x.HasUpdate && !x.Skipped); if (n > 0) { Cli.Out(""); Cli.Out(I18n.F("업데이트 {0}개 — {1} update", n, Kit.Meta.Cmd)); } return 0;
         }
@@ -71,7 +73,7 @@ namespace LauncherNow
             if (apps.Count == 0) { if (Cli.Json) Cli.JsonOut(new List<object>()); else Cli.Out(every ? "모두 최신입니다." : "앱 이름을 주세요."); return every ? 0 : 2; } var res = new List<object>(); int fail = 0;
             foreach (var x in apps)
             {
-                string src = LinuxApps.Of(x).Source, why = op == "install" && x.Installed ? "이미 설치됨 (업데이트는 update)" : op == "update" && !x.Installed ? "설치되어 있지 않음" : !x.Released ? LinuxApps.NotChecked(x) ? I18n.T("확인하지 못함") + " — " + I18n.T(x.Latest?.Error ?? "") : "받을 수 있는 리눅스 릴리스가 없음" : op == "update" && !x.HasUpdate ? "이미 최신" : src is "system" or "tar" ? "다른 방법으로 설치한 앱이라 앱에서 직접 업데이트하세요" : null;
+                string src = LinuxApps.Of(x).Source, why = op == "install" && x.Installed ? "이미 설치됨 (업데이트는 update)" : op == "update" && !x.Installed ? "설치되어 있지 않음" : !x.Released ? LinuxApps.NotChecked(x) ? I18n.T("확인하지 못함") + " — " + I18n.T(x.Latest?.Error ?? "") : LinuxApps.OnlyBeta(x) is { } beta ? I18n.F("베타 v{0} 만 있음 (--beta 를 붙이면 설치)", beta.VerText) : "받을 수 있는 리눅스 릴리스가 없음" : op == "update" && !x.HasUpdate ? "이미 최신" : src is "system" or "tar" ? "다른 방법으로 설치한 앱이라 앱에서 직접 업데이트하세요" : null;
                 if (why != null) { Cli.Out(x.Name + ": " + I18n.T(why)); res.Add(MiniJson.O("id", x.Id, "ok", why == "이미 최신" || op == "install" && x.Installed, "reason", I18n.T(why), "version", x.InstalledVersion)); if (!x.Released && !x.Installed) fail++; continue; }
                 string err = null; try { Ops.InstallAsync(x, (p, m) => Cli.Progress(m), ct).GetAwaiter().GetResult(); } catch (OperationCanceledException) { Cli.ProgressEnd(); throw; } catch (Exception ex) { err = Kit.Why(ex); Kit.Log("설치 실패 " + x.Name + ": " + ex); fail++; }
                 Cli.ProgressEnd(); Ops.History(op == "install" ? "설치" : "업데이트", x, x.Latest?.VerText, err); if (err == null) Cli.Out(x.Name + ": " + I18n.F(op == "install" ? "v{0} 을 설치했습니다" : "v{0} 로 업데이트했습니다", x.InstalledVersion)); else Cli.Err("! " + x.Name + ": " + I18n.T(err)); res.Add(MiniJson.O("id", x.Id, "ok", err == null, "reason", err, "version", x.InstalledVersion));

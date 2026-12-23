@@ -149,3 +149,17 @@ v{0} 로 업데이트했습니다	updated to v{0}
 앱 목록을 받는 중입니다…	Getting the app list…
 인터넷에 연결되지 않아 앱 목록을 받지 못했습니다. 나중에 '둘러보기'에서 고를 수 있습니다.	You're offline, so the app list couldn't be loaded. You can choose apps later under 'Browse'.
 지금 설치할 수 있는 리눅스 앱이 없습니다. 나오면 '둘러보기'에 보입니다.	No Linux app is available yet. New ones will show up under 'Browse'.
+베타 버전도 받을지 (list · install · update 에 --beta 를 붙이면 그때만)	Whether to include betas (add --beta to list, install or update for one time)
+beta on 또는 beta off	Use beta on or beta off
+베타 버전도 받습니다.	Betas are included.
+정식 버전만 받습니다.	Only stable versions are used.
+베타 v{0} 있음 (--beta)	Beta v{0} available (--beta)
+베타 v{0} 만 있음 (--beta 를 붙이면 설치)	only beta v{0} exists (add --beta to install it)
+베타 v{0} 만 있음	Beta v{0} only
+베타 받기…	Get beta…
+베타 받기	Get beta
+{0} 은(는) 아직 베타 버전만 있습니다. 베타 버전도 받을까요?	{0} is only available as a beta so far. Include betas?
+다른 앱도 베타가 있으면 베타로 업데이트합니다. 설정에서 언제든 끌 수 있습니다.	Other apps will also update to betas when there is one. You can turn this off in Settings at any time.
+앱의 베타 버전도 받기	Include app betas
+먼저 써 보는 판이라 멈추거나 설정이 바뀔 수 있습니다. 끄면 다음 정식 버전부터 받습니다.	Early versions: they may crash or change settings. When off, you get the next stable version.
+베타 버전만 있는 앱도 보기	Also show apps that only have a beta

@@ -1,6 +1,6 @@
 // 리눅스의 설치 상태. 앱 하나 = ~/.local/share/NowApps/<앱>/<앱>.AppImage + app.json(버전 · 크기 · SHA-256) + 앱 메뉴 + ~/.local/bin/<명령>
 // 카탈로그의 "linux": {"asset": "^ZipNow-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "zipnow", "cli": true} 가 있는 앱만 여기서 설치. ({arch} = x64 | arm64)
-//   선택: "repo"(다른 저장소) · "name"(설정 폴더 · 설치 폴더 이름이 앱 이름과 다를 때) · "title"(보이는 이름) · "desc" · "descEn"
+//   선택: "autostart": false(앱이 스스로 자동 실행을 챙기면 메뉴에서 뺌) · "repo"(다른 저장소) · "name"(설정 폴더 · 설치 폴더 이름이 앱 이름과 다를 때) · "title"(보이는 이름) · "desc" · "descEn"
 // deb · rpm · pacman · tar.gz 로 설치한 것도 알아보고 열 수 있음 (그 업데이트는 앱이 스스로).
 using System;
 using System.Collections.Generic;
@@ -17,7 +17,7 @@ namespace LauncherNow
 
     public sealed class LinuxInfo
     {
-        public AppKind Kind; public string Cmd, Dir; public bool Cli;
+        public AppKind Kind; public string Cmd, Dir; public bool Cli, Auto = true;
         /// <summary>어디에 설치됐나: now(이 런처) · tar(~/.local/lib) · system(/usr/lib). 없으면 null</summary>
         public string Source; public string File;
         /// <summary>제거한 뒤에도 남는 설정 · 기록 폴더</summary>
@@ -41,14 +41,23 @@ namespace LauncherNow
                 // 받은 목록이라도 경로 · 명령 이름이 될 값은 그대로 믿지 않음
                 if (asset != null && Regex.IsMatch(cmd ?? "", "^[a-z0-9][a-z0-9-]{0,39}$") && Regex.IsMatch(dir ?? "", @"^\w[\w -]{0,39}$"))
                 {
-                    i.Kind = AppKind.Linux; i.Cmd = cmd; i.Cli = MiniJson.Bool(o, true, "cli"); a.InstallType = "exe"; a.Key = null; if (MiniJson.Str(o, "title") is { Length: > 0 } title) a.Name = title; a.AssetPattern = asset.Replace("{arch}", Kit.Arch); string repo = MiniJson.Str(o, "repo"); if (repo != null && Regex.IsMatch(repo, @"^[\w.-]+/[\w.-]+$")) a.Repo = repo; a.Desc = MiniJson.Str(o, "desc") ?? a.Desc; a.DescEn = MiniJson.Str(o, "descEn") ?? a.DescEn;
+                    i.Kind = AppKind.Linux; i.Cmd = cmd; i.Cli = MiniJson.Bool(o, true, "cli"); i.Auto = MiniJson.Bool(o, true, "autostart"); a.InstallType = "exe"; a.Key = null; if (MiniJson.Str(o, "title") is { Length: > 0 } title) a.Name = title; a.AssetPattern = asset.Replace("{arch}", Kit.Arch); string repo = MiniJson.Str(o, "repo"); if (repo != null && Regex.IsMatch(repo, @"^[\w.-]+/[\w.-]+$")) a.Repo = repo; a.Desc = MiniJson.Str(o, "desc") ?? a.Desc; a.DescEn = MiniJson.Str(o, "descEn") ?? a.DescEn;
                 }
                 else { i.Kind = a.IsMc ? AppKind.Minecraft : a.InstallType == "mobile" ? AppKind.Android : AppKind.Windows; a.InstallType = "mobile"; }
             }
         }
 
         /// <summary>리눅스 파일이 든 가장 최근 릴리스 (가장 새 릴리스가 Windows · Android 파일뿐일 수 있음). 없으면 null → 보통대로</summary>
-        public static System.Threading.Tasks.Task<ReleaseInfo> LatestAsync(string repo) { var a = All.FirstOrDefault(x => x.Repo == repo); return System.Threading.Tasks.Task.FromResult(a == null ? null : Catalog.RecentReleases(a).FirstOrDefault(r => r.Match(a.AssetPattern) != null)); }
+        public static async System.Threading.Tasks.Task<ReleaseInfo> LatestAsync(string repo)
+        {
+            var a = All.FirstOrDefault(x => x.Repo == repo); if (a == null) return null; if (Catalog.Manifest != null) return Catalog.RecentReleases(a).FirstOrDefault(r => r.Match(a.AssetPattern) != null);
+            // 사이트의 목록을 못 받음: GitHub 에 최근 릴리스를 물어 같은 규칙으로 고름
+            try { return (MiniJson.Arr(MiniJson.Parse(await Updater.Http.GetStringAsync("https://api.github.com/repos/" + repo + "/releases?per_page=20").ConfigureAwait(false))) ?? new List<object>()).Where(o => !MiniJson.Bool(o, false, "draft") && (Edition.Prerelease || !MiniJson.Bool(o, false, "prerelease"))).Select(o => Catalog.ParseRelease(o, repo)).Where(r => r?.Match(a.AssetPattern) != null).OrderByDescending(r => r.Ver).FirstOrDefault(); }
+            catch (Exception ex) { Kit.Log("릴리스 목록 확인 실패 " + repo + ": " + Kit.Why(ex)); return null; }
+        }
+        /// <summary>리눅스 파일이 베타에만 있고 베타를 받지 않는 중이면 그 베타. 아니면 null</summary>
+        public static ReleaseInfo OnlyBeta(AppEntry a) => a.Released || a.Installed || Edition.Prerelease ? null : Catalog.Betas(a).FirstOrDefault(r => r.Match(a.AssetPattern) != null);
+        public static void SetBeta(bool on) { Edition.Prerelease = on; Kit.Set(Edition.BetaKey, on); }
 
         /// <summary>인터넷 · GitHub 문제로 새 버전을 확인하지 못함 (릴리스가 없는 것과 다름)</summary>
         public static bool NotChecked(AppEntry a) => a.Latest == null || a.Latest.Error != null && !a.Latest.Error.Contains("릴리스");
@@ -88,6 +97,8 @@ namespace LauncherNow
 
     public static partial class Catalog
     {
+        /// <summary>베타까지 넣은 최근 릴리스 (높은 버전 먼저)</summary>
+        public static List<ReleaseInfo> Betas(AppEntry a) => Parsed(Manifest, a.Repo, true).OrderByDescending(r => r.Ver).ToList();
         public static void RefreshInstalled() { foreach (var a in Apps) LinuxApps.Fill(a); }
         /// <summary>앱 아이콘 PNG: 프로그램 안 → 받아 둔 것. 없으면 null (화면이 색 타일을 그림)</summary>
         public static byte[] IconPng(AppEntry a)
@@ -101,6 +112,8 @@ namespace LauncherNow
     {
         /// <summary>다른 판이 앱을 더할 때 (목록을 읽을 때마다)</summary>
         public static Action<List<AppEntry>> More;
+        /// <summary>'베타 버전도 받기' 설정의 이름</summary>
+        public static string BetaKey = "apps.beta";
         static partial void OnApps(List<AppEntry> list) { More?.Invoke(list); LinuxApps.Prepare(list); }
     }
 
