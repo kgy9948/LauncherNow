@@ -1,0 +1,92 @@
+// 설치 · 업데이트 · 제거 · 실행. 모두 내 계정 폴더에만 하므로 관리자 권한을 묻지 않음.
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using NowKit;
+
+namespace LauncherNow
+{
+    public static partial class Ops
+    {
+        public static bool DefaultAllUsers => false;
+        static string DownDir => Path.Combine(Kit.CacheDir, "download");
+
+        /// <summary>최신 릴리스로 설치 또는 업데이트</summary>
+        public static Task InstallAsync(AppEntry a, Action<double, string> p, CancellationToken ct) => InstallAsync(a, a.Latest, a.LatestAssetName ?? throw new InvalidOperationException(I18n.F("{0}: 받을 수 있는 리눅스 릴리스가 없습니다", a.Name)), p, ct);
+        /// <summary>정해진 릴리스로 설치 (버전 고르기)</summary>
+        public static async Task InstallAsync(AppEntry a, ReleaseInfo r, string asset, Action<double, string> p, CancellationToken ct)
+        {
+            var i = LinuxApps.Of(a); string url = r.UrlOf(asset), tmp = Path.Combine(DownDir, Path.GetFileName(asset)); p(0, I18n.F("{0} v{1} 받는 중…", a.Name, r.VerText)); r.Info.TryGetValue(asset, out var info); string sha = await Updater.ShaAsync(r, asset).ConfigureAwait(false);
+            if (Edition.Download == null || !await Edition.Download(a, url, tmp, ct).ConfigureAwait(false)) await Updater.DownloadAsync(url, tmp, info.size, new Cli.Direct(x => p(x * 0.92, I18n.F("{0} v{1} 받는 중… {2}%", a.Name, r.VerText, (int)(x * 100)))), ct, sha).ConfigureAwait(false);
+            else if (sha != null && await Updater.HashAsync(tmp, ct).ConfigureAwait(false) != sha) { File.Delete(tmp); throw new IOException(I18n.T("받은 파일의 SHA-256 이 다릅니다. 다시 받아 주세요")); }
+            ct.ThrowIfCancellationRequested(); p(0.93, I18n.F("{0} 설치하는 중…", a.Name)); await Task.Run(() => { Edition.BeforeChange(new List<AppEntry> { a }, a.Installed ? "update" : "install", (x, m) => { }); Put(a, tmp, r.VerText, sha); }, CancellationToken.None).ConfigureAwait(false); try { File.Delete(tmp); } catch (IOException) { }
+            LinuxApps.Fill(a); Kit.Log((a.Installed ? "설치함 " : "설치 확인 안 됨 ") + a.Name + " " + r.VerText);
+        }
+
+        /// <summary>받은 AppImage 를 제자리에 두고 메뉴 · 명령을 등록. 도중에 실패해도 옛 판은 그대로</summary>
+        static void Put(AppEntry a, string file, string ver, string sha)
+        {
+            if (!Updater.IsAppImage(file)) throw new IOException(I18n.T("받은 파일이 이 시스템에서 도는 AppImage 가 아닙니다")); string dir = LinuxApps.DirOf(a), to = LinuxApps.FileOf(a); Directory.CreateDirectory(dir); Updater.ReplaceAppImage(to, file); LinuxApps.WriteRecord(a, ver, sha);
+            try { Register(a); } catch (Exception ex) { Kit.Log("메뉴 등록 실패 " + a.Name + ": " + ex); }
+        }
+
+        /// <summary>앱 메뉴 · 아이콘 · 파일 종류 · 터미널 명령. AppImage 안의 .desktop 과 아이콘을 꺼내 그대로 씀</summary>
+        public static void Register(AppEntry a)
+        {
+            var i = LinuxApps.Of(a); string file = LinuxApps.FileOf(a), tmp = Path.Combine(Kit.CacheDir, "x-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(tmp); var e = new DesktopEntry { Id = i.Cmd, Name = a.Name, Comment = string.IsNullOrEmpty(a.DescEn) ? a.Desc : a.DescEn, CommentKo = a.Desc, Exec = file, ExtractAndRun = !DesktopEntry.FuseOk }; byte[] png = Catalog.IconPng(a);
+            try
+            {
+                foreach (var what in new[] { "*.desktop", "*.png", "usr/share/mime/packages/*.xml" }) { var psi = Kit.Psi(file, new[] { "--appimage-extract", what }); psi.WorkingDirectory = tmp; psi.RedirectStandardOutput = psi.RedirectStandardError = true; using var x = Process.Start(psi); x.OutputDataReceived += (s, v) => { }; x.ErrorDataReceived += (s, v) => { }; x.BeginOutputReadLine(); x.BeginErrorReadLine(); if (!x.WaitForExit(60000)) x.Kill(true); }
+                string root = new[] { "squashfs-root", "AppDir" }.Select(n => Path.Combine(tmp, n)).FirstOrDefault(Directory.Exists);
+                if (root != null)
+                {
+                    var d = Directory.GetFiles(root, "*.desktop").FirstOrDefault(); if (d != null)
+                    {
+                        string sec = ""; foreach (var raw in File.ReadLines(d)) { var l = raw.Trim(); if (l.StartsWith('[')) { sec = l; continue; } int q = l.IndexOf('='); if (sec != "[Desktop Entry]" || q < 0) continue; string k = l.Substring(0, q), v = l.Substring(q + 1).Trim(); switch (k) { case "Comment": e.Comment = v; break; case "Comment[ko]": e.CommentKo = v; break; case "Categories": e.Categories = v; break; case "MimeType": e.Mime = v; break; case "Keywords": e.Keywords = v; break; case "Keywords[ko]": e.KeywordsKo = v; break; case "StartupWMClass": e.WmClass = v; break; case "Exec": int sp = v.IndexOf(' '); e.Args = sp < 0 ? "" : v.Substring(sp + 1); break; } }
+                    }
+                    var pic = Directory.GetFiles(root, "*.png").OrderByDescending(f => new FileInfo(f).Length).FirstOrDefault(); if (pic != null) png = File.ReadAllBytes(pic); string mime = Path.Combine(root, "usr/share/mime/packages");
+                    if (Directory.Exists(mime)) { string md = Path.Combine(Kit.DataHome, "mime/packages"); Directory.CreateDirectory(md); foreach (var x in Directory.GetFiles(mime, "*.xml")) File.Copy(x, Path.Combine(md, i.Cmd + ".xml"), true); if (Kit.Which("update-mime-database") is { } um) Kit.Run(um, new[] { Path.Combine(Kit.DataHome, "mime") }, out _, 30000); }
+                }
+            }
+            finally { try { Directory.Delete(tmp, true); } catch (IOException) { } }
+            e.Install(png); string link = Path.Combine(Kit.BinHome, i.Cmd); Directory.CreateDirectory(Kit.BinHome); if (new FileInfo(link).LinkTarget != null) File.Delete(link);
+            if (File.Exists(link)) Kit.Log("명령을 만들지 않음 (같은 이름의 파일이 있음): " + link); else if (DesktopEntry.FuseOk) File.CreateSymbolicLink(link, file); else { File.WriteAllText(link, "#!/bin/sh\n# NowApps\nAPPIMAGE_EXTRACT_AND_RUN=1 exec " + Kit.ShQuote(file) + " \"$@\"\n"); Updater.MakeExecutable(link); }
+        }
+
+        /// <summary>제거. data 면 설정 · 기록까지. 지우지 못한 것을 돌려줌</summary>
+        public static List<string> Remove(AppEntry a, bool data)
+        {
+            var i = LinuxApps.Of(a); var bad = new List<string>(); void Try(string what, Action act) { try { act(); } catch (Exception ex) { bad.Add(what + ": " + ex.Message); } }
+            if (i.Source == "system") return new List<string> { I18n.F("시스템 꾸러미로 설치한 앱이라 터미널에서 지워야 합니다: {0}", SystemRemove(i.Cmd)) };
+            if (i.Source == "now") Try(a.Name, () => { string d = LinuxApps.DirOf(a); foreach (var f in new[] { LinuxApps.FileOf(a), Path.Combine(d, "app.json") }) File.Delete(f); if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); });
+            if (i.Source == "tar") Try(a.Name, () => Directory.Delete(Path.Combine(Kit.Home, ".local/lib", i.Cmd), true));
+            string link = Path.Combine(Kit.BinHome, i.Cmd), mx = Path.Combine(Kit.DataHome, "mime/packages", i.Cmd + ".xml"), auto = Path.Combine(Kit.ConfigHome, "autostart", i.Cmd + ".desktop");
+            Try(i.Cmd, () => { var t = new FileInfo(link).LinkTarget; if (t != null ? t.Contains("/NowApps/") || t.Contains("/.local/lib/" + i.Cmd) : File.Exists(link) && File.ReadAllText(link).StartsWith("#!/bin/sh\n# NowApps")) File.Delete(link); }); Try(".desktop", () => { if (i.Source == "tar") File.Delete(DesktopEntry.PathOf(i.Cmd)); DesktopEntry.Remove(i.Cmd); }); Try("autostart", () => { if (File.Exists(auto)) File.Delete(auto); });
+            Try("mime", () => { if (!File.Exists(mx)) return; File.Delete(mx); if (Kit.Which("update-mime-database") is { } um) Kit.Run(um, new[] { Path.Combine(Kit.DataHome, "mime") }, out _, 30000); }); if (data) foreach (var d in i.DataDirs) if (Directory.Exists(d)) Try(d, () => Directory.Delete(d, true));
+            LinuxApps.Fill(a); Kit.Log("제거 " + a.Name + (data ? " (설정까지)" : "") + " → " + (bad.Count == 0 ? "됨" : string.Join(" | ", bad))); return bad;
+        }
+        public static string SystemRemove(string cmd) => Kit.Which("apt-get") != null ? "sudo apt-get remove " + cmd : Kit.Which("dnf") != null ? "sudo dnf remove " + cmd : Kit.Which("pacman") != null ? "sudo pacman -R " + cmd : Kit.Which("zypper") != null ? "sudo zypper remove " + cmd : "sudo rpm -e " + cmd;
+
+        public static bool Open(AppEntry a, params string[] args)
+        {
+            var i = LinuxApps.Of(a); if (i.File == null) return false; bool x = i.Source == "now" && !DesktopEntry.FuseOk; return x ? Kit.Spawn("/usr/bin/env", new[] { "APPIMAGE_EXTRACT_AND_RUN=1", i.File }.Concat(args).ToArray()) : Kit.Spawn(i.File, args);
+        }
+
+        // ── 기록 ──
+        public static string HistPath => Path.Combine(Kit.StateDir, "history.txt");
+        public static void History(string op, AppEntry a, string ver, string err) { try { File.AppendAllText(HistPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\t" + a.Name + "\t" + op + "\t" + ver + "\t" + (err == null ? "성공" : "실패 · " + err.Replace('\n', ' ').Replace('\t', ' ')) + "\n", new UTF8Encoding(false)); } catch (IOException) { } }
+
+        /// <summary>런처 자신(AppImage)을 NowApps 로 옮겨 설치하고 메뉴에 등록. 옮긴 새 경로를 돌려줌 (이미 거기면 null)</summary>
+        public static string InstallSelf()
+        {
+            string me = Kit.AppImage; if (me == null) return null; string dir = Path.Combine(LinuxApps.Root, Kit.Meta.Name), to = Path.Combine(dir, Kit.Meta.Name + ".AppImage"); if (Path.GetFullPath(me) == to) return null; Directory.CreateDirectory(dir); Updater.ReplaceAppImage(to, me);
+            SelfMenu.Add(); foreach (var f in new[] { DesktopEntry.PathOf(Kit.Meta.Cmd) }) File.WriteAllText(f, File.ReadAllText(f).Replace(DesktopEntry.ExecQuote(me), DesktopEntry.ExecQuote(to))); string link = Path.Combine(Kit.BinHome, Kit.Meta.Cmd); if (new FileInfo(link).LinkTarget != null) { File.Delete(link); File.CreateSymbolicLink(link, to); } return to;
+        }
+        public static bool SelfInstalled => Kit.AppImage == null || Path.GetFullPath(Kit.AppImage).StartsWith(LinuxApps.Root + "/", StringComparison.Ordinal);
+    }
+}

@@ -1,0 +1,151 @@
+# LauncherNow 리눅스 판에만 있는 말의 영어 (나머지는 ../src/i18n_en.tsv)
+Now 시리즈 앱을 설치 · 업데이트 · 실행하는 런처	Install, update and open the Now apps
+내 앱	My apps
+둘러보기	Browse
+Windows 앱	Windows apps
+Android 앱	Android apps
+마인크래프트 팩	Minecraft packs
+기록	History
+열기	Open
+설치	Install
+업데이트	Update
+다시 설치	Reinstall
+제거…	Remove…
+제거	Remove
+{0} 제거	Remove {0}
+완전 삭제	Delete everything
+모두 업데이트	Update all
+새로 고침	Refresh
+리눅스 판 준비 중	Linux version coming
+확인하지 못함	Couldn't check
+최신 v{0}	Latest v{0}
+업데이트 건너뜀	update skipped
+시스템 꾸러미	system package
+직접 설치	installed by hand
+{0} 관리	Manage {0}
+{0} 웹사이트	{0} website
+{0} 을(를) 여는 중…	Opening {0}…
+{0} 을(를) 열지 못했습니다. 다시 설치해 보세요.	Couldn't open {0}. Try reinstalling it.
+업데이트 (v{0})	Update (v{0})
+이 업데이트 건너뛰기 (v{0})	Skip this update (v{0})
+건너뛴 업데이트 다시 알리기	Notify about the skipped update again
+변경 내역	What's new
+{0} 변경 내역	What's new in {0}
+로그인할 때 자동 실행	Start at login
+로그인할 때 자동 실행 끄기	Don't start at login
+설치 폴더 열기	Open install folder
+{0} 자동 실행을 껐습니다	{0} no longer starts at login
+로그인하면 {0} 을(를) 실행합니다	{0} will start when you log in
+새 버전을 확인하는 중입니다.	Checking for new versions.
+아직 설치한 앱이 없습니다.	No apps installed yet.
+인터넷에 연결되지 않아 새 버전을 확인하지 못했습니다. 설치한 앱은 그대로 열 수 있습니다.	You're offline, so new versions couldn't be checked. Installed apps still open.
+업데이트할 앱이 {0}개 있습니다.	Apps to update: {0}
+앱 {0}개가 모두 최신입니다.	All {0} apps are up to date.
+앱 둘러보기	Browse apps
+앱 찾기	Find an app
+찾는 앱이 없습니다.	No app matches.
+리눅스 앱에는 없습니다. 다른 기기용 앱 {0}개가 'Windows 앱' · 'Android 앱'에 있습니다.	Not among the Linux apps. {0} matching apps for other devices are under 'Windows apps' and 'Android apps'.
+앱 목록을 새로 받는 중입니다.	Refreshing the app list.
+인터넷에 연결되면 설치할 수 있습니다.	Connect to the internet to install apps.
+더 설치할 수 있는 앱이 {0}개 있습니다. 내 계정에만 설치하므로 암호를 묻지 않습니다.	Apps you can still install: {0}. They go into your account only, so no password is needed.
+설치할 수 있는 앱을 모두 설치했습니다.	You have installed every available app.
+리눅스 판이 없는 앱입니다. Windows PC 의 LauncherNow 로 설치하세요.	These apps have no Linux version. Install them with LauncherNow on a Windows PC.
+폰과 태블릿용 앱입니다. Android 의 LauncherNow 로 설치하세요.	Apps for phones and tablets. Install them with LauncherNow on Android.
+세계 파일입니다. 웹사이트의 안내대로 내 마인크래프트에 넣으세요.	World files. Follow the website to add them to your Minecraft.
+아직 기록이 없습니다. 앱을 설치하면 여기에 남습니다.	No history yet. Installs will show up here.
+이 런처로 한 설치 · 업데이트 · 제거 {0}건, 최근 것부터.	{0} installs, updates and removals by this launcher, newest first.
+시간	Time
+앱	App
+작업	Action
+버전	Version
+결과	Result
+성공	Done
+실패 · 	Failed · 
+앱 설치 · 업데이트	Installing and updating apps
+앱은 내 계정 폴더에만 설치합니다. 관리자 암호를 묻지 않습니다.	Apps are installed in your own folder only. No administrator password is needed.
+{0} 를 켤 때 업데이트가 있는 앱을 바로 업데이트	Update apps right away when {0} starts
+건너뛴 버전은 빠집니다.	Skipped versions are left out.
+설치 폴더	Install folder
+터미널에서 앱 명령을 쓰려면 PATH 에 {0} 이 있어야 합니다. 로그아웃했다가 다시 로그인하면 대부분 저절로 들어갑니다.	To use app commands in a terminal, {0} must be in PATH. Logging out and in again usually adds it.
+이 시스템에는 FUSE(fusermount)가 없어 앱을 풀어서 실행합니다. 켜는 데 조금 더 걸립니다. fuse3 꾸러미를 설치하고 앱을 다시 설치하면 빨라집니다.	This system has no FUSE (fusermount), so apps are unpacked each time and start a little slower. Install the fuse3 package and reinstall the apps to speed them up.
+앱 목록 옮기기	Move your app list
+설치한 앱 목록을 파일로 저장해 두면 다른 컴퓨터에서 한 번에 설치할 수 있습니다. 설정은 옮기지 않습니다. Windows 의 LauncherNow 와 같은 파일입니다.	Save the list of installed apps to a file and install them all at once on another computer. Settings are not included. The file also works with LauncherNow on Windows.
+목록 내보내기…	Export list…
+목록 가져와서 설치…	Import list and install…
+목록 내보내기	Export list
+목록 가져오기	Import list
+LauncherNow 목록	LauncherNow list
+모든 파일	All files
+저장했습니다: {0}	Saved: {0}
+읽지 못했습니다: 	Couldn't read it: 
+이미 설치됨: {0}	Already installed: {0}
+리눅스 판이 없음: {0}	No Linux version: {0}
+고른 앱을 설치합니다.	Installs the apps you choose.
+새로 설치할 앱이 없습니다.	Nothing new to install.
+설치한 앱이 없습니다.	No apps are installed.
+🧪 여러 앱을 한꺼번에 받기 (3개까지)	🧪 Download several apps at once (up to 3)
+'모두 업데이트'가 빨라집니다. 느린 인터넷에서는 끄는 편이 낫습니다.	Makes 'Update all' faster. Better left off on slow connections.
+{0} v{1} 받는 중…	Downloading {0} v{1}…
+{0} v{1} 받는 중… {2}%	Downloading {0} v{1}… {2}%
+{0} 설치하는 중…	Installing {0}…
+{0}개 중 {1}개 끝남	{1} of {0} done
+{0}: 받을 수 있는 리눅스 릴리스가 없습니다	{0}: no Linux release to download
+끝났습니다. 켜져 있던 {0} 은(는) 껐다가 다시 켜면 새 버전입니다.	Done. Restart {0} to use the new version.
+{0} 을(를) 설치했습니다. 앱 메뉴에서도 열 수 있습니다.	Installed {0}. You can also open it from the app menu.
+{0} 을(를) 업데이트했습니다.	Updated {0}.
+{0} 을(를) 제거했습니다.	Removed {0}.
+{0} 이(가) 켜져 있습니다. 끄고 다시 해 주세요.	{0} is running. Close it and try again.
+{0} 은(는) 시스템 꾸러미로 설치되어 있습니다. 터미널에서 이 명령으로 지우세요.	{0} is installed as a system package. Remove it with this command in a terminal.
+시스템 꾸러미로 설치한 앱이라 터미널에서 지워야 합니다: {0}	Installed as a system package; remove it in a terminal: {0}
+프로그램 · 앱 메뉴 · 터미널 명령 · 자동 실행을 지웁니다.	Removes the program, its menu entry, terminal command and automatic start.
+설정과 기록도 지우기 (되돌릴 수 없음)	Delete settings and logs too (can't be undone)
+{0} 설치	Install {0}
+받은 파일 하나로도 쓸 수 있지만, 설치해 두면 앱 메뉴에 나오고 스스로 업데이트하기 쉽습니다.	You can keep using the downloaded file, but installing adds it to the app menu and makes updates easier.
+내 계정에 설치하고 앱 메뉴 · 터미널 명령({0})에 등록	Install for my account and add it to the app menu and terminal ({0})
+자리: {0}. 처음 설정이 끝나면 설치한 것으로 다시 켭니다. 받은 파일은 지워도 됩니다.	Location: {0}. The installed copy opens when setup is finished. You can delete the downloaded file.
+어떤 앱을 쓸까요	Which apps would you like
+고른 앱은 처음 설정이 끝나면 바로 설치합니다. 나중에 '둘러보기'에서 고를 수도 있습니다.	The apps you pick are installed right after setup. You can also choose later under 'Browse'.
+런처만 새 버전으로 바뀝니다. 설치해 둔 Now 앱은 '내 앱'에서 따로 업데이트하세요.	Only the launcher is updated. Update your Now apps from 'My apps'.
+사용법: {0} <명령> [옵션] [--json] [-y]	Usage: {0} <command> [options] [--json] [-y]
+리눅스에서 쓰는 Now 앱: 설치한 버전 · 최신 버전 (--all: 다른 기기의 앱도)	Now apps for Linux: installed and latest version (--all: apps for other devices too)
+install <앱>...	install <app>...
+설치 (내 계정에만, 관리자 권한 없음)	Install (your account only, no root)
+update [<앱>... | --all]	update [<app>... | --all]
+업데이트 (앱을 안 주면 업데이트가 있는 것 모두)	Update (every app with an update if none is named)
+remove <앱>... [--data]	remove <app>... [--data]
+제거 (--data: 설정 · 기록까지)	Remove (--data: settings and logs too)
+open <앱> [인자...]	open <app> [arguments...]
+실행	Open
+export [<파일>]	export [<file>]
+설치한 앱 목록을 저장 (파일을 안 주면 화면에)	Save the list of installed apps (prints it if no file is given)
+import <파일>	import <file>
+목록 파일의 앱 중 없는 것을 설치 (Windows 에서 만든 목록도 됨)	Install the missing apps from a list file (lists made on Windows work too)
+앱 이름을 주세요.	Name an app.
+없는 앱: {0} ({1} list)	No such app: {0} ({1} list)
+{0}: 설치되어 있지 않음	{0}: not installed
+설치되어 있지 않음	not installed
+리눅스 판이 없음 (건너뜀)	no Linux version (skipped)
+{0}: 리눅스 판이 없음	{0}: no Linux version
+준비 중	coming
+업데이트 있음	update available
+업데이트 있음 (건너뜀)	update available (skipped)
+업데이트 {0}개 — {1} update	Updates: {0} — {1} update
+모두 최신입니다.	Everything is up to date.
+이미 최신	already up to date
+이미 설치됨 (업데이트는 update)	already installed (use update)
+받을 수 있는 리눅스 릴리스가 없음	no Linux release to download
+다른 방법으로 설치한 앱이라 앱에서 직접 업데이트하세요	installed another way; update it from the app itself
+v{0} 을 설치했습니다	installed v{0}
+v{0} 로 업데이트했습니다	updated to v{0}
+터미널 명령으로 쓰려면 PATH 에 {0} 을 넣으세요.	Add {0} to PATH to use the terminal commands.
+{0} 을(를) 설정 · 기록까지 지울까요? 되돌릴 수 없습니다.	Delete {0} with its settings and logs? This can't be undone.
+{0} 을(를) 제거할까요? (설정은 남김)	Remove {0}? (settings are kept)
+제거했습니다	removed
+앱 {0}개를 저장했습니다: {1}	Saved {0} apps: {1}
+위 {0}개를 설치할까요?	Install these {0}?
+목록 파일을 주세요 (launchernow export 로 만든 것).	Give a list file (made with launchernow export).
+취소	Cancel
+닫기	Close
+앱 목록을 받는 중입니다…	Getting the app list…
+인터넷에 연결되지 않아 앱 목록을 받지 못했습니다. 나중에 '둘러보기'에서 고를 수 있습니다.	You're offline, so the app list couldn't be loaded. You can choose apps later under 'Browse'.
+지금 설치할 수 있는 리눅스 앱이 없습니다. 나오면 '둘러보기'에 보입니다.	No Linux app is available yet. New ones will show up under 'Browse'.

@@ -20,6 +20,7 @@
     <AssemblyTitle>LauncherNow</AssemblyTitle>
     <Description>Now series launcher and companion</Description>
     <DebugType>none</DebugType>
+    <DefaultItemExcludes>$(DefaultItemExcludes);linux/**</DefaultItemExcludes>
     <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

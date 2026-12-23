@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- LauncherNow 리눅스 판: 카탈로그 · 릴리스 읽기는 ../src 를 그대로 쓰고, 설치 · 화면만 여기. 빌드: linux/README.md -->
+  <PropertyGroup>
+    <NowApp>LauncherNow</NowApp>
+    <NowCmd>launchernow</NowCmd>
+    <NowWin>../LauncherNow.csproj</NowWin>
+  </PropertyGroup>
+  <Import Project="Kit/NowKit.props" />
+  <Import Project="Shared.props" />
+</Project>

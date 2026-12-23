@@ -176,6 +176,7 @@ namespace LauncherNow
             return list;
         }
 
+#if !LINUX   // 리눅스 판(linux/)은 설치 상태 · 아이콘을 따로 읽음 (linux/LinuxApps.cs)
         const string Uninst = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
 
         /// <summary>레지스트리에서 설치 상태 다시 읽기</summary>
@@ -267,6 +268,7 @@ namespace LauncherNow
             catch { return false; }
         }
 
+#endif
         // ── 최신 릴리스 (저장소마다 한 번, 30분 캐시) ──
         static readonly Dictionary<string, (DateTime at, ReleaseInfo r)> _rel = new Dictionary<string, (DateTime, ReleaseInfo)>();
         static readonly SemaphoreSlim _relLock = new SemaphoreSlim(1, 1);
@@ -344,7 +346,11 @@ namespace LauncherNow
             r.Notes = MiniJson.Str(rel, "body") ?? "";
             if (DateTime.TryParse(MiniJson.Str(rel, "published_at") ?? "", null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var pub)) r.Published = pub;
             foreach (var a in MiniJson.Arr(MiniJson.Get(rel, "assets")) ?? new List<object>())
+#if LINUX
+                r.Add(a);   // 크기 · SHA-256 까지
+#else
                 r.Assets.Add(new KeyValuePair<string, string>(MiniJson.Str(a, "name") ?? "", MiniJson.Str(a, "browser_download_url")));
+#endif
             return r;
         }
 
@@ -376,6 +382,7 @@ namespace LauncherNow
                 if (Regex.IsMatch(kv.Key, a.AssetPattern, RegexOptions.IgnoreCase)) { a.LatestAssetUrl = kv.Value; a.LatestAssetName = kv.Key; break; }
         }
 
+#if !LINUX
         public static Image Icon(AppEntry a)
         {
             try
@@ -402,5 +409,6 @@ namespace LauncherNow
             }
             return bmp;
         }
+#endif
     }
 }

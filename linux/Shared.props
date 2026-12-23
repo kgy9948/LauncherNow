@@ -1,0 +1,10 @@
+<Project>
+  <!-- 다른 판(에디션)도 함께 쓰는 소스 -->
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)../src/Catalog.cs;$(MSBuildThisFileDirectory)../src/Edition.cs;$(MSBuildThisFileDirectory)../src/Extras.cs" LinkBase="Shared" />
+    <Compile Include="$(MSBuildThisFileDirectory)../src/BootScene.cs" LinkBase="Shared" Condition="'$(NowBootScene)'==''" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../src/i18n_en.tsv" LogicalName="i18n_en.tsv" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../catalog.json" LogicalName="catalog.json" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)../docs/icons/*.png" LogicalName="icon.%(Filename).png" />
+  </ItemGroup>
+</Project>
