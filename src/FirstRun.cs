@@ -154,7 +154,7 @@ namespace LauncherNow
             var log = new System.Text.StringBuilder();
             try
             {
-                foreach (var th in new[] { "light", "dark" })
+                foreach (var th in new[] { "light", "dark", "claude-light" })
                 {
                     Kit.Set("theme", th); Kit.ApplyTheme();
                     for (int s = 0; s < FirstRunForm.Count; s++)

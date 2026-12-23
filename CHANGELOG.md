@@ -1,5 +1,21 @@
 # LauncherNow 변경 내역
 
+## 1.8.0 (2026-12-24) — 새 테마 네 가지 · Four new themes
+- **라이트 플러스 · 다크 플러스**: 미리 만든 색 묶음을 고르거나 색 · 모서리 · 간격을 바꿔 나만의 팔레트로 저장하고, 코드로 주고받을 수 있습니다 (설정 › 화면)
+- **클로드 에디션 라이트 · 다크**: 앱 카드가 종이 위 목록처럼 놓이고, 메뉴는 왼쪽 여백의 책갈피가 됩니다
+- **겹치는 앱 정리** (앱 찾기 · 중복 검사): 같은 앱이 여러 곳에 있으면 남길 것과 그 까닭을 보여 주고, 고른 것만 지웁니다. 설치본은 그 앱의 제거 프로그램으로, 사본은 휴지통으로 보내고, 바로 가기 · 시작 프로그램 · PATH 는 남긴 앱을 가리키게 고칩니다. 앱의 설정과 데이터는 지우지 않습니다. 명령줄은 `launchernow scan --duplicates`, `launchernow dedupe`
+- **Android 겹치는 앱**: 한 앱의 여러 판이나 새 앱으로 바뀐 옛 앱이 함께 있으면 골라서 지울 수 있습니다
+- 키보드로 버튼 · 목록 상자 · 슬라이더를 모두 다룰 수 있습니다
+- 기본 테마는 그대로 자동(심플 라이트 · 심플 다크)입니다
+
+---
+- **Light Plus and Dark Plus**: pick a ready-made palette, or change colours, corners and spacing, save your own and share it as a code (Settings › Display)
+- **Claude Edition light and dark**: app cards sit like a list on paper, and the menu turns into bookmarks in the margin
+- **Clean up duplicates** (Find apps & duplicates): shows which copy to keep and why, and removes only what you check. Installed copies are uninstalled, loose copies go to the Recycle Bin, and shortcuts, startup entries and PATH are pointed at the copy you kept. App settings and data are never deleted. CLI: `launchernow scan --duplicates`, `launchernow dedupe`
+- **Android, overlapping apps**: choose to remove extra editions of an app, or older apps that a newer one replaced
+- Buttons, drop-down lists and sliders all work from the keyboard
+- The default stays Auto (Simple light / Simple dark)
+
 ## 1.7.1 (2026-12-23) — 마인크래프트 리소스팩 고침 · Minecraft resource pack fix
 - 고침: TINP 의 리소스팩이 게임에서 켜지지 않던 문제. 마인크래프트 26.3 이 읽지 않는 자리에 넣고 있었습니다. 이미 설치한 세계는 런처를 켜면 저절로 고쳐지고, 플레이 기록은 그대로입니다 (세계가 열려 있으면 닫은 뒤 다음에)
 - 리소스팩이 세계 파일 안에 들어 있는 팩도 설치할 수 있습니다

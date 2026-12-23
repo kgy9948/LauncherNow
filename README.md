@@ -39,8 +39,7 @@ AppImage · deb · rpm · pacman · tar.gz (x64 · arm64). 리눅스 앱이 있�
 | 자동 실행 | X |
 | LauncherNow 실행 · 관리 · 업데이트 | X (LauncherNow 자신) |
 | 앱 자체 자동 업데이트 | O |
-| 추가 테마 | O |
-| 클로드 에디션 테마 | X |
+| 추가 테마 · 클로드 에디션 | O · O |
 | CLI | O |
 
 ## 빌드
@@ -51,5 +50,7 @@ AppImage · deb · rpm · pacman · tar.gz (x64 · arm64). 리눅스 앱이 있�
 LauncherNow installs, updates, reinstalls and removes Now series apps from their GitHub releases, asks for admin rights only once per batch, wires up apps that work together, and has a CLI (list, install, update --all, uninstall). Windows 10/11, ~0.4 MB, no runtime to install.
 
 **Linux**: AppImage, deb, rpm, pacman and tar.gz for x64 and arm64. Installs, updates and opens the Now apps that have a Linux version, without root ([linux/README.md](linux/README.md)).
+
+Themes: Auto, Simple light/dark, Light Plus / Dark Plus with palettes you can make and share, and Claude Edition light/dark with its own layout.
 
 MIT License · NAMU.LABS
