@@ -44,16 +44,16 @@ static class AfterTest
     [STAThread] static int Main(string[] a)
     {
         Console.OutputEncoding = new System.Text.UTF8Encoding(false); R = Path.GetFullPath(a[0]); Directory.CreateDirectory(R); File.WriteAllText(Path.Combine(Kit.ExeDir, "portable.txt"), "test"); Kit.Meta = new AppMeta { Name = "AfterTest", Repo = "x/y" }; I18n.Init("ko");
-        if (a.Length > 1 && a[1] == "--shot") { Shots(a[0]); return 0; }
+        if (a.Length > 1 && a[1] == "--shot") { Shots(a[0], a.Length > 2 ? a[2] : "light"); return 0; }
         try { Task.Run(Run).GetAwaiter().GetResult(); } catch (Exception ex) { Console.WriteLine(ex); _bad++; }
         foreach (var d in new[] { "FakeA", "FakeB", "FakeC", "FakeD" }) foreach (var p in Process.GetProcessesByName(d)) p.Kill();
         Console.WriteLine(_bad == 0 ? "ALL OK" : _bad + " FAILED"); return _bad;
     }
     /// <summary>화면 확인용: 결과 띠 (앱 하나 켬 · 게임 중이라 권함)</summary>
-    static void Shots(string dir)
+    static void Shots(string dir, string th)
     {
         System.Windows.Forms.Application.EnableVisualStyles(); Kit.Meta.Name = "LauncherNow"; Kit.Meta.Brand = System.Drawing.Color.FromArgb(0x4F, 0x6B, 0xFF); Kit.Meta.ExtraThemes = true; Kit.Set("boot.anim", false);
-        foreach (var th in new[] { "light", "dark" })
+        
         {
             I18n.Init(th == "light" ? "ko" : "en"); Kit.Set("theme", th); Kit.ApplyTheme(); Catalog.LoadLocal(); DevShot.On = true; var f = new MainForm(); f.Show(); void Pump() { for (int i = 0; i < 40; i++) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(15); } } Pump();
             var l = new[] { "ZipNow", "MapNow", "ReNow" }.Select(i => Catalog.Apps.First(x => x.Id == i)).ToList(); var r = new AfterResult { Started = l.Take(2).ToList() }; if (th == "dark") r = new AfterResult { Offer = l, Game = true };
