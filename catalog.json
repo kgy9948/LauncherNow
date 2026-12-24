@@ -1,5 +1,5 @@
 {
-  "version": 38,
+  "version": 41,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -154,11 +154,113 @@
       "was": [{"name": "ControlNow", "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow"}]
     },
     {
+      "id": "ConNet",
+      "name": "ConNet",
+      "repo": "kgy9948/ConNet",
+      "color": "#1F5BD8",
+      "group": "pc",
+      "zone": "mix",
+      "desc": "탭과 주소를 내 손에 맞게 두는 웹 브라우저 — 광고 차단 · 한눈에 보기 · 분할 · 바뀐 곳 알림",
+      "descEn": "A web browser you can rearrange: ad blocking, tab overview, split view, page change alerts",
+      "flags": [
+        "X",
+        "X",
+        "O",
+        "O",
+        "O",
+        "O",
+        "X",
+        "X",
+        "O"
+      ],
+      "install": {
+        "type": "setup",
+        "asset": "^ConNet-[\\d.]+-Setup\\.exe$",
+        "args": "/S"
+      },
+      "key": "ConNet",
+      "exe": "ConNet.exe",
+      "cli": "connet",
+      "site": "https://kgy9948.github.io/ConNet/",
+      "mobile": {
+        "package": "com.namulabs.connet",
+        "apk": "^ConNet-[\\d.]+\\.apk$"
+      }
+    },
+    {
+      "id": "Midias",
+      "name": "Midias",
+      "repo": "kgy9948/Midias",
+      "color": "#D1364A",
+      "group": "pc",
+      "zone": "mix",
+      "desc": "모든 기기의 음악을 보고 조작하고 같은 초부터 이어 듣기 — 여러 기기에서 동시에 재생 (MusiConnect)",
+      "descEn": "See and control the music on all your devices, continue at the same second, or play in sync (MusiConnect)",
+      "flags": [
+        "X",
+        "O:선택",
+        "O",
+        "O",
+        "O",
+        "O",
+        "X",
+        "X",
+        "O"
+      ],
+      "install": {
+        "type": "setup",
+        "asset": "^Midias-[\\d.]+-Setup\\.exe$",
+        "args": "/S"
+      },
+      "key": "Midias",
+      "exe": "Midias.exe",
+      "cli": "midias",
+      "site": "https://kgy9948.github.io/Midias/",
+      "mobile": {
+        "package": "com.namulabs.midias",
+        "apk": "^Midias-[\\d.]+\\.apk$"
+      }
+    },
+    {
       "id": "NoVRC", "name": "NoVRC", "repo": "kgy9948/NoVRC", "color": "#0B7470", "group": "pc",
       "desc": "VRChat 차단 — 켜면 끄고, 설치되면 지우고, 완전히 삭제. VR 실행 프로그램 · VRChat 애드온 · VCC · ALCOM · Unity 도 함께 막기", "descEn": "Block VRChat — close it, remove installs, wipe it completely. Can also block VR runtimes, VRChat add-ons, VCC, ALCOM and Unity",
       "flags": ["O:선택 (관리자 모드)", "O", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^NoVRC-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "NoVRC", "exe": "NoVRC.exe", "cli": "NoVRC", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/NoVRC/"
+    },
+    {
+      "id": "RackUp",
+      "name": "RackUp",
+      "repo": "kgy9948/RackUp",
+      "color": "#2C7A2E",
+      "group": "pc",
+      "zone": "fix",
+      "desc": "내 PC 를 서버처럼 돌보는 관리 프로그램 — 상태 · 켜짐과 꺼짐 기록 · 프로그램 · 다른 PC · 웹 접속",
+      "descEn": "Looks after your PC like a server: status, on and off history, programs, other PCs, web access",
+      "flags": [
+        "O:필요할 때만",
+        "O:선택",
+        "O",
+        "O",
+        "O",
+        "O",
+        "X",
+        "X",
+        "O"
+      ],
+      "install": {
+        "type": "setup",
+        "asset": "^RackUp-[\\d.]+-Setup\\.exe$",
+        "args": "/S"
+      },
+      "key": "RackUp",
+      "exe": "RackUp.exe",
+      "cli": "rackup",
+      "site": "https://kgy9948.github.io/RackUp/",
+      "mobile": {
+        "package": "com.namulabs.rackup",
+        "apk": "^RackUp-[\\d.]+\\.apk$"
+      }
     },
     {
       "id": "GOptiNow", "name": "GameSup", "repo": "kgy9948/GameSup", "color": "#147A52", "group": "pc",
