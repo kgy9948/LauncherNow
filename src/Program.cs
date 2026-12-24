@@ -14,7 +14,7 @@ namespace LauncherNow
         {
             Kit.Meta = new AppMeta
             {
-                Name = "LauncherNow", Repo = "kgy9948/LauncherNow", Brand = Color.FromArgb(0x4F, 0x6B, 0xFF),
+                Name = "NowDock", OldNames = new[] { "LauncherNow" }, Repo = "kgy9948/NowDock", Brand = Color.FromArgb(0x14, 0x7A, 0x52), BrandDark = Color.FromArgb(0x1C, 0xAA, 0x72),
                 DescKo = "Now 시리즈 런처 · 컴패니언", DescEn = "Now series launcher and companion",
                 UpdateKo = "런처만 새 버전으로 바뀝니다. 설치해 둔 다른 Now 앱은 앱 목록에서 따로 업데이트하세요.",
                 UpdateEn = "Only the launcher is updated. Update your other Now apps from the app list.",
@@ -73,9 +73,9 @@ namespace LauncherNow
 
         static void Help()
         {
-            Cli.Out("LauncherNow " + Kit.Version + " — " + I18n.T("Now 시리즈 런처 · 컴패니언"));
+            Cli.Out("NowDock " + Kit.Version + " — " + I18n.T("Now 시리즈 런처 · 컴패니언"));
             Cli.Out("");
-            Cli.Out(I18n.T("사용법: launchernow <명령> [옵션] [--json] [-y]"));
+            Cli.Out(I18n.T("사용법: nowdock <명령> [옵션] [--json] [-y]"));
             Cli.Out("");
             foreach (var (u, d) in new[] {
                 ("list [--offline]", "Now 시리즈 앱: 설치한 버전 · 최신 버전 · 업데이트 (--offline: 릴리스 확인 안 함)"),
@@ -118,7 +118,7 @@ namespace LauncherNow
                 x.HasUpdate ? I18n.T(x.Skipped ? "업데이트 있음 (건너뜀)" : "업데이트 있음") : ""
             }));
             int n = apps.Count(x => x.HasUpdate && !x.Skipped);
-            if (n > 0) Cli.Out(I18n.F("업데이트 {0}개 — launchernow update --all", n));
+            if (n > 0) Cli.Out(I18n.F("업데이트 {0}개 — nowdock update --all", n));
             return 0;
         }
 
@@ -180,7 +180,7 @@ namespace LauncherNow
                 foreach (var d in dirs) { var c = g.Copies.FirstOrDefault(x => Dedupe.Same(x.Dir, d)); if (c == null || c == g.Keep) { Cli.Err(I18n.F("지울 수 있는 {0} 사본이 아닙니다: {1}", g.App.Name, d)); return 1; } gone.Add((g, c)); }
                 Cli.Out(I18n.T("남김: ") + g.Keep.Dir + "  v" + g.Keep.F.Version); foreach (var (_, c) in gone) { Cli.Out(I18n.T("지움: ") + c.Dir + "  v" + c.F.Version + "  · " + c.Action); foreach (var n in c.Notes) Cli.Out("  ! " + n); }
             }
-            if (deadId != null) { var x = Find(deadId); if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", deadId)); return 2; } foreach (var d in Dedupe.Regs(x).Where(d => !System.IO.Directory.Exists(d.Dir))) { dead.Add((x, d)); Cli.Out(I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", x.Name, d.Dir)); } if (dead.Count == 0 && gone.Count == 0) { Cli.Out("지울 옛 기록이 없습니다."); return 0; } }
+            if (deadId != null) { var x = Find(deadId); if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (nowdock list)", deadId)); return 2; } foreach (var d in Dedupe.Regs(x).Where(d => !System.IO.Directory.Exists(d.Dir))) { dead.Add((x, d)); Cli.Out(I18n.F("폴더가 없는 옛 설치 기록: {0} — {1}", x.Name, d.Dir)); } if (dead.Count == 0 && gone.Count == 0) { Cli.Out("지울 옛 기록이 없습니다."); return 0; } }
             var run = Dedupe.Running(gone.Select(x => x.Item2)); if (run.Count > 0) Cli.Out(I18n.F("실행 중이라 먼저 끝냅니다: {0}", string.Join(", ", run.Select(p => p.ProcessName).Distinct())));
             if (!Cli.Confirm(I18n.T("이대로 정리할까요? 앱의 설정과 데이터는 지우지 않습니다."))) return 1; Dedupe.Close(run);
             var res = Dedupe.RemoveAsync(gone, dead, new List<string>(), (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct).GetAwaiter().GetResult(); Cli.ProgressEnd(); if (Cli.Json) Cli.JsonOut(MiniJson.O("results", res.Select(x => x.Json()).ToList())); else foreach (var x in res) Cli.Out((x.Ok ? "  " : "! ") + x.App + "  " + x.What + ": " + x.Text + (x.Undo.Length > 0 ? "  " + x.Undo : ""));
@@ -199,7 +199,7 @@ namespace LauncherNow
 
         static int ImportCmd(List<string> a, CancellationToken ct)
         {
-            if (a.Count == 0) { Cli.Err(I18n.T("목록 파일을 주세요 (launchernow export 로 만든 것).")); return 2; }
+            if (a.Count == 0) { Cli.Err(I18n.T("목록 파일을 주세요 (nowdock export 로 만든 것).")); return 2; }
             Load(true);
             var list = AppList.Read(System.IO.File.ReadAllText(a[0]), out var unknown);
             foreach (var u in unknown) Cli.Out(u + ": " + I18n.T("모르는 앱 (건너뜀)"));
@@ -233,7 +233,7 @@ namespace LauncherNow
             foreach (var id in a)
             {
                 var x = Find(id);
-                if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (launchernow list)", id)); return 2; }
+                if (x == null) { Cli.Err(I18n.F("없는 앱: {0} (nowdock list)", id)); return 2; }
                 apps.Add(x);
             }
             if (op == "update" && (all || apps.Count == 0)) apps = PcApps.Where(x => x.HasUpdate && !x.Skipped).ToList();   // 건너뛴 버전은 이름을 주면 업데이트

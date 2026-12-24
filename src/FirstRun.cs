@@ -197,8 +197,8 @@ namespace LauncherNow
         static readonly string[] Titles = { "모양", "시작", "앱 설치 · 업데이트", "Now 앱 고르기", "실험실", "준비 끝" };
         static readonly string[] Descs =
         {
-            "LauncherNow 의 테마와 언어를 고릅니다. 기본은 '자동' — Windows 의 밝은/어두운 모드와 표시 언어를 따릅니다.",
-            "Windows 를 켤 때 LauncherNow 를 함께 켤지, LauncherNow 자신의 업데이트를 어떻게 할지 고릅니다.",
+            "NowDock 의 테마와 언어를 고릅니다. 기본은 '자동' — Windows 의 밝은/어두운 모드와 표시 언어를 따릅니다.",
+            "Windows 를 켤 때 NowDock 을 함께 켤지, NowDock 자신의 업데이트를 어떻게 할지 고릅니다.",
             "Now 앱을 어디에 설치하고 어떻게 업데이트할지, 앱 목록을 어떻게 보여 줄지 고릅니다.",
             "처음 쓸 Now 앱을 골라 두면 마법사를 마친 뒤 새 버전을 확인하고 한 번에 설치합니다. 아무것도 고르지 않아도 됩니다.",
             "먼저 써 보는 실험 기능입니다. 모두 기본 꺼짐이고, 켜고 끄는 즉시 적용됩니다.",
@@ -219,7 +219,7 @@ namespace LauncherNow
             T.DpiScale = T.FormScale(this);
             var t = T.Cur;
             Step = Math.Max(0, Math.Min(Count - 1, step));
-            Text = "LauncherNow — 처음 설정"; ShowMinMax = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = true; KeyPreview = true;
+            Text = "NowDock — 처음 설정"; ShowMinMax = false; StartPosition = FormStartPosition.CenterParent; ShowInTaskbar = true; KeyPreview = true;
             try { Icon = Icon.ExtractAssociatedIcon(Kit.ExePath); } catch { }
             var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             ClientSize = new Size(Math.Min(T.Dpi(760), wa.Width - 40), Math.Min(T.Dpi(600) + T.Dpi(t.TitleHeight), wa.Height - 40));
@@ -366,13 +366,13 @@ namespace LauncherNow
         void Start()
         {
             bool on = Startup.On, min = Startup.Minimized;
-            var run = Check("Windows 에 로그인하면 LauncherNow 실행", on, "이 사용자만 · 관리자 권한 필요 없음. 켤 때 하는 일(앱 새 버전 확인, 켜 두었으면 자동 업데이트)이 로그인하자마자 이뤄집니다.");
+            var run = Check("Windows 에 로그인하면 NowDock 실행", on, "이 사용자만 · 관리자 권한 필요 없음. 켤 때 하는 일(앱 새 버전 확인, 켜 두었으면 자동 업데이트)이 로그인하자마자 이뤄집니다.");
             var mn = Check("작업 표시줄로 내려 둔 채 시작", min, "로그인할 때 창을 띄우지 않고 작업 표시줄에 둡니다.");
             mn.Enabled = run.Checked;
             run.CheckedChanged += (s, e) => mn.Enabled = run.Checked;
-            if (Kit.Portable) Sub("포터블로 실행 중: 이 폴더의 LauncherNow.exe 를 등록합니다. 폴더를 옮기면 다시 켜 주세요.");
-            Section("LauncherNow 업데이트");
-            var auto = Check("LauncherNow 새 버전을 자동으로 확인 (하루 한 번)", Updater.AutoCheck);
+            if (Kit.Portable) Sub("포터블로 실행 중: 이 폴더의 NowDock.exe 를 등록합니다. 폴더를 옮기면 다시 켜 주세요.");
+            Section("NowDock 업데이트");
+            var auto = Check("NowDock 새 버전을 자동으로 확인 (하루 한 번)", Updater.AutoCheck);
             var inst = Check("받아 둔 새 버전을 창을 닫을 때 자동 설치", Updater.AutoInstall);
             _apply = () =>
             {
@@ -387,7 +387,7 @@ namespace LauncherNow
             var scope = new KSeg("모든 사용자 (Program Files)", "나만 (사용자 폴더)") { SelectedIndex = Ops.DefaultAllUsers ? 0 : 1 };
             Field("새로 설치할 위치", scope);
             Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 설치 · 업데이트해도 요청은 한 번입니다.");
-            var au = Check("LauncherNow 를 켤 때 업데이트가 있는 앱을 자동으로 업데이트", Kit.GetBool("apps.autoupdate", false), "'이 업데이트 건너뛰기'를 고른 버전은 빠집니다.");
+            var au = Check("NowDock 을 켤 때 업데이트가 있는 앱을 자동으로 업데이트", Kit.GetBool("apps.autoupdate", false), "'이 업데이트 건너뛰기'를 고른 버전은 빠집니다.");
             Section("앱 목록");
             var view = new KSeg(MainForm.ViewNames) { SelectedIndex = Math.Max(0, Array.IndexOf(MainForm.ViewIds, MainForm.View)) };
             Field("보기", view);
@@ -406,15 +406,15 @@ namespace LauncherNow
         void Pick()
         {
             var t = T.Cur;
-            var cands = Catalog.Apps.Where(a => a.IsPc && !a.Installed && a.Id != "LauncherNow").ToList();
-            var have = Catalog.Apps.Where(a => a.IsPc && a.Installed && a.Id != "LauncherNow").Select(a => a.Name).ToList();
+            var cands = Catalog.Apps.Where(a => a.IsPc && !a.Installed && a.Id != "NowDock").ToList();
+            var have = Catalog.Apps.Where(a => a.IsPc && a.Installed && a.Id != "NowDock").Select(a => a.Name).ToList();
             var checks = new List<(AppEntry a, KCheck c)>();
             if (cands.Count == 0) Sub("설치할 수 있는 Now 앱이 모두 설치되어 있습니다.");
             foreach (var a in cands) checks.Add((a, Check(a.Name, FirstRun.InstallIds.Contains(a.Id), a.DescText)));
             if (have.Count > 0) Sub(I18n.T("이미 설치됨: ") + string.Join(", ", have));
             Sub(I18n.F("설치 위치: {0} (③에서 바꿈). 아직 릴리스가 없는 앱은 건너뜁니다.", I18n.T(Ops.DefaultAllUsers ? "모든 사용자" : "나만")));
             Section("다른 PC 에서 옮겨 오기");
-            var imp = Check("내보낸 앱 목록 파일로 설치 (마치면 파일을 고릅니다)", FirstRun.WantImport, "다른 PC 의 LauncherNow 에서 설정 › '목록 내보내기…'로 저장한 파일입니다.");
+            var imp = Check("내보낸 앱 목록 파일로 설치 (마치면 파일을 고릅니다)", FirstRun.WantImport, "다른 PC 의 NowDock 에서 설정 › '목록 내보내기…'로 저장한 파일입니다.");
             _apply = () =>
             {
                 FirstRun.InstallIds = checks.Where(x => x.c.Checked).Select(x => x.a.Id).ToList();
@@ -469,7 +469,7 @@ namespace LauncherNow
                 ("테마", I18n.T(Kit.ThemeLabel(Kit.Get("theme", "auto")))),
                 ("언어", I18n.T(lang == "ko" ? "한국어" : lang == "en" ? "English" : "자동 (Windows 언어)")),
                 ("로그인하면 실행", Startup.On ? On(true) + (Startup.Minimized ? " · " + I18n.T("작업 표시줄로") : "") : On(false)),
-                ("LauncherNow 업데이트", I18n.T(Updater.AutoCheck ? "자동 확인" : "직접 확인") + (Updater.AutoCheck && Updater.AutoInstall ? " · " + I18n.T("닫을 때 설치") : "")),
+                ("NowDock 업데이트", I18n.T(Updater.AutoCheck ? "자동 확인" : "직접 확인") + (Updater.AutoCheck && Updater.AutoInstall ? " · " + I18n.T("닫을 때 설치") : "")),
                 ("새로 설치할 위치", I18n.T(Ops.DefaultAllUsers ? "모든 사용자" : "나만")),
                 ("앱 자동 업데이트", On(Kit.GetBool("apps.autoupdate", false))),
                 ("앱 목록", I18n.T(MainForm.ViewNames[Math.Max(0, Array.IndexOf(MainForm.ViewIds, MainForm.View))]) + " · " + I18n.T(MainForm.SortNames[Math.Max(0, Array.IndexOf(MainForm.SortIds, MainForm.SortBy))])),
@@ -487,7 +487,7 @@ namespace LauncherNow
                 row.Controls.Add(kl); row.Controls.Add(vl);
                 Add(row, 2);
             }
-            Sub(FirstRun.HasWork ? "'시작하기'를 누르면 새 버전을 확인한 뒤 고른 앱을 설치합니다." : "'시작하기'를 누르면 LauncherNow 를 엽니다.");
+            Sub(FirstRun.HasWork ? "'시작하기'를 누르면 새 버전을 확인한 뒤 고른 앱을 설치합니다." : "'시작하기'를 누르면 NowDock 을 엽니다.");
             Sub("이 마법사는 설정 › '처음 설정 다시…'로 언제든 다시 열 수 있습니다.");
         }
     }

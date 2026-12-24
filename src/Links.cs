@@ -48,20 +48,20 @@ namespace LauncherNow
             if (cla != null)
                 list.Add(new Link
                 {
-                    Title = "Claude Code ↔ ClaNotiNow",
-                    Desc = "Claude Code 가 일을 마치거나 확인을 기다리면 폰으로 알림이 오도록 Claude Code 후크를 ClaNotiNow 에 연결합니다. 폰 연결(QR)은 ClaNotiNow 창에서 한 번만 하면 됩니다.",
+                    Title = "Claude Code ↔ PingMen",
+                    Desc = "Claude Code 가 일을 마치거나 확인을 기다리면 폰으로 알림이 오도록 Claude Code 후크를 PingMen 에 연결합니다. 폰 연결(QR)은 PingMen 창에서 한 번만 하면 됩니다.",
                     Apps = new[] { "ClaNotiNow" },
                     Status = () =>
                     {
                         if (!Directory.Exists(ClaudeDir)) return (false, "이 PC 에서 Claude Code 를 찾지 못했습니다 (~\\.claude 없음)");
-                        if (!cla.Installed) return (false, "ClaNotiNow 가 설치되어 있지 않습니다");
-                        if (ClaudeHas("deck-claude")) return (true, "연결됨 — DeckNow 플러그인 방식");
-                        return ClaudeHas("ClaNotiNow") ? (true, "연결됨 — Claude Code 후크 설치됨") : (false, "아직 연결되지 않았습니다");
+                        if (!cla.Installed) return (false, "PingMen 이 설치되어 있지 않습니다");
+                        if (ClaudeHas("deck-claude")) return (true, "연결됨 — TapDeck 플러그인 방식");
+                        return ClaudeHas("PingMen") || ClaudeHas("ClaNotiNow") ? (true, "연결됨 — Claude Code 후크 설치됨") : (false, "아직 연결되지 않았습니다");
                     },
                     Actions =
                     {
                         new LinkAction { Text = "자동 설정", Primary = true, Run = () => RunApp(cla, "mode installed") },
-                        new LinkAction { Text = "ClaNotiNow 열기 (폰 연결)", Run = () => { if (cla.ExePath != null) Kit.Open(cla.ExePath); return Task.FromResult<string>(null); } },
+                        new LinkAction { Text = "PingMen 열기 (폰 연결)", Run = () => { if (cla.ExePath != null) Kit.Open(cla.ExePath); return Task.FromResult<string>(null); } },
                     }
                 });
 
@@ -70,39 +70,39 @@ namespace LauncherNow
             if (re != null && deck != null)
                 list.Add(new Link
                 {
-                    Title = "ReNow ↔ DeckNow",
-                    Desc = "DeckNow 태블릿의 '클립' 탭 · 리플레이 버튼은 ReNow 로컬 API(포트 48200)로 동작합니다. 두 앱의 테마(다크/라이트)도 하나로 맞춥니다.",
+                    Title = "Rewynd ↔ TapDeck",
+                    Desc = "TapDeck 태블릿의 '클립' 탭 · 리플레이 버튼은 Rewynd 로컬 API(포트 48200)로 동작합니다. 두 앱의 테마(다크/라이트)도 하나로 맞춥니다.",
                     Apps = new[] { "ReNow", "DeckNow" },
                     Status = () =>
                     {
                         if (!re.Installed || !deck.Installed) return (false, "두 앱이 모두 설치되어 있어야 합니다");
-                        return ThemeSyncOn ? (true, "테마 맞추기 켜짐 · ReNow API 사용 가능") : (false, "테마 맞추기가 꺼져 있습니다");
+                        return ThemeSyncOn ? (true, "테마 맞추기 켜짐 · Rewynd API 사용 가능") : (false, "테마 맞추기가 꺼져 있습니다");
                     },
                     Actions =
                     {
                         new LinkAction { Text = "자동 설정", Primary = true, Run = () => { WriteThemeSync(true); return Task.FromResult<string>(null); } },
-                        new LinkAction { Text = "ReNow API 확인", Run = async () =>
+                        new LinkAction { Text = "Rewynd API 확인", Run = async () =>
                         {
-                            try { using (var r = await Updater.Http.GetAsync("http://127.0.0.1:48200/")) return "ReNow API 응답: HTTP " + (int)r.StatusCode + " (DeckNow 클립 탭을 쓸 수 있습니다)"; }
-                            catch { return "ReNow 가 꺼져 있거나 API 가 꺼져 있습니다 (ReNow › 설정 › 연동 · 공유)"; }
+                            try { using (var r = await Updater.Http.GetAsync("http://127.0.0.1:48200/")) return "Rewynd API 응답: HTTP " + (int)r.StatusCode + " (TapDeck 클립 탭을 쓸 수 있습니다)"; }
+                            catch { return "Rewynd 가 꺼져 있거나 API 가 꺼져 있습니다 (Rewynd › 설정 › 연동 · 공유)"; }
                         } },
                     }
                 });
             if (cla != null && deck != null)
                 list.Add(new Link
                 {
-                    Title = "ClaNotiNow → DeckNow",
-                    Desc = "ClaNotiNow 폰 앱 대신 DeckNow 태블릿 앱이 Claude Code 알림을 띄우게 합니다 (DeckNow 가 켜져 있어야 합니다).",
+                    Title = "PingMen → TapDeck",
+                    Desc = "PingMen 폰 앱 대신 TapDeck 태블릿 앱이 Claude Code 알림을 띄우게 합니다 (TapDeck 이 켜져 있어야 합니다).",
                     Apps = new[] { "ClaNotiNow", "DeckNow" },
                     Status = () =>
                     {
                         if (!cla.Installed || !deck.Installed) return (false, "두 앱이 모두 설치되어 있어야 합니다");
-                        return ClaudeHas("deck-claude") ? (true, "연결됨 — 알림을 DeckNow 로 보냅니다") : (false, "사용 안 함 (ClaNotiNow 폰 앱으로 보냄)");
+                        return ClaudeHas("deck-claude") ? (true, "연결됨 — 알림을 TapDeck 으로 보냅니다") : (false, "사용 안 함 (PingMen 폰 앱으로 보냄)");
                     },
                     Actions =
                     {
-                        new LinkAction { Text = "DeckNow 로 보내기", Primary = true, Run = () => RunApp(cla, "mode decknow") },
-                        new LinkAction { Text = "ClaNotiNow 폰 앱으로 되돌리기", Run = () => RunApp(cla, "mode installed") },
+                        new LinkAction { Text = "TapDeck 으로 보내기", Primary = true, Run = () => RunApp(cla, "mode decknow") },
+                        new LinkAction { Text = "PingMen 폰 앱으로 되돌리기", Run = () => RunApp(cla, "mode installed") },
                     }
                 });
             return list;
@@ -114,7 +114,7 @@ namespace LauncherNow
         {
             Directory.CreateDirectory(Path.GetDirectoryName(SyncPath));
             string theme = Kit.SystemDark ? "심플 다크" : "심플 라이트";
-            File.WriteAllText(SyncPath, "{\n  \"on\": " + (on ? "true" : "false") + ",\n  \"theme\": \"" + theme + "\",\n  \"follow\": true,\n  \"from\": \"LauncherNow\",\n  \"time\": \"" + DateTime.Now.ToString("s") + "\"\n}\n", new UTF8Encoding(false));
+            File.WriteAllText(SyncPath, "{\n  \"on\": " + (on ? "true" : "false") + ",\n  \"theme\": \"" + theme + "\",\n  \"follow\": true,\n  \"from\": \"NowDock\",\n  \"time\": \"" + DateTime.Now.ToString("s") + "\"\n}\n", new UTF8Encoding(false));
         }
     }
 }

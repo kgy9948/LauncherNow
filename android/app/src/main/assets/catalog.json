@@ -1,48 +1,56 @@
 {
-  "version": 37,
+  "version": 38,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
-      "id": "StoraNow", "name": "StoraNow", "repo": "kgy9948/StoraNow", "color": "#F59A12", "group": "pc",
+      "id": "StoraNow", "name": "SpaceUp", "repo": "kgy9948/SpaceUp", "color": "#2C7A2E", "group": "pc",
       "desc": "찌꺼기 · 중복 · 큰 파일 · 안 쓰는 파일 · 빈 폴더 · 덤프를 찾아 정리하는 저장 공간 관리", "descEn": "Storage cleaner: junk, duplicates, large, unused files, empty folders and dumps",
       "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^StoraNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "StoraNow", "exe": "StoraNow.exe", "cli": "StoraNow"
+      "install": { "type": "setup", "asset": "^SpaceUp-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "SpaceUp", "exe": "SpaceUp.exe", "cli": "SpaceUp",
+      "site": "https://kgy9948.github.io/SpaceUp/",
+      "was": [{"name": "StoraNow", "key": "StoraNow", "exe": "StoraNow.exe", "cli": "StoraNow"}]
     },
     {
-      "id": "MemNow", "name": "MemNow", "repo": "kgy9948/MemNow", "color": "#C548D0", "group": "pc",
+      "id": "MemNow", "name": "MemUp", "repo": "kgy9948/MemUp", "color": "#0B7470", "group": "pc",
       "desc": "램 모델 · 슬롯 · 속도 정보와 프로세스 메모리 · 누수 감시 · 메모리 경고 · 최적화 프리셋", "descEn": "RAM info, slots and speed, per-process memory, leak watch, memory alerts and presets",
       "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^MemNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "MemNow", "exe": "MemNow.exe", "cli": "MemNow",
+      "install": { "type": "setup", "asset": "^MemUp-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "MemUp", "exe": "MemUp.exe", "cli": "MemUp",
       "modify": [
         { "label": "메모리 경고 알림", "on": "alert on", "off": "alert off", "status": "alert status" }
-      ]
+      ],
+      "site": "https://kgy9948.github.io/MemUp/",
+      "was": [{"name": "MemNow", "key": "MemNow", "exe": "MemNow.exe", "cli": "MemNow"}]
     },
     {
-      "id": "QSetNow", "name": "QSetNow", "repo": "kgy9948/QSetNow", "color": "#1DB3A0", "group": "pc",
+      "id": "QSetNow", "name": "QuickSup", "repo": "kgy9948/QuickSup", "color": "#0B7470", "group": "pc",
       "desc": "윈도우 설치 후 필수 프로그램 122종(오픈 소스 다수) · 드라이버 설치, 블로트웨어(Edge · Copilot 등) 삭제, 게임 · 작업 · 사무용 최적화, 시작 프로그램 관리", "descEn": "Post-install setup: 122 essential apps (many open source), drivers, bloatware removal (Edge, Copilot…), Windows tuning presets and startup apps",
       "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^QSetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"
+      "install": { "type": "setup", "asset": "^QuickSup-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "QuickSup", "exe": "QuickSup.exe", "cli": "QuickSup",
+      "site": "https://kgy9948.github.io/QuickSup/",
+      "was": [{"name": "QSetNow", "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"}]
     },
     {
-      "id": "ZipNow", "name": "ZipNow", "repo": "kgy9948/ZipNow", "color": "#EA4577", "group": "pc",
+      "id": "ZipNow", "name": "PackRat", "repo": "kgy9948/PackRat", "color": "#1F5BD8", "group": "pc",
       "desc": "가볍고 빠른 압축 · 압축 풀기 · ZIP 고치기 (모든 코어 사용, CLI 지원)", "descEn": "Light, fast archiver using every core: edit ZIPs in place, with a CLI",
       "flags": ["O:선택적", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^ZipNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "ZipNow", "exe": "ZipNow.exe", "cli": "ZipNow",
+      "install": { "type": "setup", "asset": "^PackRat-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "PackRat", "exe": "PackRat.exe", "cli": "PackRat",
       "modify": [
         { "label": "탐색기 오른쪽 클릭 메뉴", "on": "shell on", "off": "shell off", "status": "shell status" },
         { "label": "압축 파일 연결 (.zip .7z .tar …)", "on": "assoc on", "off": "assoc off", "status": "assoc status" }
       ],
-      "mobile": { "package": "com.namulabs.zipnow", "apk": "^ZipNow-[\\d.]+\\.apk$" }
+      "mobile": { "package": "com.namulabs.zipnow", "apk": "^PackRat-[\\d.]+\\.apk$" },
+      "site": "https://kgy9948.github.io/PackRat/",
+      "was": [{"name": "ZipNow", "key": "ZipNow", "exe": "ZipNow.exe", "cli": "ZipNow"}]
     },
     {
       "id": "SNCNow",
-      "name": "SNCNow",
-      "repo": "kgy9948/SNCNow",
-      "color": "#2F7BD0",
+      "name": "SyncPier",
+      "repo": "kgy9948/SyncPier",
+      "color": "#1F5BD8",
       "group": "pc",
       "zone": "mix",
       "desc": "파일 서버와 파일 전송을 한 앱으로 (ServerNow + ClientNow) — SFTP · FTP(S) · WebDAV · SMB · NOW 고속 연결, 두 창 전송",
@@ -60,13 +68,13 @@
       ],
       "install": {
         "type": "setup",
-        "asset": "^SNCNow-[\\d.]+-Setup\\.exe$",
+        "asset": "^SyncPier-[\\d.]+-Setup\\.exe$",
         "args": "/S"
       },
-      "key": "SNCNow",
-      "exe": "SNCNow.exe",
-      "cli": "SNCNow",
-      "site": "https://kgy9948.github.io/SNCNow/",
+      "key": "SyncPier",
+      "exe": "SyncPier.exe",
+      "cli": "SyncPier",
+      "site": "https://kgy9948.github.io/SyncPier/",
       "modify": [
         {
           "label": "Windows 시작 시 서버 자동 실행",
@@ -78,104 +86,118 @@
       ],
       "mobile": {
         "package": "com.namulabs.sncnow",
-        "apk": "^SNCNow-[\\d.]+\\.apk$"
-      }
+        "apk": "^SyncPier-[\\d.]+\\.apk$"
+      },
+      "was": [{"name": "SNCNow", "key": "SNCNow", "exe": "SNCNow.exe", "cli": "SNCNow"}]
     },
     {
-      "id": "RemoteNow", "name": "RemoteNow", "repo": "kgy9948/RemoteNow", "color": "#2E8BFF", "group": "pc",
+      "id": "RemoteNow", "name": "FarHand", "repo": "kgy9948/FarHand", "color": "#6B3FD4", "group": "pc",
       "desc": "터치 마우스 · 터치 · 트랙패드 · 제스처로 다루는 원격 데스크톱. 폰 · 브라우저에서 접속하고, 반투명 앱 키보드 · 소리 · 파일 보내기 지원. 서비스나 부팅 작업으로 UAC · 잠금 화면까지 조작", "descEn": "Remote desktop by touch mouse, touch, trackpad or gestures. Connect from a phone or browser, with a see-through app keyboard, sound and file transfer. As a service or boot task it reaches UAC and the lock screen too",
       "flags": ["O:선택 (일반 · 관리자 · 서비스)", "O:선택", "O", "O", "O", "X:업데이트 확인만", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^RemoteNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "RemoteNow", "exe": "RemoteNow.exe", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/RemoteNow/",
-      "mobile": { "package": "com.namu.remotenow", "apk": "^RemoteNow-[\\d.]+\\.apk$" }
+      "install": { "type": "setup", "asset": "^FarHand-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "FarHand", "exe": "FarHand.exe", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/FarHand/",
+      "mobile": { "package": "com.namu.remotenow", "apk": "^FarHand-[\\d.]+\\.apk$" },
+      "was": [{"name": "RemoteNow", "key": "RemoteNow", "exe": "RemoteNow.exe"}]
     },
     {
-      "id": "ReNow", "name": "ReNow", "repo": "kgy9948/ReNow", "color": "#E8333B", "group": "pc",
+      "id": "ReNow", "name": "Rewynd", "repo": "kgy9948/Rewynd", "color": "#CF2B4E", "group": "pc",
       "desc": "방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기", "descEn": "A replay recorder that saves the moment you just missed",
       "flags": ["X", "O", "O", "O", "O", "O", "O", "X", "X"],
-      "install": { "type": "setup", "asset": "^ReNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "ReNow", "exe": "ReNow.exe", "autorunArgs": "--tray"
+      "install": { "type": "setup", "asset": "^Rewynd-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "Rewynd", "exe": "Rewynd.exe", "autorunArgs": "--tray",
+      "site": "https://kgy9948.github.io/Rewynd/",
+      "was": [{"name": "ReNow", "key": "ReNow", "exe": "ReNow.exe"}]
     },
     {
-      "id": "DeckNow", "name": "DeckNow", "repo": "kgy9948/DeckNow", "color": "#7A66F2", "group": "pc",
+      "id": "DeckNow", "name": "TapDeck", "repo": "kgy9948/TapDeck", "color": "#8A35BF", "group": "pc",
       "desc": "태블릿 · 폰을 PC 의 컨트롤 데크로 (PC 호스트)", "descEn": "Your tablet or phone as a control deck for your PC (PC host)",
       "flags": ["X:가상 모니터 드라이버 설치 때만", "O", "O", "O", "O", "O", "O", "X", "X"],
-      "install": { "type": "setup", "asset": "^DeckNow-[\\d.]+-Setup\\.exe$", "args": "/S /noextra" },
-      "key": "DeckNow", "exe": "DeckNow.exe", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/DeckNow/",
-      "mobile": { "package": "com.pclink.companion", "apk": "^DeckNow-[\\d.]+\\.apk$" }
+      "install": { "type": "setup", "asset": "^TapDeck-[\\d.]+-Setup\\.exe$", "args": "/S /noextra" },
+      "key": "TapDeck", "exe": "TapDeck.exe", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/TapDeck/",
+      "mobile": { "package": "com.pclink.companion", "apk": "^TapDeck-[\\d.]+\\.apk$" },
+      "was": [{"name": "DeckNow", "key": "DeckNow", "exe": "DeckNow.exe"}]
     },
     {
-      "id": "ClaNotiNow", "name": "ClaNotiNow", "repo": "kgy9948/ClaNotiNow", "color": "#2FA866", "group": "pc",
+      "id": "ClaNotiNow", "name": "PingMen", "repo": "kgy9948/PingMen", "color": "#2C7A2E", "group": "pc",
       "desc": "Claude Code 가 일을 마치면 폰으로 알림 (PC 연결 프로그램)", "descEn": "A phone alert when Claude Code is done (PC side)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "exe", "asset": "^ClaNotiNow\\.exe$", "args": "mode installed" },
+      "install": { "type": "exe", "asset": "^PingMen\\.exe$", "args": "mode installed" },
       "uninstallArgs": "uninstall --quiet",
-      "key": "ClaNotiNow", "exe": "ClaNotiNow.exe",
-      "mobile": { "package": "com.namulabs.clanotinow", "apk": "^ClaNotiNow-[\\d.]+\\.apk$" }
+      "key": "PingMen", "exe": "PingMen.exe",
+      "mobile": { "package": "com.namulabs.clanotinow", "apk": "^PingMen-[\\d.]+\\.apk$" },
+      "site": "https://kgy9948.github.io/PingMen/",
+      "was": [{"name": "ClaNotiNow", "key": "ClaNotiNow", "exe": "ClaNotiNow.exe"}]
     },
     {
-      "id": "AlarmNow", "name": "AlarmNow", "repo": "kgy9948/AlarmNow", "color": "#F2A505", "group": "pc",
+      "id": "AlarmNow", "name": "WakeMesh", "repo": "kgy9948/WakeMesh", "color": "#8A35BF", "group": "pc",
       "desc": "PC 알람을 폰 · 워치 · 연결된 기기에서도 같이 울림 (하나만 · 고른 것 · 전부, 어디서 꺼도 전부 멈춤)", "descEn": "PC alarms that also ring on your phone, watch and devices (one, some or all; dismiss anywhere stops all)",
       "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^AlarmNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "AlarmNow", "exe": "AlarmNow.exe", "cli": "AlarmNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/AlarmNow/",
-      "mobile": { "package": "com.namulabs.alarmnow", "apk": "^AlarmNow-[\\d.]+\\.apk$" }
+      "install": { "type": "setup", "asset": "^WakeMesh-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "WakeMesh", "exe": "WakeMesh.exe", "cli": "WakeMesh", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/WakeMesh/",
+      "mobile": { "package": "com.namulabs.alarmnow", "apk": "^WakeMesh-[\\d.]+\\.apk$" },
+      "was": [{"name": "AlarmNow", "key": "AlarmNow", "exe": "AlarmNow.exe", "cli": "AlarmNow"}]
     },
     {
-      "id": "NetNow", "name": "NetNow", "repo": "kgy9948/NetNow", "color": "#6CA81C", "group": "pc",
+      "id": "NetNow", "name": "FireGuard", "repo": "kgy9948/FireGuard", "color": "#3647C9", "group": "pc",
       "desc": "방화벽 상태 · 어떤 프로그램이 어떤 포트를 쓰는지 · 방화벽 규칙 관리 (추가 · 수정 · 삭제)", "descEn": "Firewall status, which program uses which port, and firewall rule management",
       "flags": ["O:규칙을 바꿀 때", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^NetNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "NetNow", "exe": "NetNow.exe", "cli": "NetNow", "site": "https://kgy9948.github.io/NetNow/"
+      "install": { "type": "setup", "asset": "^FireGuard-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "FireGuard", "exe": "FireGuard.exe", "cli": "FireGuard", "site": "https://kgy9948.github.io/FireGuard/",
+      "was": [{"name": "NetNow", "key": "NetNow", "exe": "NetNow.exe", "cli": "NetNow"}]
     },
     {
-      "id": "ControlNow", "name": "ControlNow", "repo": "kgy9948/ControlNow", "color": "#9B4DFF", "group": "pc",
-      "desc": "게임 컨트롤러로 PC 를 조작 — 마우스 · 키 · 매크로 · 볼륨 · ReNow · DeckNow", "descEn": "Control the PC with a game controller — mouse, keys, macros, volume, ReNow, DeckNow",
+      "id": "ControlNow", "name": "GripOn", "repo": "kgy9948/GripOn", "color": "#5146C4", "group": "pc",
+      "desc": "게임 컨트롤러로 PC 를 조작 — 마우스 · 키 · 매크로 · 볼륨 · Rewynd · TapDeck", "descEn": "Control the PC with a game controller — mouse, keys, macros, volume, Rewynd, TapDeck",
       "flags": ["X", "O:선택", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^ControlNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/ControlNow/"
+      "install": { "type": "setup", "asset": "^GripOn-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "GripOn", "exe": "GripOn.exe", "cli": "GripOn", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/GripOn/",
+      "was": [{"name": "ControlNow", "key": "ControlNow", "exe": "ControlNow.exe", "cli": "ControlNow"}]
     },
     {
-      "id": "NoVRC", "name": "NoVRC", "repo": "kgy9948/NoVRC", "color": "#E03A4A", "group": "pc",
+      "id": "NoVRC", "name": "NoVRC", "repo": "kgy9948/NoVRC", "color": "#0B7470", "group": "pc",
       "desc": "VRChat 차단 — 켜면 끄고, 설치되면 지우고, 완전히 삭제. VR 실행 프로그램 · VRChat 애드온 · VCC · ALCOM · Unity 도 함께 막기", "descEn": "Block VRChat — close it, remove installs, wipe it completely. Can also block VR runtimes, VRChat add-ons, VCC, ALCOM and Unity",
       "flags": ["O:선택 (관리자 모드)", "O", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^NoVRC-[\\d.]+-Setup\\.exe$", "args": "/S" },
       "key": "NoVRC", "exe": "NoVRC.exe", "cli": "NoVRC", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/NoVRC/"
     },
     {
-      "id": "GOptiNow", "name": "GOptiNow", "repo": "kgy9948/GOptiNow", "color": "#3B4FF0", "group": "pc",
+      "id": "GOptiNow", "name": "GameSup", "repo": "kgy9948/GameSup", "color": "#147A52", "group": "pc",
       "desc": "게임 최적화 설정 34가지(일반 · 시스템 · 보안 · UAC)를 지금 값 · 권장 값 · 위험도와 함께 바꾸고 전부 되돌리기, 게임 프로필(우선순위 · 코어 · 전원) · 메모리 관리", "descEn": "34 game optimization settings (general, system, security and UAC) with current and recommended values and risk, all revertible; game profiles (priority, cores, power) and memory management",
       "flags": ["O:필수", "X", "O", "O", "O", "O", "O", "O", "O"],
-      "install": { "type": "setup", "asset": "^GOptiNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "GOptiNow", "exe": "GOptiNow.exe", "cli": "GOptiNow", "site": "https://kgy9948.github.io/GOptiNow/"
+      "install": { "type": "setup", "asset": "^GameSup-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "GameSup", "exe": "GameSup.exe", "cli": "GameSup", "site": "https://kgy9948.github.io/GameSup/",
+      "was": [{"name": "GOptiNow", "key": "GOptiNow", "exe": "GOptiNow.exe", "cli": "GOptiNow"}]
     },
     {
-      "id": "TaskNow", "name": "TaskNow", "repo": "kgy9948/TaskNow", "color": "#0FB5D0", "group": "mobile",
+      "id": "TaskNow", "name": "TapCare", "repo": "kgy9948/TapCare", "color": "#6B3FD4", "group": "mobile",
       "desc": "휴대폰 관리: 배터리 먹는 앱 · 무거운 앱 · 파일 · 메모리 (Android)", "descEn": "Phone manager: battery drainers, heavy apps and files, memory (Android)",
       "flags": ["X", "X", "X", "X", "X", "X", "X", "X", "X"],
       "install": { "type": "mobile" },
-      "mobile": { "package": "com.namulabs.tasknow", "apk": "^TaskNow-[\\d.]+\\.apk$" }
+      "mobile": { "package": "com.namulabs.tasknow", "apk": "^TapCare-[\\d.]+\\.apk$" },
+      "site": "https://kgy9948.github.io/TapCare/"
     },
     {
-      "id": "ShareNow", "name": "ShareNow", "repo": "kgy9948/ShareNow", "color": "#2F7FEA", "group": "pc",
+      "id": "ShareNow", "name": "PassOver", "repo": "kgy9948/PassOver", "color": "#3647C9", "group": "pc",
       "desc": "어떤 기기든 주고받기 — 파일 · 글 · 클립보드를 QR · 링크 · 웹 · Wi-Fi · 블루투스로, 받는 쪽은 앱이 없어도", "descEn": "Send files, text and your clipboard to any device by QR, link, web, Wi-Fi or Bluetooth; no app needed on the other side",
       "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^ShareNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "ShareNow", "exe": "ShareNow.exe", "site": "https://kgy9948.github.io/ShareNow/",
-      "mobile": { "package": "com.namulabs.sharenow", "apk": "^ShareNow-[\\d.]+\\.apk$" }
+      "install": { "type": "setup", "asset": "^PassOver-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "PassOver", "exe": "PassOver.exe", "site": "https://kgy9948.github.io/PassOver/",
+      "mobile": { "package": "com.namulabs.sharenow", "apk": "^PassOver-[\\d.]+\\.apk$" },
+      "was": [{"name": "ShareNow", "key": "ShareNow", "exe": "ShareNow.exe"}]
     },
     {
-      "id": "PlayNow", "name": "PlayNow", "repo": "kgy9948/PlayNow", "color": "#E84A9A", "group": "pc",
+      "id": "PlayNow", "name": "CouchOn", "repo": "kgy9948/CouchOn", "color": "#B62779", "group": "pc",
       "desc": "원격 플레이 · 휴대용 게임기를 위한 PC 콘솔 홈 — 게임패드 메뉴 · 한글 화상 키보드 · 키 맵핑, Sunshine · Apollo · Parsec 감지, 잠금 화면부터", "descEn": "A PC console home for remote play and handhelds — gamepad menus, on-screen keyboard and key mapping; detects Sunshine, Apollo and Parsec; works from the lock screen",
       "flags": ["O:선택", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^PlayNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "PlayNow", "exe": "PlayNow.exe", "cli": "PlayNow", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/PlayNow/"
+      "install": { "type": "setup", "asset": "^CouchOn-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "CouchOn", "exe": "CouchOn.exe", "cli": "CouchOn", "autorunArgs": "--tray", "site": "https://kgy9948.github.io/CouchOn/",
+      "was": [{"name": "PlayNow", "key": "PlayNow", "exe": "PlayNow.exe", "cli": "PlayNow"}]
     },
     {
       "id": "PlayNowStream",
-      "name": "PlayNow Stream",
-      "repo": "kgy9948/PlayNowStream",
-      "color": "#C64BC8",
+      "name": "CouchOn Stream",
+      "repo": "kgy9948/CouchOnStream",
+      "color": "#B62779",
       "group": "pc",
       "zone": "arcade",
       "desc": "런처 없이 게임 스트리밍만 — 이 PC 를 휴대폰 · 다른 PC 로 공유하고, 다른 PC 의 게임을 여기서 플레이 (밖에서도 연결)",
@@ -193,81 +215,91 @@
       ],
       "install": {
         "type": "setup",
-        "asset": "^PlayNowStream-[\\d.]+-Setup\\.exe$",
+        "asset": "^CouchOnStream-[\\d.]+-Setup\\.exe$",
         "args": "/S"
       },
-      "key": "PlayNowStream",
-      "exe": "PlayNowStream.exe",
-      "cli": "PlayNowStream",
+      "key": "CouchOnStream",
+      "exe": "CouchOnStream.exe",
+      "cli": "CouchOnStream",
       "autorunArgs": "--tray",
-      "site": "https://kgy9948.github.io/PlayNowStream/"
+      "site": "https://kgy9948.github.io/CouchOnStream/",
+      "was": [{"name": "PlayNowStream", "key": "PlayNowStream", "exe": "PlayNowStream.exe", "cli": "PlayNowStream"}]
     },
     {
-      "id": "MapNow", "name": "MapNow", "repo": "kgy9948/MapNow", "color": "#3E6FF2", "group": "pc",
+      "id": "MapNow", "name": "SwiftHaul", "repo": "kgy9948/SwiftHaul", "color": "#0A6FB8", "group": "pc",
       "desc": "탐색기보다 빠른 파일 복사 · 이동 — SSD · HDD 를 알아보고, 기다리지 않고, 검증 · 대기열 · 끌어서 놓기 대체 (CLI 지원)", "descEn": "File copy and move that beats Explorer: disk-aware, no waiting, with verification, a queue and optional drag-and-drop replacement (CLI)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^MapNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "MapNow", "exe": "MapNow.exe", "cli": "MapNow", "site": "https://kgy9948.github.io/MapNow/",
+      "install": { "type": "setup", "asset": "^SwiftHaul-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "SwiftHaul", "exe": "SwiftHaul.exe", "cli": "SwiftHaul", "site": "https://kgy9948.github.io/SwiftHaul/",
       "modify": [
         { "label": "탐색기 오른쪽 클릭 · 보내기 · 끌기 메뉴", "on": "shell on", "off": "shell off", "status": "shell status" },
         { "label": "끌어서 놓기를 MapNow 가 맡기", "on": "shell dragdrop on", "off": "shell dragdrop off", "status": "shell dragdrop status" }
-      ]
+      ],
+      "was": [{"name": "MapNow", "key": "MapNow", "exe": "MapNow.exe", "cli": "MapNow"}]
     },
     {
-      "id": "EditNow", "name": "EditNow", "repo": "kgy9948/EditNow", "color": "#E4577A", "group": "pc",
+      "id": "EditNow", "name": "CutSmith", "repo": "kgy9948/CutSmith", "color": "#B62779", "group": "pc",
       "desc": "지금 선 중심의 영상 편집기 — 간단한 컷(Cuts) · 트랙, 멀티캠, 말소리 자동 자막, 화면 녹화(Edits) · 크로마키와 효과(Acts), 원본 화질 그대로 내보내기, GPU 가속 (CLI 지원)", "descEn": "Video editor built around the Now line: quick cuts (Cuts), tracks, multicam, captions from speech and screen recording (Edits), chroma key and effects (Acts), original-quality export, GPU acceleration (CLI)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^EditNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "EditNow", "exe": "EditNow.exe", "cli": "EditNow", "site": "https://kgy9948.github.io/EditNow/"
+      "install": { "type": "setup", "asset": "^CutSmith-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "CutSmith", "exe": "CutSmith.exe", "cli": "CutSmith", "site": "https://kgy9948.github.io/CutSmith/",
+      "was": [{"name": "EditNow", "key": "EditNow", "exe": "EditNow.exe", "cli": "EditNow"}]
     },
     {
-      "id": "PinbNow", "name": "PinbNow", "repo": "kgy9948/PinbNow", "color": "#FF7A2F", "group": "pc",
+      "id": "PinbNow", "name": "JustPin", "repo": "kgy9948/JustPin", "color": "#BE3B1F", "group": "pc",
       "desc": "밤 장터 핀볼 — 한 화면에 다 보이는 새 테이블, 임무 · 멀티볼 · 연습, 키보드와 게임패드", "descEn": "Night-market pinball: a brand-new table in one view, missions, multiball and practice, with keyboard or gamepad",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^PinbNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "PinbNow", "exe": "PinbNow.exe", "site": "https://kgy9948.github.io/PinbNow/"
+      "install": { "type": "setup", "asset": "^JustPin-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "JustPin", "exe": "JustPin.exe", "site": "https://kgy9948.github.io/JustPin/",
+      "was": [{"name": "PinbNow", "key": "PinbNow", "exe": "PinbNow.exe"}]
     },
     {
-      "id": "StackNow", "name": "StackNow", "repo": "kgy9948/StackNow", "color": "#C27A2C", "group": "pc", "zone": "arcade",
+      "id": "StackNow", "name": "JustStack", "repo": "kgy9948/JustStack", "color": "#C74B0A", "group": "pc", "zone": "arcade",
       "desc": "결을 이어 녹이는 낙하 블록 퍼즐 — 고정 모드 넷 × 모드 여덟 · PC 와 폰끼리 대전 · 다시 보기 (Windows + Android)", "descEn": "Falling-block puzzle about joining grain: four piece sets with eight modes each, PC vs phone matches and replays (Windows + Android)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^StackNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "StackNow", "exe": "StackNow.exe", "site": "https://kgy9948.github.io/StackNow/",
-      "mobile": { "package": "com.namulabs.stacknow", "apk": "^StackNow-[\\d.]+\\.apk$" }
+      "install": { "type": "setup", "asset": "^JustStack-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "JustStack", "exe": "JustStack.exe", "site": "https://kgy9948.github.io/JustStack/",
+      "mobile": { "package": "com.namulabs.stacknow", "apk": "^JustStack-[\\d.]+\\.apk$" },
+      "was": [{"name": "StackNow", "key": "StackNow", "exe": "StackNow.exe"}]
     },
     {
-      "id": "DNCNow", "name": "DNCNow", "repo": "kgy9948/DNCNow", "color": "#C43AA6", "group": "pc", "zone": "rec",
+      "id": "DNCNow", "name": "DropIn", "repo": "kgy9948/DropIn", "color": "#D1364A", "group": "pc", "zone": "rec",
       "desc": "링크로 영상 · 음원을 받고, 가진 파일은 MP3 · MP4 · WAV · OGG 등으로 변환", "descEn": "Get video and audio from links, and convert files to MP3, MP4, WAV, OGG and more",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
-      "install": { "type": "setup", "asset": "^DNCNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "DNCNow", "exe": "DNCNow.exe", "cli": "DNCNow", "site": "https://kgy9948.github.io/DNCNow/"
+      "install": { "type": "setup", "asset": "^DropIn-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "DropIn", "exe": "DropIn.exe", "cli": "DropIn", "site": "https://kgy9948.github.io/DropIn/",
+      "was": [{"name": "DNCNow", "key": "DNCNow", "exe": "DNCNow.exe", "cli": "DNCNow"}]
     },
     {
-      "id": "RhythmNow", "name": "RhythmNow", "repo": "kgy9948/RhythmNow", "color": "#5C8F0C", "group": "pc", "zone": "arcade",
+      "id": "RhythmNow", "name": "RhyMiX", "repo": "kgy9948/RhyMiX", "color": "#BE3B1F", "group": "pc", "zone": "arcade",
       "desc": "한 곡 안에서 화면이 열두 가지로 바뀌는 4키 리듬게임, 내 음악으로 악보 만들기", "descEn": "A four-key rhythm game with twelve views in one song, plus an editor for your own music",
       "flags": ["X", "X", "O", "O", "O", "X", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^RhythmNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "RhythmNow", "exe": "RhythmNow.exe"
+      "install": { "type": "setup", "asset": "^RhyMiX-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "RhyMiX", "exe": "RhyMiX.exe",
+      "site": "https://kgy9948.github.io/RhyMiX/",
+      "was": [{"name": "RhythmNow", "key": "RhythmNow", "exe": "RhythmNow.exe"}]
     },
     {
-      "id": "ShootNow", "name": "ShootNow", "repo": "kgy9948/ShootNow", "color": "#2447C8", "group": "pc", "zone": "arcade",
+      "id": "ShootNow", "name": "JustShoot", "repo": "kgy9948/JustShoot", "color": "#B25406", "group": "pc", "zone": "arcade",
       "desc": "빼앗긴 하늘 도시 테세라를 되찾는 1인칭 슈팅 — 총 40종 · 근접 무기 20종, 스토리 · 디펜스 · 데스매치 · 팀 매치 · 멀티", "descEn": "A first-person shooter about taking back a sky city: 40 guns, 20 melee weapons, story, defense, deathmatch, teams and multiplayer",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^ShootNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "ShootNow", "exe": "ShootNow.exe", "site": "https://kgy9948.github.io/ShootNow/"
+      "install": { "type": "setup", "asset": "^JustShoot-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "JustShoot", "exe": "JustShoot.exe", "site": "https://kgy9948.github.io/JustShoot/",
+      "was": [{"name": "ShootNow", "key": "ShootNow", "exe": "ShootNow.exe"}]
     },
     {
-      "id": "HarborNow", "name": "HarborNow", "repo": "kgy9948/HarborNow", "color": "#1F6FA8", "group": "pc", "zone": "arcade",
+      "id": "HarborNow", "name": "JustHarbor", "repo": "kgy9948/JustHarbor", "color": "#C74B0A", "group": "pc", "zone": "arcade",
       "desc": "등대 빛을 돌려 어두운 바다의 배를 항구로 데려오는 게임", "descEn": "Turn the lighthouse beam and bring ships home across a dark sea",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "X"],
-      "install": { "type": "setup", "asset": "^HarborNow-[\\d.]+-Setup\\.exe$", "args": "/S" },
-      "key": "HarborNow", "exe": "HarborNow.exe", "site": "https://kgy9948.github.io/HarborNow/"
+      "install": { "type": "setup", "asset": "^JustHarbor-[\\d.]+-Setup\\.exe$", "args": "/S" },
+      "key": "JustHarbor", "exe": "JustHarbor.exe", "site": "https://kgy9948.github.io/JustHarbor/",
+      "was": [{"name": "HarborNow", "key": "HarborNow", "exe": "HarborNow.exe"}]
     },
     {
       "id": "TINP",
       "name": "TINP",
       "repo": "kgy9948/TINP",
-      "color": "#22C3E6",
+      "color": "#B25406",
       "group": "pc",
       "zone": "arcade",
       "desc": "모드 없이 바닐라 마인크래프트(Java 26.3 · 26.4)에서 하는 FPS. 무기 229종 · 스킬 162종 · 맵 59종 · 봇",
@@ -300,17 +332,18 @@
       "site": "https://kgy9948.github.io/TINP/"
     },
     {
-      "id": "RealCam", "name": "RealCam", "repo": "kgy9948/RealCam", "color": "#F2601A", "group": "mobile",
+      "id": "RealCam", "name": "RawEye", "repo": "kgy9948/RawEye", "color": "#CF2B4E", "group": "mobile",
       "desc": "AI 보정 없이 찍힌 그대로 남기는 카메라 (Android)", "descEn": "A camera that keeps it as shot, no AI retouching (Android)",
       "flags": ["X", "X", "X", "X", "X", "O", "X", "X", "X"],
       "install": { "type": "mobile" },
-      "mobile": { "package": "dev.procam", "apk": "^RealCam-[\\d.]+\\.apk$" }
+      "mobile": { "package": "dev.procam", "apk": "^RawEye-[\\d.]+\\.apk$" },
+      "site": "https://kgy9948.github.io/RawEye/"
     },
     {
       "id": "PlayNowStreamAndroid",
-      "name": "PlayNow Stream Android",
-      "repo": "kgy9948/PlayNowAndroid",
-      "color": "#C64BC8",
+      "name": "CouchOn Stream Android",
+      "repo": "kgy9948/CouchOnAndroid",
+      "color": "#B62779",
       "group": "mobile",
       "desc": "게임 스트리밍만 (Android) — 런처 없이 PC 게임을 폰 · 태블릿에서, 밖에서도 연결",
       "descEn": "Game streaming only (Android): play your PC's games on a phone or tablet without a launcher, also from outside",
@@ -328,29 +361,29 @@
       "install": {
         "type": "mobile"
       },
-      "site": "https://kgy9948.github.io/PlayNowStream/",
+      "site": "https://kgy9948.github.io/CouchOnStream/",
       "mobile": {
         "package": "com.namulabs.playnow.stream",
-        "apk": "^PlayNow-Stream-[\\d.]+(-preview)?-arm64-v8a\\.apk$"
+        "apk": "^CouchOn-Stream-[\\d.]+(-preview)?-arm64-v8a\\.apk$"
       }
     },
     {
-      "id": "PlayNowAndroid", "name": "PlayNow Android", "repo": "kgy9948/PlayNowAndroid", "color": "#E84A9A", "group": "mobile",
-      "desc": "게임 중심 홈 런처 + PC 스트리밍 (Android) — 컨트롤러 조작 · 8가지 홈 화면 · 터치 게임패드 · 두 번째 기기를 게임패드로 · 듀얼 화면과 TV · PlayNow Host 자동 연결 · 네 가지 판 (Duo · AllTimes · Compact · Stream)",
-      "descEn": "A game-first home launcher with PC streaming (Android) — controller navigation, 8 home layouts, touch gamepad, a second device as a gamepad, dual screens and TV, auto-connect to PlayNow Host · four editions (Duo · AllTimes · Compact · Stream)",
+      "id": "PlayNowAndroid", "name": "CouchOn Android", "repo": "kgy9948/CouchOnAndroid", "color": "#B62779", "group": "mobile",
+      "desc": "게임 중심 홈 런처 + PC 스트리밍 (Android) — 컨트롤러 조작 · 8가지 홈 화면 · 터치 게임패드 · 두 번째 기기를 게임패드로 · 듀얼 화면과 TV · StreamOn 자동 연결 · 네 가지 판 (Duo · AllTimes · Compact · Stream)",
+      "descEn": "A game-first home launcher with PC streaming (Android) — controller navigation, 8 home layouts, touch gamepad, a second device as a gamepad, dual screens and TV, auto-connect to StreamOn · four editions (Duo · AllTimes · Compact · Stream)",
       "flags": ["X", "X", "X", "X", "X", "O", "O", "O", "X"],
       "install": { "type": "mobile" },
-      "site": "https://github.com/kgy9948/PlayNowAndroid",
+      "site": "https://github.com/kgy9948/CouchOnAndroid",
       "mobile": {
-        "package": "com.namulabs.playnow", "apk": "^PlayNow-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+        "package": "com.namulabs.playnow", "apk": "^CouchOn-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
         "editions": [
-          { "id": "duo", "name": "PlayNow Duo", "package": "com.namulabs.playnow", "apk": "^PlayNow-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+          { "id": "duo", "name": "CouchOn Duo", "package": "com.namulabs.playnow", "apk": "^CouchOn-(Duo-)?[\\d.]+(-preview)?-arm64-v8a\\.apk$",
             "desc": "기본 · 모든 기능 (게임 런처 + 듀얼 화면 · TV)", "descEn": "Default · everything (game launcher + dual screens · TV)" },
-          { "id": "alltimes", "name": "PlayNow AllTimes", "package": "com.namulabs.playnow.alltimes", "apk": "^PlayNow-AllTimes-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+          { "id": "alltimes", "name": "CouchOn AllTimes", "package": "com.namulabs.playnow.alltimes", "apk": "^CouchOn-AllTimes-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
             "desc": "게임 런처 (듀얼 화면 없음)", "descEn": "Game launcher (no dual screens)" },
-          { "id": "compact", "name": "PlayNow Compact", "package": "com.namulabs.playnow.compact", "apk": "^PlayNow-Compact-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+          { "id": "compact", "name": "CouchOn Compact", "package": "com.namulabs.playnow.compact", "apk": "^CouchOn-Compact-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
             "desc": "일반 앱 (런처 · 듀얼 화면 없음)", "descEn": "Plain app (no launcher, no dual screens)" },
-          { "id": "stream", "name": "PlayNow Stream", "package": "com.namulabs.playnow.stream", "apk": "^PlayNow-Stream-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
+          { "id": "stream", "name": "CouchOn Stream", "package": "com.namulabs.playnow.stream", "apk": "^CouchOn-Stream-[\\d.]+(-preview)?-arm64-v8a\\.apk$",
             "desc": "스트리밍만 (게임 라이브러리 · 런처 없음)", "descEn": "Streaming only (no game library, no launcher)" }
         ]
       }

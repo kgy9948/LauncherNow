@@ -123,5 +123,5 @@ internal fun AfterUpdateSettings() {
     Row(verticalAlignment = Alignment.CenterVertically) { Text(t("업데이트한 뒤 앱 실행", "Open apps after updating"), Modifier.weight(1f), color = p.text); Toggle(Updated.on) { Updated.saveOn(it) } }
     Text(t("앱 하나를 업데이트하면 바로 엽니다. 여러 앱이면 '열기' 목록을, 다른 화면을 보고 있으면 알림을 보여 줍니다.", "A single updated app opens right away. Several apps give you a list to open, and you get a notification if you're elsewhere."), fontSize = 12.sp, color = p.sub)
     var self by remember { mutableStateOf(AfterUpdate.on(ctx)) }
-    Row(verticalAlignment = Alignment.CenterVertically) { Text(t("LauncherNow 도 업데이트한 뒤 다시 켜기", "Reopen LauncherNow after its own update"), Modifier.weight(1f), color = p.text); Toggle(self) { self = it; AfterUpdate.setOn(ctx, it) } }
+    Row(verticalAlignment = Alignment.CenterVertically) { Text(t("NowDock 도 업데이트한 뒤 다시 켜기", "Reopen NowDock after its own update"), Modifier.weight(1f), color = p.text); Toggle(self) { self = it; AfterUpdate.setOn(ctx, it) } }
 }

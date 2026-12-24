@@ -217,7 +217,7 @@ namespace LauncherNow
         /// <summary>제거: 세계 폴더를 휴지통으로 (기록까지 되살릴 수 있게)</summary>
         public static void Remove(AppEntry a, McPlace p)
         {
-            if (!File.Exists(Path.Combine(p.WorldDir, Marker))) throw new IOException("LauncherNow 가 넣은 세계가 아니라서 지우지 않았습니다.");
+            if (!File.Exists(Path.Combine(p.WorldDir, Marker))) throw new IOException("NowDock 이 넣은 세계가 아니라서 지우지 않았습니다.");
             if (WorldOpen(p.WorldDir)) throw new IOException(I18n.F("{0} 세계가 열려 있습니다. 게임에서 나온 뒤 다시 해 주세요.", p.World));
             var op = new FileOp { func = 3, from = p.WorldDir + "\0", flags = 0x40 | 0x10 | 0x4 | 0x400 }; int r = SHFileOperation(ref op); if (r != 0 || Directory.Exists(p.WorldDir)) throw new IOException(I18n.F("세계를 휴지통으로 보내지 못했습니다 (코드 {0}).", r));
             Save(a, Places(a).Where(x => !string.Equals(x.WorldDir, p.WorldDir, StringComparison.OrdinalIgnoreCase))); Kit.Log(a.Id + " 제거: " + p.WorldDir);

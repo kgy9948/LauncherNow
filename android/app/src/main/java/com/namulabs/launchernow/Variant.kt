@@ -14,9 +14,9 @@ enum class Slot { Root, Header, Self, Apps, AppMore, PcCard, Settings, Wizard }
 
 /** 이름 · 저장소 · 색처럼 빌드마다 달라질 수 있는 것과 화면의 자리를 한데 모음. 기본값이 곧 LauncherNow */
 open class Variant {
-    open val name = "LauncherNow"
+    open val name = "NowDock"
     open val selfRepo = Store.SELF_REPO
-    open val selfApk = Regex("^LauncherNow-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE)
+    open val selfApk = Regex("^NowDock-[\\d.]+\\.apk$", RegexOption.IGNORE_CASE)
     open val light: Pal get() = Light
     open val dark: Pal get() = Dark
     /** 목록에서 뺄 실험실 기능 */

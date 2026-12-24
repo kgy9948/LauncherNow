@@ -1,5 +1,17 @@
 # LauncherNow 변경 내역
 
+## 1.10.0 · Android 1.8.0 (2026-12-25) — 새 이름 NowDock (옛 이름 LauncherNow) · New name: NowDock (formerly LauncherNow)
+- **이름이 NowDock 으로 바뀌었습니다** (옛 이름 LauncherNow). 설정 · 기록 · 설치한 앱은 그대로 이어집니다. 업데이트하면 바로 가기 이름도 함께 바뀝니다. 명령줄 이름은 `nowdock` 이고, `launchernow` 도 계속 됩니다
+- **앱 목록이 새 이름으로 나옵니다**: MemUp (MemNow), Rewynd (ReNow), PackRat (ZipNow) 등. 옛 이름으로 설치된 앱도 설치된 것으로 보이고, 업데이트하면 새 이름으로 이어집니다
+- 새 아이콘과 새 시작 애니메이션, 새 포인트 색
+- 다른 PC 의 LauncherNow 에서 내보낸 앱 목록도 그대로 가져옵니다
+
+---
+- **The app is now called NowDock** (formerly LauncherNow). Your settings, history and installed apps carry over, and the shortcuts are renamed when you update. The command is now `nowdock`; `launchernow` keeps working
+- **The app list shows the new names**: MemUp (MemNow), Rewynd (ReNow), PackRat (ZipNow) and the others. Apps installed under the old name are still recognised and continue under the new name when you update
+- New icon, new startup animation and a new accent colour
+- App lists exported from LauncherNow on another PC can still be imported
+
 ## 1.9.1 (2026-12-24) — 이름이 바뀐 앱 알아보기 · Apps that change their name
 - **이름이 바뀐 앱**: 앱의 이름이 나중에 바뀌어도, 옛 이름으로 설치된 것을 같은 앱으로 보여 주고 업데이트 · 실행 · 제거합니다. 앱 찾기 · 중복 검사, 앱 목록 가져오기, 검색, 명령줄도 두 이름을 모두 알아듣습니다
 - 고침: PlayNow Stream 을 설치해도 '설치 안 됨'으로 보이던 문제. 바로 가기와 로그인할 때 자동 실행도 제대로 알아봅니다

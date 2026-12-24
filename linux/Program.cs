@@ -17,7 +17,7 @@ namespace LauncherNow
         {
             Kit.Meta = new AppMeta
             {
-                Name = "LauncherNow", Repo = "kgy9948/LauncherNow", Brand = Color.FromArgb(0x4F, 0x6B, 0xFF), DescKo = "Now 시리즈 앱을 설치 · 업데이트 · 실행하는 런처", DescEn = "Install, update and open the Now apps", CanAutostart = true,
+                Name = "NowDock", OldNames = new[] { "LauncherNow" }, Repo = "kgy9948/NowDock", Brand = Color.FromArgb(0x14, 0x7A, 0x52), BrandDark = Color.FromArgb(0x1C, 0xAA, 0x72), DescKo = "Now 시리즈 앱을 설치 · 업데이트 · 실행하는 런처", DescEn = "Install, update and open the Now apps", CanAutostart = true,
                 UpdateKo = "런처만 새 버전으로 바뀝니다. 설치해 둔 Now 앱은 '내 앱'에서 따로 업데이트하세요.", UpdateEn = "Only the launcher is updated. Update your Now apps from 'My apps'.",
                 Boot = () => (BootScene.Light, BootScene.Dark, BootScene.Ms, BootScene.Parts),
             };
@@ -52,7 +52,7 @@ namespace LauncherNow
                     bool ok = Ops.Open(o, a.Skip(1).ToArray()); if (Cli.Json) Cli.JsonOut(MiniJson.O("id", o.Id, "opened", ok)); return ok ? 0 : 1;
                 case "export": Load(false).Wait(); string json = AppList.Export(); if (a.Count == 0) { Console.WriteLine(json); return 0; } File.WriteAllText(a[0], json); Cli.Out(I18n.F("앱 {0}개를 저장했습니다: {1}", LinuxApps.All.Count(x => x.Installed), a[0])); return 0;
                 case "import":
-                    if (a.Count == 0) { Cli.Err("목록 파일을 주세요 (launchernow export 로 만든 것)."); return 2; } Load(true).Wait(); var l = AppList.Read(File.ReadAllText(a[0]), out var unknown); foreach (var u in unknown) Cli.Out(u + ": " + I18n.T("리눅스 판이 없음 (건너뜀)")); var want = l.Select(x => x.a).Where(x => !x.Installed && x.Released).ToList(); if (want.Count == 0) { Cli.Out("새로 설치할 앱이 없습니다."); return 0; }
+                    if (a.Count == 0) { Cli.Err("목록 파일을 주세요 (nowdock export 로 만든 것)."); return 2; } Load(true).Wait(); var l = AppList.Read(File.ReadAllText(a[0]), out var unknown); foreach (var u in unknown) Cli.Out(u + ": " + I18n.T("리눅스 판이 없음 (건너뜀)")); var want = l.Select(x => x.a).Where(x => !x.Installed && x.Released).ToList(); if (want.Count == 0) { Cli.Out("새로 설치할 앱이 없습니다."); return 0; }
                     foreach (var x in want) Cli.Out("  " + x.Name); return Cli.Confirm(I18n.F("위 {0}개를 설치할까요?", want.Count)) ? Do(want.Select(x => x.Id).ToList(), "install", cts.Token, false) : 1;
             }
             return null;

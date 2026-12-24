@@ -554,7 +554,7 @@ namespace LauncherNow
             list.SetRows(rows);
             var head = new Panel { Dock = DockStyle.Top, Height = T.Fh(64), BackColor = t.Window };
             var hf = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, BackColor = t.Window };
-            Header(hf, "업데이트 기록", rows.Count == 0 ? "아직 기록이 없습니다." : "LauncherNow 로 한 설치 · 업데이트 · 제거 (최근 순)");
+            Header(hf, "업데이트 기록", rows.Count == 0 ? "아직 기록이 없습니다." : "NowDock 으로 한 설치 · 업데이트 · 제거 (최근 순)");
             head.Controls.Add(hf);
             var frame = new Panel { Dock = DockStyle.Fill, BackColor = t.Border, Padding = new Padding(1) };
             frame.Controls.Add(list);
@@ -609,7 +609,7 @@ namespace LauncherNow
             // 시작 · 처음 설정
             var st = new TCard("시작");
             bool on = Startup.On;
-            var run = new TCheck("Windows 에 로그인하면 LauncherNow 실행") { Checked = on };
+            var run = new TCheck("Windows 에 로그인하면 NowDock 실행") { Checked = on };
             var min = new TCheck("작업 표시줄로 내려 둔 채 시작") { Checked = Startup.Minimized, Enabled = on };
             run.CheckedChanged += (s, e) =>
             {
@@ -628,8 +628,8 @@ namespace LauncherNow
             var scope = new TSegment("모든 사용자 (Program Files)", "나만 (사용자 폴더)") { SelectedIndex = Ops.DefaultAllUsers ? 0 : 1 };
             scope.SelectedIndexChanged += (s, e) => Kit.Set("install.scope", scope.SelectedIndex == 0 ? "all" : "user");
             Row(c, "새로 설치할 위치", scope);
-            Full(c, Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 업데이트해도 요청은 한 번입니다. 관리자 권한이 꼭 필요한 앱(StoraNow · MemNow · QSetNow)은 어느 쪽이든 실행할 때 권한을 요청합니다."));
-            var au = new TCheck("LauncherNow 를 켤 때 업데이트가 있는 앱을 자동으로 업데이트") { Checked = Kit.GetBool("apps.autoupdate", false) };
+            Full(c, Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 업데이트해도 요청은 한 번입니다. 관리자 권한이 꼭 필요한 앱(SpaceUp · MemUp · QuickSup)은 어느 쪽이든 실행할 때 권한을 요청합니다."));
+            var au = new TCheck("NowDock 을 켤 때 업데이트가 있는 앱을 자동으로 업데이트") { Checked = Kit.GetBool("apps.autoupdate", false) };
             au.CheckedChanged += (s, e) => Kit.Set("apps.autoupdate", au.Checked);
             Full(c, au);
             var ar = new TCheck("업데이트한 뒤 앱 실행") { Checked = AfterUpdate.On };
@@ -643,13 +643,13 @@ namespace LauncherNow
 
             // 디스크 검사
             var ds = new TCard("앱 찾기 · 중복 검사");
-            Full(ds, Sub("모든 물리 디스크에서 Now 앱을 찾아, 등록이 빠진 설치본과 두 군데 이상 깔린 앱을 알려 줍니다. 읽기만 합니다. 명령줄: launchernow scan"));
+            Full(ds, Sub("모든 물리 디스크에서 Now 앱을 찾아, 등록이 빠진 설치본과 두 군데 이상 깔린 앱을 알려 줍니다. 읽기만 합니다. 명령줄: nowdock scan"));
             var dsb = new TButton("디스크 검사…", BtnKind.Normal); dsb.Click += (s, e) => OpenScan(); Full(ds, dsb);
             f.Controls.Add(ds);
 
             // 앱 목록 옮기기 (새 PC · 다시 설치)
             var mv = new TCard("앱 목록 옮기기");
-            Full(mv, Sub("설치한 Now 앱 목록을 파일로 저장해 두었다가, 새 PC 나 Windows 를 다시 설치한 뒤 한 번에 다시 설치합니다 (설정은 옮기지 않습니다). 명령줄: launchernow export · import"));
+            Full(mv, Sub("설치한 Now 앱 목록을 파일로 저장해 두었다가, 새 PC 나 Windows 를 다시 설치한 뒤 한 번에 다시 설치합니다 (설정은 옮기지 않습니다). 명령줄: nowdock export · import"));
             var ex = new TButton("목록 내보내기…", BtnKind.Normal);
             ex.Click += (s, e) => ExportList();
             var im = new TButton("목록 가져와서 설치…", BtnKind.Normal) { Margin = new Padding(T.Dpi(6), 0, 0, 0) };
@@ -708,7 +708,7 @@ namespace LauncherNow
                 else Banner(I18n.T("실험 기능을 모두 끄고 시스템 값을 원래대로 되돌렸습니다."), ("닫기", () => Banner(null), false));
             };
             Full(lab, L.Row(rv));
-            Full(lab, Sub("⚠ 표시는 Windows 설정(이 사용자의 레지스트리)을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · LauncherNow 제거 때 정확히 되돌립니다. 명령줄: launchernow labs revert"));
+            Full(lab, Sub("⚠ 표시는 Windows 설정(이 사용자의 레지스트리)을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · NowDock 제거 때 정확히 되돌립니다. 명령줄: nowdock labs revert"));
             f.Controls.Add(lab);
         }
 
@@ -720,7 +720,7 @@ namespace LauncherNow
                 + I18n.T("바꾸는 값:") + "\n" + I18n.T(tw.What) + "\n\n"
                 + I18n.T("지금 값 (켜기 전에 이 값을 저장해 둡니다):") + "\n" + now + "\n\n"
                 + I18n.T("생길 수 있는 문제:") + "\n" + I18n.T(tw.Risk) + "\n\n"
-                + I18n.T("되돌리는 법:") + "\n" + I18n.T(tw.Undo) + "\n" + I18n.T("설정 › 실험실 › '모두 되돌리기', LauncherNow 제거 때도 자동으로 되돌립니다 (포터블은 지우기 전에 '모두 되돌리기').");
+                + I18n.T("되돌리는 법:") + "\n" + I18n.T(tw.Undo) + "\n" + I18n.T("설정 › 실험실 › '모두 되돌리기', NowDock 제거 때도 자동으로 되돌립니다 (포터블은 지우기 전에 '모두 되돌리기').");
             return Dialogs.Confirm(owner, text, "이해했고 켭니다", "취소", true, I18n.T(tw.Name));
         }
 
@@ -750,7 +750,7 @@ namespace LauncherNow
         void ExportList()
         {
             if (!Catalog.Apps.Any(a => a.IsPc && a.Installed)) { Dialogs.Info(this, I18n.T("설치한 Now 앱이 없습니다.")); return; }
-            using (var d = new SaveFileDialog { Filter = "LauncherNow (*.json)|*.json", FileName = "NowApps-" + Environment.MachineName + "-" + DateTime.Now.ToString("yyyyMMdd") + ".json" })
+            using (var d = new SaveFileDialog { Filter = "NowDock (*.json)|*.json", FileName = "NowApps-" + Environment.MachineName + "-" + DateTime.Now.ToString("yyyyMMdd") + ".json" })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try { File.WriteAllText(d.FileName, AppList.Export(), new System.Text.UTF8Encoding(false)); Banner(I18n.F("앱 목록을 저장했습니다: {0}", Path.GetFileName(d.FileName)), ("닫기", () => Banner(null), false)); }
@@ -761,7 +761,7 @@ namespace LauncherNow
         async Task ImportList()
         {
             List<(AppEntry a, bool allUsers)> list; List<string> unknown;
-            using (var d = new OpenFileDialog { Filter = "LauncherNow (*.json)|*.json|*.*|*.*" })
+            using (var d = new OpenFileDialog { Filter = "NowDock (*.json)|*.json|*.*|*.*" })
             {
                 if (d.ShowDialog(this) != DialogResult.OK) return;
                 try { list = AppList.Read(File.ReadAllText(d.FileName), out unknown); }

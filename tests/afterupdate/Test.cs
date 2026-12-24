@@ -52,7 +52,7 @@ static class AfterTest
     /// <summary>화면 확인용: 결과 띠 (앱 하나 켬 · 게임 중이라 권함)</summary>
     static void Shots(string dir, string th)
     {
-        System.Windows.Forms.Application.EnableVisualStyles(); Kit.Meta.Name = "LauncherNow"; Kit.Meta.Brand = System.Drawing.Color.FromArgb(0x4F, 0x6B, 0xFF); Kit.Meta.ExtraThemes = true; Kit.Set("boot.anim", false);
+        System.Windows.Forms.Application.EnableVisualStyles(); Kit.Meta.Name = "NowDockTest"; Kit.Meta.Brand = System.Drawing.Color.FromArgb(0x14, 0x7A, 0x52); Kit.Meta.ExtraThemes = true; Kit.Set("boot.anim", false);
         
         {
             I18n.Init(th == "light" ? "ko" : "en"); Kit.Set("theme", th); Kit.ApplyTheme(); Catalog.LoadLocal(); DevShot.On = true; var f = new MainForm(); f.Show(); void Pump() { for (int i = 0; i < 40; i++) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(15); } } Pump();

@@ -39,7 +39,7 @@ namespace LauncherNow
         /// <summary>중복일 때 남겨 쓸 만한 것 (Windows 등록 → 실행 중 → 새 버전 순)</summary>
         public bool Main;
         public string KindText => I18n.T(Kind == FoundKind.Installed ? "설치됨" : Kind == FoundKind.Portable ? "포터블" : Kind == FoundKind.Copy ? "복사본" : Kind == FoundKind.Service ? "서비스용 사본" : Kind == FoundKind.Test ? "시험 설치" : Kind == FoundKind.Build ? "개발 빌드" : "임시 폴더 사본");
-        public string StateText { get { var l = new List<string>(); if (Registered) l.Add("Windows 에 등록됨"); else if (Kind == FoundKind.Installed && App.InstallType == "setup") l.Add("등록 안 됨"); if (Running) l.Add("실행 중"); if (LogonRun) l.Add("로그인하면 켜짐"); if (HasHost) l.Add("PlayNow Host 가 여기서 돎"); return string.Join(" · ", l.Select(I18n.T)); } }
+        public string StateText { get { var l = new List<string>(); if (Registered) l.Add("Windows 에 등록됨"); else if (Kind == FoundKind.Installed && App.InstallType == "setup") l.Add("등록 안 됨"); if (Running) l.Add("실행 중"); if (LogonRun) l.Add("로그인하면 켜짐"); if (HasHost) l.Add("StreamOn 이 여기서 돎"); return string.Join(" · ", l.Select(I18n.T)); } }
     }
 
     public sealed class ScanResult
@@ -60,7 +60,7 @@ namespace LauncherNow
             {
                 if (x.LogonRun) o.Add(I18n.F("로그인할 때 켜지는 것은 {0} 의 v{1} 입니다.", x.Dir, x.Version));
                 else if (x.Running) o.Add(I18n.F("지금 실행 중인 것은 {0} 의 v{1} 입니다.", x.Dir, x.Version));
-                if (x.HasHost) o.Add(I18n.F("PlayNow Host 와 짝지은 기기 정보가 {0} 에 있습니다. 이 폴더를 지우면 폰을 다시 짝지어야 합니다.", x.Dir));
+                if (x.HasHost) o.Add(I18n.F("StreamOn 과 짝지은 기기 정보가 {0} 에 있습니다. 이 폴더를 지우면 폰을 다시 짝지어야 합니다.", x.Dir));
             }
             return o;
         }

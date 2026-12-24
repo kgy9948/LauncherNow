@@ -85,7 +85,7 @@ namespace LauncherNow
             var l = apps as ICollection<AppEntry> ?? apps.ToList(); bool Eq(string s) => string.Equals(s, id, StringComparison.OrdinalIgnoreCase);
             return l.FirstOrDefault(x => Eq(x.Id)) ?? l.FirstOrDefault(x => Eq(x.Name) || Eq(x.Key)) ?? l.FirstOrDefault(x => x.Is(id));
         }
-        public const string RemoteUrl = "https://kgy9948.github.io/LauncherNow/catalog.json";
+        public const string RemoteUrl = "https://kgy9948.github.io/NowDock/catalog.json";
         public static List<AppEntry> Apps = new List<AppEntry>();
         public static string[] FlagNames = new string[9];
         public static event Action Changed;
@@ -135,7 +135,7 @@ namespace LauncherNow
             catch (Exception ex) { Kit.Log("카탈로그 받기 실패: " + ex.Message); }
         }
 
-        public const string IconBaseUrl = "https://kgy9948.github.io/LauncherNow/icons/";
+        public const string IconBaseUrl = "https://kgy9948.github.io/NowDock/icons/";
         static string IconCachePath(string id) => Path.Combine(Kit.DataDir, "icons", string.Concat((id ?? "").Where(char.IsLetterOrDigit)) + ".png");
 
         /// <summary>아이콘을 새로 받을 때마다 늘어남 (화면을 다시 그려야 하는지 가리는 데 씀)</summary>

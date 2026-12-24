@@ -81,11 +81,11 @@ fun newer(a: List<Int>?, b: List<Int>?): Boolean {
 }
 
 object Store {
-    const val CATALOG_URL = "https://kgy9948.github.io/LauncherNow/catalog.json"
+    const val CATALOG_URL = "https://kgy9948.github.io/NowDock/catalog.json"
     /** 사이트가 30분마다 만드는 모든 저장소의 최근 릴리스 목록 */
     const val RELEASES_URL = "https://kgy9948.github.io/releases.json"
-    const val ICON_URL = "https://kgy9948.github.io/LauncherNow/icons/"
-    const val SELF_REPO = "kgy9948/LauncherNow"
+    const val ICON_URL = "https://kgy9948.github.io/NowDock/icons/"
+    const val SELF_REPO = "kgy9948/NowDock"
     /** releases · progress 에서 LauncherNow 자신을 가리키는 키 */
     const val SELF = "self"
     private lateinit var p: SharedPreferences
@@ -336,7 +336,8 @@ object Store {
 
     internal suspend fun loadIcon(ctx: Context, id: String): Bitmap? = withContext(Dispatchers.IO) {
         val f = File(ctx.filesDir, "icons/$id.png")
-        if (f.exists() && System.currentTimeMillis() - f.lastModified() < 7 * 86400_000L) return@withContext BitmapFactory.decodeFile(f.path)
+        val mine = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).lastUpdateTime }.getOrDefault(0L)   // 런처를 업데이트한 뒤에는 새로 받음 (이름 · 아이콘이 바뀌었을 수 있음)
+        if (f.exists() && f.lastModified() > mine && System.currentTimeMillis() - f.lastModified() < 7 * 86400_000L) return@withContext BitmapFactory.decodeFile(f.path)
         runCatching {
             http.newCall(Request.Builder().url(ICON_URL + id + ".png").build()).execute().use { r ->
                 if (!r.isSuccessful) return@use null
@@ -449,7 +450,7 @@ object Store {
         val url = r.apkUrl ?: run { status = t("이 릴리스에는 안드로이드 앱(APK)이 없습니다", "This release has no Android app (APK)"); return null }
         if (progress.containsKey(key)) return null
         if (ask && Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for LauncherNow, then come back and tap again")
+            status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for NowDock, then come back and tap again")
             runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             return null
         }

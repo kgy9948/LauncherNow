@@ -79,7 +79,7 @@ fun FirstRunWizard() {
     val titles = listOf(t("모양", "Look"), t("앱 설치 허용", "Allow installs"), t("Now 앱 고르기", "Pick Now apps"), t("실험실", "Labs"), t("준비 끝", "All set"))
     val descs = listOf(
         t("테마와 언어를 고릅니다. 기본은 폰 설정을 따릅니다.", "Choose the theme and language. By default they follow the phone."),
-        t("LauncherNow 가 받은 Now 앱의 설치 화면을 열려면 Android 의 '이 출처의 앱 설치 허용'이 한 번 필요합니다.", "To open the install screen for Now apps it downloads, LauncherNow needs Android's 'Allow from this source' once."),
+        t("NowDock 이 받은 Now 앱의 설치 화면을 열려면 Android 의 '이 출처의 앱 설치 허용'이 한 번 필요합니다.", "To open the install screen for Now apps it downloads, NowDock needs Android's 'Allow from this source' once."),
         t("처음 쓸 Now 앱을 골라 두면 마치고 나서 차례로 설치 화면을 엽니다. 아무것도 고르지 않아도 됩니다.", "Pick the Now apps you want and their install screens open one by one when you finish. You don't have to pick any."),
         t("먼저 써 보는 실험 기능입니다. 모두 기본 꺼짐이고, 켜고 끄는 즉시 적용됩니다.", "Experimental features to try early. All are off by default and take effect as soon as you switch them."),
         t("고른 내용입니다. 설정에서 언제든 바꿀 수 있습니다.", "Here's what you chose. You can change any of it in Settings."),
@@ -141,7 +141,7 @@ fun FirstRunWizard() {
                         }
                     }
                     if (have.isNotEmpty()) Text(t("이미 설치됨: ", "Already installed: ") + have.joinToString(", "), fontSize = 12.sp, color = p.sub)
-                    Text(t("PC 앱은 PC 의 LauncherNow 로 설치하세요.", "Install PC apps with LauncherNow on the PC."), fontSize = 12.sp, color = p.sub)
+                    Text(t("PC 앱은 PC 의 NowDock 으로 설치하세요.", "Install PC apps with NowDock on the PC."), fontSize = 12.sp, color = p.sub)
                 }
                 3 -> Card(p) { Labs() }
                 else -> {
@@ -162,7 +162,7 @@ fun FirstRunWizard() {
                             Text(v, fontSize = 14.sp, color = p.text)
                         }
                     }
-                    Text(if (apps.isNotEmpty()) t("'시작하기'를 누르면 고른 앱의 설치 화면을 차례로 엽니다.", "'Get started' opens the install screen for each app you picked.") else t("'시작하기'를 누르면 LauncherNow 를 엽니다.", "'Get started' opens LauncherNow."), fontSize = 13.sp, color = p.sub)
+                    Text(if (apps.isNotEmpty()) t("'시작하기'를 누르면 고른 앱의 설치 화면을 차례로 엽니다.", "'Get started' opens the install screen for each app you picked.") else t("'시작하기'를 누르면 NowDock 을 엽니다.", "'Get started' opens NowDock."), fontSize = 13.sp, color = p.sub)
                     Text(t("이 마법사는 설정 › '처음 설정 다시…'로 언제든 다시 열 수 있습니다.", "You can open this wizard again any time with Settings › 'Run first-run setup again…'."), fontSize = 13.sp, color = p.sub)
                 }
             }

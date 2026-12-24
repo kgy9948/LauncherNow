@@ -26,6 +26,8 @@ namespace NowKit
         public string Title { get => _title ?? Name; set => _title = value; } string _title;
         public string License = "MIT";
         public Color Brand;
+        /// <summary>어두운 테마의 포인트 색 (정하면 Brand = 밝은 테마, 둘 다 섞지 않고 그대로 씀)</summary>
+        public Color BrandDark;
         public bool NeedsAdmin, ExtraThemes, Cli, SelfUpdate = true;
         /// <summary>업데이트 창에 나오는 이 앱만의 안내 (업데이트하는 동안 무엇이 멈추는지 · 언제 하면 좋은지)</summary>
         public string UpdateKo, UpdateEn;
@@ -278,12 +280,12 @@ namespace NowKit
             if (t.Chrome == Chrome.Modern)
             {
                 // 심플 테마: 포인트 색만 앱 색으로
-                var c = Meta.Brand;
-                t.Accent = t.Dark ? Mix(c, Color.White, 0.08) : Mix(c, Color.Black, 0.06);
+                bool own = !Meta.BrandDark.IsEmpty; var c = own && t.Dark ? Meta.BrandDark : Meta.Brand;
+                t.Accent = own ? c : t.Dark ? Mix(c, Color.White, 0.08) : Mix(c, Color.Black, 0.06);
                 t.AccentHover = Mix(t.Accent, Color.White, 0.12);
                 t.SidebarSel = t.Dark ? t.SidebarSel : Mix(c, Color.White, 0.88);
                 t.SidebarSelText = t.Dark ? Color.White : Mix(c, Color.Black, 0.15);
-                t.AccentText = Luma(t.Accent) > 0.62 ? Color.Black : Color.White;
+                t.AccentText = own ? t.Dark ? Color.FromArgb(0x10, 0x11, 0x14) : Color.White : Luma(t.Accent) > 0.62 ? Color.Black : Color.White;
             }
             t.Accent2 = t.Accent; t.Ctl = t.SubText; t.Marker = Mix(t.Surface, t.Accent, t.Dark ? 0.30 : 0.16);
             return t;

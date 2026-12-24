@@ -38,8 +38,8 @@ import kotlinx.coroutines.launch
 /** Now 앱 공통 '심플 라이트 · 심플 다크' (포인트 색만 LauncherNow 남색) */
 class Pal(val dark: Boolean, val window: Color, val surface: Color, val border: Color, val text: Color, val sub: Color, val accent: Color, val good: Color, val warn: Color)
 private fun c(rgb: Long) = Color(0xFF000000 or rgb)
-internal val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x4F6BFF), c(0x2EA043), c(0xD68C00))
-internal val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x6F86FF), c(0x46D17E), c(0xFFC14D))
+internal val Light = Pal(false, c(0xF5F6FA), c(0xFFFFFF), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x147A52), c(0x2EA043), c(0xD68C00))
+internal val Dark = Pal(true, c(0x111215), c(0x1B1C21), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x1CAA72), c(0x46D17E), c(0xFFC14D))
 internal val LocalPal = staticCompositionLocalOf { Dark }
 internal val Shape = RoundedCornerShape(16.dp)
 internal val Btn = RoundedCornerShape(11.dp)
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
             }
             val p = if (dark) Variant.cur.dark else Variant.cur.light
             CompositionLocalProvider(LocalPal provides p) {
-                val scheme = if (dark) darkColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
+                val scheme = if (dark) darkColorScheme(primary = p.accent, onPrimary = Color(0xFF101114), background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
                              else lightColorScheme(primary = p.accent, background = p.window, surface = p.window, onSurface = p.text, outline = p.border)
                 MaterialTheme(colorScheme = scheme) { Surface(Modifier.fillMaxSize(), color = p.window) { Variant.cur.Part(Slot.Root, null) { Screen(this) } } }
             }
@@ -105,7 +105,7 @@ private fun Screen(act: MainActivity) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(Variant.cur.name, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = p.text)
-                    Text(t("Now 시리즈 · RealCam 을 한곳에서 설치 · 업데이트", "Install and update the Now series and RealCam in one place"), fontSize = 13.sp, color = p.sub)
+                    Text(t("Now 시리즈 · RawEye 를 한곳에서 설치 · 업데이트", "Install and update the Now series and RawEye in one place"), fontSize = 13.sp, color = p.sub)
                 }
                 if (Store.loading) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
                 else TextButton(onClick = { scope.launch { Store.refresh(ctx, force = true) } }) { Text(t("새로 고침", "Refresh")) }
@@ -134,10 +134,10 @@ private fun Screen(act: MainActivity) {
             }
             if (Store.overlaps.isNotEmpty()) item { Overlaps() }
             items(mobile, key = { it.id }) { MobileCard(it) }
-            item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'LauncherNow 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from LauncherNow."), fontSize = 12.sp, color = p.sub) }
+            item { Text(t("앱은 GitHub 릴리스에서 직접 받습니다. 처음 설치할 때 'NowDock 에서 앱 설치 허용'을 한 번 켜야 합니다.", "Apps download straight from GitHub releases. The first install asks you to allow installs from NowDock."), fontSize = 12.sp, color = p.sub) }
         } else {
             items(pc, key = { it.id }) { a -> Variant.cur.Part(Slot.PcCard, a) { PcCard(a) } }
-            item { Text(t("PC 앱은 PC 의 LauncherNow 로 설치하세요. 여기서는 소개 페이지를 엽니다.", "Install PC apps with LauncherNow on the PC. Here you can open their pages."), fontSize = 12.sp, color = p.sub) }
+            item { Text(t("PC 앱은 PC 의 NowDock 으로 설치하세요. 여기서는 소개 페이지를 엽니다.", "Install PC apps with NowDock on the PC. Here you can open their pages."), fontSize = 12.sp, color = p.sub) }
         }
         item { Variant.cur.Part(Slot.Settings, null) { Settings() } }
     }
@@ -292,7 +292,7 @@ private fun SelfUpdate() {
     val cur = Store.installed[ctx.packageName]
     if (rel.apkUrl == null || !newer(rel.version, parseVersion(cur))) return
     Card(p) {
-        Text(t("LauncherNow 새 버전 ", "LauncherNow update ") + "v${rel.versionText}", fontWeight = FontWeight.Bold, color = p.text)
+        Text(t("NowDock 새 버전 ", "NowDock update ") + "v${rel.versionText}", fontWeight = FontWeight.Bold, color = p.text)
         val prog = Store.progress[Store.SELF]
         if (prog != null) LinearProgressIndicator(progress = { prog / 100f }, Modifier.fillMaxWidth())
         Button(onClick = { scope.launch { Store.install(ctx, Store.SELF, rel) } }, enabled = prog == null, shape = Btn) { Text(t("받아서 설치", "Download & install")) }
@@ -309,7 +309,7 @@ private fun SelfVersion() {
     val rel = Store.releases[Store.SELF]
     val upd = rel?.apkUrl != null && newer(rel.version, parseVersion(cur))
     val prog = Store.progress[Store.SELF]
-    Text(t("LauncherNow 업데이트", "LauncherNow updates"), fontWeight = FontWeight.Bold, color = p.text)
+    Text(t("NowDock 업데이트", "NowDock updates"), fontWeight = FontWeight.Bold, color = p.text)
     val line = when {
         Store.loading -> t("확인하는 중…", "Checking…")
         rel?.error != null -> t("확인하지 못했습니다: ", "Couldn't check: ") + rel.error
@@ -351,7 +351,7 @@ private fun Settings() {
         Labs()
         Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[LauncherNow Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }
+            OutlinedButton(onClick = { Store.openUrl(ctx, "mailto:kgy9948@naver.com?subject=" + android.net.Uri.encode("[NowDock Android]")) }, shape = Btn) { Text(t("이메일", "Email")) }
             OutlinedButton(onClick = { Store.openUrl(ctx, "https://x.com/daenamu_Labs") }, shape = Btn) { Text("X") }
             OutlinedButton(onClick = { Store.openUrl(ctx, "https://kgy9948.github.io/#support") }, shape = Btn) { Text(t("후원", "Support")) }
         }
@@ -388,7 +388,7 @@ private fun PurgeAll() {
                     Text(t("설정 · 기록도 함께 지워져 되돌릴 수 없습니다.", "Their settings and history go too. This can't be undone."), color = p.warn, fontSize = 13.sp)
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Checkbox(self, { self = it })
-                        Text(t("LauncherNow 도 맨 마지막에 지우기", "Remove LauncherNow too, last"))
+                        Text(t("NowDock 도 맨 마지막에 지우기", "Remove NowDock too, last"))
                     }
                 }
             },
@@ -410,8 +410,8 @@ internal fun labItems() = listOf(
         Triple("beta", t("🧪 베타(사전 릴리스) 받기", "🧪 Get betas (pre-releases)"), t("새 버전 확인 · 업데이트에 사전 릴리스도 넣습니다. 버그가 있을 수 있습니다.", "Includes pre-releases in update checks. They may have bugs.")),
         Triple("wifiOnly", t("🧪 Wi‑Fi 에서만 받기", "🧪 Download on Wi‑Fi only"), t("모바일 데이터 · 핫스팟처럼 요금이 드는 연결에서는 앱을 받지 않습니다.", "Doesn't download apps on metered connections such as mobile data or hotspots.")),
         Triple("compact", t("🧪 촘촘한 목록", "🧪 Compact list"), t("앱 카드에서 설명을 숨겨 한 화면에 더 많이 보여 줍니다.", "Hides descriptions on app cards to fit more on screen.")),
-        Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("LauncherNow 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from LauncherNow higher in the list (apps with updates stay on top).")),
-        Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("LauncherNow 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the LauncherNow icon to open your 4 most-used Now apps directly.")),
+        Triple("sortByUse", t("🧪 자주 여는 앱을 위로", "🧪 Most-opened apps first"), t("NowDock 에서 '열기'를 많이 누른 앱을 목록 위쪽에 둡니다 (업데이트가 있는 앱은 그대로 맨 위).", "Puts the apps you open most from NowDock higher in the list (apps with updates stay on top).")),
+        Triple("shortcuts", t("🧪 아이콘 바로 가기", "🧪 Icon shortcuts"), t("NowDock 아이콘을 길게 누르면 자주 여는 Now 앱 4개를 바로 열 수 있습니다.", "Long-press the NowDock icon to open your 4 most-used Now apps directly.")),
 ).filter { it.first !in Variant.cur.hiddenLabs }
 
 /** 설정 안: 🧪 실험실 (기본 꺼짐) */
@@ -459,8 +459,8 @@ internal fun Labs() {
             })
         }
     }
-    Text(t("⚠ 표시는 Android 시스템 설정을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · 'LauncherNow 도 지우기' 때 정확히 되돌립니다. LauncherNow 를 그냥 지우면 되돌릴 수 없으니 먼저 끄세요.",
-        "⚠ marks features that change Android system settings. The previous values are saved and put back exactly when you turn them off, press 'Revert all' or use 'Remove LauncherNow too'. Uninstalling LauncherNow another way can't undo them, so turn them off first."), fontSize = 12.sp, color = p.sub)
+    Text(t("⚠ 표시는 Android 시스템 설정을 바꾸는 기능입니다. 켜기 전 값을 저장해 두었다가 끄거나 '모두 되돌리기' · 'NowDock 도 지우기' 때 정확히 되돌립니다. NowDock 을 그냥 지우면 되돌릴 수 없으니 먼저 끄세요.",
+        "⚠ marks features that change Android system settings. The previous values are saved and put back exactly when you turn them off, press 'Revert all' or use 'Remove NowDock too'. Uninstalling NowDock another way can't undo them, so turn them off first."), fontSize = 12.sp, color = p.sub)
     OutlinedButton(onClick = { revert = true }, shape = Btn) { Text(t("모두 되돌리기", "Revert all")) }
 
     if (ask != null) AlertDialog(onDismissRequest = { ask = null },
@@ -482,12 +482,12 @@ internal fun Labs() {
                     Text(t("생길 수 있는 문제", "Possible problems"), fontWeight = FontWeight.Bold)
                     Text(tw.risk, fontSize = 14.sp)
                     Text(t("되돌리는 법", "How to undo"), fontWeight = FontWeight.Bold)
-                    Text(t("끄거나 설정 › 실험실 › '모두 되돌리기'를 누르면 지금 값(켜기 전에 저장해 둠)으로 정확히 되돌립니다. LauncherNow 를 지우기 전에 꼭 끄세요. ", "Turn it off or press Settings › Labs › 'Revert all' to put back exactly the current values (saved before turning on). Turn it off before removing LauncherNow. ") + tw.undo, fontSize = 14.sp)
+                    Text(t("끄거나 설정 › 실험실 › '모두 되돌리기'를 누르면 지금 값(켜기 전에 저장해 둠)으로 정확히 되돌립니다. NowDock 을 지우기 전에 꼭 끄세요. ", "Turn it off or press Settings › Labs › 'Revert all' to put back exactly the current values (saved before turning on). Turn it off before removing NowDock. ") + tw.undo, fontSize = 14.sp)
                     Text(t("PC 에서 되돌리는 명령 (USB 디버깅):", "Undo from a PC (USB debugging):"), fontSize = 13.sp)
                     SelectionContainer { Text(Tune.manualRestore(ctx, tw), fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
                     if (!can) {
-                        Text(t("이 기능에는 'WRITE_SECURE_SETTINGS' 권한이 필요합니다. 일반 앱은 스스로 받을 수 없어, 개발자 옵션 › USB 디버깅을 켜고 PC 에 연결한 뒤 아래 명령을 한 번 실행하세요 (LauncherNow 를 지우면 권한도 없어집니다).",
-                            "This needs the 'WRITE_SECURE_SETTINGS' permission, which apps can't get on their own. Turn on Developer options › USB debugging, connect to a PC and run this once (removing LauncherNow removes the permission too)."), color = p.warn, fontSize = 13.sp)
+                        Text(t("이 기능에는 'WRITE_SECURE_SETTINGS' 권한이 필요합니다. 일반 앱은 스스로 받을 수 없어, 개발자 옵션 › USB 디버깅을 켜고 PC 에 연결한 뒤 아래 명령을 한 번 실행하세요 (NowDock 을 지우면 권한도 없어집니다).",
+                            "This needs the 'WRITE_SECURE_SETTINGS' permission, which apps can't get on their own. Turn on Developer options › USB debugging, connect to a PC and run this once (removing NowDock removes the permission too)."), color = p.warn, fontSize = 13.sp)
                         SelectionContainer { Text(Tune.grantCmd(ctx), fontSize = 12.sp, fontFamily = FontFamily.Monospace) }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             TextButton(onClick = {

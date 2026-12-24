@@ -1,4 +1,4 @@
-# LauncherNow 리눅스 판에만 있는 말의 영어 (나머지는 ../src/i18n_en.tsv)
+# NowDock 리눅스 판에만 있는 말의 영어 (나머지는 ../src/i18n_en.tsv)
 Now 시리즈 앱을 설치 · 업데이트 · 실행하는 런처	Install, update and open the Now apps
 내 앱	My apps
 둘러보기	Browse
@@ -49,8 +49,8 @@ Android 앱	Android apps
 인터넷에 연결되면 설치할 수 있습니다.	Connect to the internet to install apps.
 더 설치할 수 있는 앱이 {0}개 있습니다. 내 계정에만 설치하므로 암호를 묻지 않습니다.	Apps you can still install: {0}. They go into your account only, so no password is needed.
 설치할 수 있는 앱을 모두 설치했습니다.	You have installed every available app.
-리눅스 판이 없는 앱입니다. Windows PC 의 LauncherNow 로 설치하세요.	These apps have no Linux version. Install them with LauncherNow on a Windows PC.
-폰과 태블릿용 앱입니다. Android 의 LauncherNow 로 설치하세요.	Apps for phones and tablets. Install them with LauncherNow on Android.
+리눅스 판이 없는 앱입니다. Windows PC 의 NowDock 으로 설치하세요.	These apps have no Linux version. Install them with NowDock on a Windows PC.
+폰과 태블릿용 앱입니다. Android 의 NowDock 으로 설치하세요.	Apps for phones and tablets. Install them with NowDock on Android.
 세계 파일입니다. 웹사이트의 안내대로 내 마인크래프트에 넣으세요.	World files. Follow the website to add them to your Minecraft.
 아직 기록이 없습니다. 앱을 설치하면 여기에 남습니다.	No history yet. Installs will show up here.
 이 런처로 한 설치 · 업데이트 · 제거 {0}건, 최근 것부터.	{0} installs, updates and removals by this launcher, newest first.
@@ -69,12 +69,12 @@ Android 앱	Android apps
 터미널에서 앱 명령을 쓰려면 PATH 에 {0} 이 있어야 합니다. 로그아웃했다가 다시 로그인하면 대부분 저절로 들어갑니다.	To use app commands in a terminal, {0} must be in PATH. Logging out and in again usually adds it.
 이 시스템에는 FUSE(fusermount)가 없어 앱을 풀어서 실행합니다. 켜는 데 조금 더 걸립니다. fuse3 꾸러미를 설치하고 앱을 다시 설치하면 빨라집니다.	This system has no FUSE (fusermount), so apps are unpacked each time and start a little slower. Install the fuse3 package and reinstall the apps to speed them up.
 앱 목록 옮기기	Move your app list
-설치한 앱 목록을 파일로 저장해 두면 다른 컴퓨터에서 한 번에 설치할 수 있습니다. 설정은 옮기지 않습니다. Windows 의 LauncherNow 와 같은 파일입니다.	Save the list of installed apps to a file and install them all at once on another computer. Settings are not included. The file also works with LauncherNow on Windows.
+설치한 앱 목록을 파일로 저장해 두면 다른 컴퓨터에서 한 번에 설치할 수 있습니다. 설정은 옮기지 않습니다. Windows 의 NowDock 과 같은 파일입니다.	Save the list of installed apps to a file and install them all at once on another computer. Settings are not included. The file also works with NowDock on Windows.
 목록 내보내기…	Export list…
 목록 가져와서 설치…	Import list and install…
 목록 내보내기	Export list
 목록 가져오기	Import list
-LauncherNow 목록	LauncherNow list
+NowDock 목록	NowDock list
 모든 파일	All files
 저장했습니다: {0}	Saved: {0}
 읽지 못했습니다: 	Couldn't read it: 
@@ -143,7 +143,7 @@ v{0} 로 업데이트했습니다	updated to v{0}
 제거했습니다	removed
 앱 {0}개를 저장했습니다: {1}	Saved {0} apps: {1}
 위 {0}개를 설치할까요?	Install these {0}?
-목록 파일을 주세요 (launchernow export 로 만든 것).	Give a list file (made with launchernow export).
+목록 파일을 주세요 (nowdock export 로 만든 것).	Give a list file (made with nowdock export).
 취소	Cancel
 닫기	Close
 앱 목록을 받는 중입니다…	Getting the app list…

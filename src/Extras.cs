@@ -19,9 +19,9 @@ namespace LauncherNow
         public static readonly Item[] All =
         {
             new Item { Id = Parallel, Name = "🧪 여러 앱 동시에 받기", Desc = "'모두 업데이트' 등에서 설치 파일을 한 번에 3개까지 함께 받아 더 빨리 끝냅니다." },
-            new Item { Id = Prewarm, Name = "🧪 앱 미리 읽어 두기", Desc = "LauncherNow 를 켤 때 설치된 Now 앱의 프로그램 파일(exe · dll)을 낮은 우선순위로 한 번 읽어 Windows 캐시에 올려 둡니다. 처음 실행이 빨라집니다 (최대 400 MB, 시스템 값은 바꾸지 않음)." },
+            new Item { Id = Prewarm, Name = "🧪 앱 미리 읽어 두기", Desc = "NowDock 을 켤 때 설치된 Now 앱의 프로그램 파일(exe · dll)을 낮은 우선순위로 한 번 읽어 Windows 캐시에 올려 둡니다. 처음 실행이 빨라집니다 (최대 400 MB, 시스템 값은 바꾸지 않음)." },
             new Item { Id = Boost, Name = "🧪 실행 직후 우선순위 올리기", Desc = "'실행'으로 연 앱을 처음 15초 동안 '보통보다 높음' 우선순위로 돌려 다른 작업 중에도 빨리 뜨게 한 뒤 '보통'으로 되돌립니다 (그 앱에만, 시스템 값은 바꾸지 않음)." },
-            new Item { Id = MinAfterRun, Name = "🧪 실행하면 LauncherNow 최소화", Desc = "앱을 '실행'하면 LauncherNow 창을 작업 표시줄로 내려 실행한 앱이 바로 앞에 보이게 합니다." },
+            new Item { Id = MinAfterRun, Name = "🧪 실행하면 NowDock 최소화", Desc = "앱을 '실행'하면 NowDock 창을 작업 표시줄로 내려 실행한 앱이 바로 앞에 보이게 합니다." },
         };
 
         public static bool On(string id) => Kit.GetBool("lab." + id, false);
@@ -66,7 +66,7 @@ namespace LauncherNow
     /// <summary>설치한 앱 목록 내보내기 · 가져오기 (새 PC 로 옮기기 · 다시 설치)</summary>
     public static class AppList
     {
-        public const string Type = "LauncherNow.apps";
+        public const string Type = "LauncherNow.apps";   // 파일 안의 표시는 그대로: 옛 이름의 런처와도 목록을 주고받음
 
         public static string Export()
         {
@@ -80,7 +80,7 @@ namespace LauncherNow
         {
             unknown = new List<string>();
             var root = MiniJson.Parse(json);
-            if (MiniJson.Str(root, "type") != Type) throw new InvalidDataException(I18n.T("LauncherNow 앱 목록 파일이 아닙니다."));
+            if (MiniJson.Str(root, "type") != Type && MiniJson.Str(root, "type") != "NowDock.apps") throw new InvalidDataException(I18n.T("NowDock 앱 목록 파일이 아닙니다."));
             var list = new List<(AppEntry, bool)>();
             foreach (var o in MiniJson.Arr(MiniJson.Get(root, "apps")) ?? new List<object>())
             {
