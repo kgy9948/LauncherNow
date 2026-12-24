@@ -43,8 +43,20 @@ namespace LauncherNow
         public bool IsMc => InstallType == "minecraft";
         /// <summary>이 PC 에서 설치 · 관리하는 것 (목록 · 업데이트에 나옴)</summary>
         public bool Listed => IsPc || IsMc;
-        public string ExePath => InstallDir == null || Exe == null ? null : Path.Combine(InstallDir, Exe);
-        public string CliPath => InstallDir == null || Cli == null ? null : Path.Combine(InstallDir, Cli + ".com");
+        /// <summary>앱의 옛 이름들 (카탈로그의 was). 옛 이름으로 설치된 것도 이 앱으로 보고, 업데이트하면 설치 프로그램이 새 이름으로 이어받음</summary>
+        public List<OldApp> Was = new List<OldApp>();
+        /// <summary>지금 설치된 것이 옛 이름의 것이면 그 이름 (아니면 null)</summary>
+        public OldApp As;
+        /// <summary>지금 깔려 있는 것의 이름 (바로 가기 · 자동 실행 값 · 설정 폴더의 이름). 설치 프로그램은 등록 키와 같은 이름을 쓰고, 보이는 이름과 띄어쓰기가 다를 수 있음</summary>
+        public string NameNow => As != null ? As.Key : Key ?? Name;
+        /// <summary>지금 이름과 옛 이름 모두 (지금 이름 먼저)</summary>
+        public IEnumerable<OldApp> Names => new[] { new OldApp { Name = Name, Key = Key ?? Name, Exe = Exe, Cli = Cli } }.Concat(Was);
+        /// <summary>폴더 안에 있는 이 앱의 exe 이름 (없으면 null)</summary>
+        public string ExeIn(string dir) => Names.Select(n => n.Exe).FirstOrDefault(x => !string.IsNullOrEmpty(x) && File.Exists(Path.Combine(dir, x)));
+        public string ExePath => InstallDir == null || (As?.Exe ?? Exe) == null ? null : Path.Combine(InstallDir, As?.Exe ?? Exe);
+        public string CliPath => InstallDir == null || (As != null ? As.Cli : Cli) == null ? null : Path.Combine(InstallDir, (As != null ? As.Cli : Cli) + ".com");
+        /// <summary>이 이름(지금 · 옛 이름 · id)이 이 앱인가</summary>
+        public bool Is(string id) => string.Equals(Id, id, StringComparison.OrdinalIgnoreCase) || string.Equals(Name, id, StringComparison.OrdinalIgnoreCase) || Was.Any(w => string.Equals(w.Name, id, StringComparison.OrdinalIgnoreCase));
         public Version InstalledVer => Updater.Parse(InstalledVersion);
         public bool HasUpdate => Installed && Latest?.Ver != null && InstalledVer != null && Latest.Ver > InstalledVer && LatestAssetUrl != null;
         /// <summary>사용자가 '이 업데이트 건너뛰기'를 고른 버전 (모두 업데이트 · 자동 업데이트 · 알림 개수에서 뺌)</summary>
@@ -54,8 +66,25 @@ namespace LauncherNow
         public string DescText => I18n.En && !string.IsNullOrEmpty(DescEn) ? DescEn : Desc;
     }
 
+    /// <summary>앱의 옛 이름 하나: 설치 등록 키 · exe · 명령 이름</summary>
+    public sealed class OldApp
+    {
+        public string Name, Key, Exe, Cli;
+        static string Bare(string s) => (s ?? "").Replace(" ", "");
+        /// <summary>띄어쓰기만 다른 것은 같은 이름 (예: 보이는 이름은 두 단어, 설치 등록은 한 단어)</summary>
+        public bool Same(string s) => Bare(s).Equals(Bare(Name), StringComparison.OrdinalIgnoreCase);
+        /// <summary>'설치된 앱'에 보이는 이름이 이 앱의 것인가 (뒤에 붙은 말은 봐줌)</summary>
+        public bool Shown(string s) => Bare(s).StartsWith(Bare(Name), StringComparison.OrdinalIgnoreCase);
+    }
+
     public static partial class Catalog
     {
+        /// <summary>id · 이름으로 찾기. 지금 id · 이름을 먼저 보고, 없으면 옛 이름</summary>
+        public static AppEntry Find(IEnumerable<AppEntry> apps, string id)
+        {
+            var l = apps as ICollection<AppEntry> ?? apps.ToList(); bool Eq(string s) => string.Equals(s, id, StringComparison.OrdinalIgnoreCase);
+            return l.FirstOrDefault(x => Eq(x.Id)) ?? l.FirstOrDefault(x => Eq(x.Name) || Eq(x.Key)) ?? l.FirstOrDefault(x => x.Is(id));
+        }
         public const string RemoteUrl = "https://kgy9948.github.io/LauncherNow/catalog.json";
         public static List<AppEntry> Apps = new List<AppEntry>();
         public static string[] FlagNames = new string[9];
@@ -166,6 +195,11 @@ namespace LauncherNow
                     InstallArgs = MiniJson.Str(o, "install", "args") ?? "", UninstallArgs = MiniJson.Str(o, "uninstallArgs"),
                 };
                 try { a.Color = ColorTranslator.FromHtml(MiniJson.Str(o, "color") ?? "#777777"); } catch { a.Color = Color.Gray; }
+                foreach (var w in MiniJson.Arr(MiniJson.Get(o, "was")) ?? new List<object>())
+                {
+                    string n = MiniJson.Str(w, "name"); if (string.IsNullOrEmpty(n)) continue;
+                    a.Was.Add(new OldApp { Name = n, Key = MiniJson.Str(w, "key") ?? n, Exe = MiniJson.Str(w, "exe") ?? n + ".exe", Cli = MiniJson.Str(w, "cli") });
+                }
                 var fl = MiniJson.Arr(MiniJson.Get(o, "flags"));
                 for (int i = 0; i < 9; i++) a.Flags[i] = fl != null && i < fl.Count ? fl[i] as string : "X";
                 foreach (var m in MiniJson.Arr(MiniJson.Get(o, "modify")) ?? new List<object>())
@@ -184,14 +218,17 @@ namespace LauncherNow
         {
             foreach (var a in Apps)
             {
-                a.Installed = false; a.InstalledVersion = a.InstallDir = a.QuietUninstall = a.Uninstall = null; a.AllUsers = false;
+                a.Installed = false; a.As = null; a.InstalledVersion = a.InstallDir = a.QuietUninstall = a.Uninstall = null; a.AllUsers = false;
                 if (a.IsMc) { McPack.FillState(a); continue; }
                 if (a.Key == null) continue;
-                foreach (var (hive, all) in new[] { (Registry.LocalMachine, true), (Registry.CurrentUser, false) })
+                // 지금 이름을 먼저, 없으면 옛 이름으로 등록된 것을 찾음
+                foreach (var (hive, all, nm) in a.Names.SelectMany(w => new[] { (Registry.LocalMachine, true, w), (Registry.CurrentUser, false, w) }))
                 {
+                    if (a.Installed) break;
+                    string key = nm.Key, exe = nm.Exe;
                     try
                     {
-                        using (var k = hive.OpenSubKey(Uninst + a.Key))
+                        using (var k = hive.OpenSubKey(Uninst + key))
                         {
                             if (k == null) continue;
                             string dir = k.GetValue("InstallLocation") as string;
@@ -200,11 +237,11 @@ namespace LauncherNow
                                 string icon = (k.GetValue("DisplayIcon") as string ?? "").Split(',')[0].Trim('"');
                                 if (icon.Length > 0) dir = Path.GetDirectoryName(icon);
                             }
-                            if (dir == null || (a.Exe != null && !File.Exists(Path.Combine(dir, a.Exe)))) continue;
+                            if (dir == null || (exe != null && !File.Exists(Path.Combine(dir, exe)))) continue;
                             // 1.1.0: 다른 회사 프로그램을 Now 앱으로 잘못 잡지 않도록 — 표시 이름도 앱 이름이어야 함 (예: WinSCP 6.5.6 은 아님)
                             string shown = k.GetValue("DisplayName") as string;
-                            if (!string.IsNullOrEmpty(shown) && !shown.StartsWith(a.Name, StringComparison.OrdinalIgnoreCase)) { Kit.Log("Now 앱이 아니라 건너뜀: " + a.Key + " = " + shown); continue; }
-                            a.Installed = true; a.AllUsers = all; a.InstallDir = dir;
+                            if (!string.IsNullOrEmpty(shown) && !nm.Shown(shown)) { Kit.Log("Now 앱이 아니라 건너뜀: " + key + " = " + shown); continue; }
+                            a.Installed = true; a.As = a.Was.Contains(nm) ? nm : null; a.AllUsers = all; a.InstallDir = dir;
                             a.InstalledVersion = k.GetValue("DisplayVersion") as string;
                             a.QuietUninstall = k.GetValue("QuietUninstallString") as string;
                             a.Uninstall = k.GetValue("UninstallString") as string;
@@ -240,9 +277,9 @@ namespace LauncherNow
             {
                 foreach (var a in miss)
                 {
-                    var exes = new List<string>(); string name = Path.GetFileNameWithoutExtension(a.Exe);
-                    foreach (var p in ps) try { if (string.Equals(p.ProcessName, name, StringComparison.OrdinalIgnoreCase)) exes.Add(ProcessPath(p.Id)); } catch { }
-                    try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string exe, out _); exes.Add(exe.Trim()); } } catch { }
+                    var exes = new List<string>(); var names = a.Names.Select(n => Path.GetFileNameWithoutExtension(n.Exe)).ToList();
+                    foreach (var p in ps) try { if (names.Contains(p.ProcessName, StringComparer.OrdinalIgnoreCase)) exes.Add(ProcessPath(p.Id)); } catch { }
+                    try { using (var k = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) foreach (var n in a.Names) if (k?.GetValue(n.Key) is string run) { Ops.SplitCommand(run, out string exe, out _); exes.Add(exe.Trim()); } } catch { }
                     exes.Add(DiskScan.Known(a));   // 디스크 검사에서 찾은 자리
                     foreach (var e in exes) if (e != null && Adopt(a, e)) { if (_found.Add(a.Id + "|" + a.InstallDir)) Kit.Log("등록과 다른 폴더에서 찾음: " + a.Name + " " + a.InstallDir); break; }
                 }
@@ -254,15 +291,15 @@ namespace LauncherNow
         {
             try
             {
-                if (!Path.IsPathRooted(exe) || !string.Equals(Path.GetFileName(exe), a.Exe, StringComparison.OrdinalIgnoreCase)) return false;
+                if (!Path.IsPathRooted(exe) || !(a.Names.FirstOrDefault(n => string.Equals(Path.GetFileName(exe), n.Exe, StringComparison.OrdinalIgnoreCase)) is OldApp nm)) return false;
                 string dir = Path.GetDirectoryName(Path.GetFullPath(exe)), un = Path.Combine(dir, "uninstall.exe"), dat = Path.Combine(dir, "uninstall.dat");
                 if (!File.Exists(exe) || !File.Exists(un) || !File.Exists(dat)) return false;
                 var d = File.ReadAllLines(dat, Encoding.UTF8).Where(l => l.IndexOf('=') > 0).GroupBy(l => l.Substring(0, l.IndexOf('='))).ToDictionary(g => g.Key, g => g.First().Substring(g.Key.Length + 1).Trim());
                 string D(string k) => d.TryGetValue(k, out var v) ? v : "";
-                if (!string.Equals(D("name"), a.Name, StringComparison.OrdinalIgnoreCase) || D("tag").Length > 0) return false;
+                if (!nm.Same(D("name")) || D("tag").Length > 0) return false;
                 var ver = System.Diagnostics.FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0].Trim();
                 a.InstalledVersion = Updater.Parse(ver) != null ? ver : D("version"); a.InstallDir = dir; a.AllUsers = D("scope") == "all";
-                a.Uninstall = "\"" + un + "\" /uninstall"; a.QuietUninstall = a.Uninstall + " /S"; a.Installed = true;
+                a.Uninstall = "\"" + un + "\" /uninstall"; a.QuietUninstall = a.Uninstall + " /S"; a.As = a.Was.Contains(nm) ? nm : null; a.Installed = true;
                 return true;
             }
             catch { return false; }

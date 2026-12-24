@@ -84,6 +84,9 @@ namespace NowKit
         static AutoStartSpec Spec => Kit.Meta.Auto;
         static string App => Kit.Meta.Name;
         public static string TaskPath => "NAMU.LABS\\" + App;
+        /// <summary>예전 작업 이름들: 앱이 따로 적은 것 + 앱의 옛 이름으로 만든 것</summary>
+        static IEnumerable<string> Olds => Spec.OldTasks.Concat(Kit.Meta.OldNames.Select(n => "NAMU.LABS\\" + n));
+        static string OldNameOf(string task) => Kit.Meta.OldNames.FirstOrDefault(n => task == "NAMU.LABS\\" + n);
         public static string UserSid { get { using (var id = WindowsIdentity.GetCurrent()) return id.User.Value; } }
         /// <summary>창이 있는 exe (터미널에서는 콘솔용 사본 .com 이 돌고 있을 수 있음)</summary>
         static string GuiExe { get { var e = Path.ChangeExtension(Kit.ExePath, ".exe"); return File.Exists(e) ? e : Kit.ExePath; } }
@@ -143,14 +146,15 @@ namespace NowKit
             var s = new AutoState();
             string run = Sys.Run(App); var rw = Words(run); string rmode = run == null ? null : ModeOf(rw) ?? Spec.OldRun(string.Join(" ", rw.Skip(1)));
             TaskInfo t = null; string at = null;
-            foreach (var p in new[] { TaskPath }.Concat(Spec.OldTasks)) { try { t = ParseTask(Sys.Task(p)); } catch (Exception ex) { Kit.Log("작업 읽기 실패: " + ex.Message); } if (t != null) { at = p; break; } }
+            foreach (var p in new[] { TaskPath }.Concat(Olds)) { try { t = ParseTask(Sys.Task(p)); } catch (Exception ex) { Kit.Log("작업 읽기 실패: " + ex.Message); } if (t != null) { at = p; break; } }
             if (t != null)
             {
                 var w = Words(t.Args); var m = ModeOf(w); bool ours = m != null && Protected.Same(t.Command, Protected.Launcher) && w.Count > 0 && at == TaskPath;
                 s.Mode = m ?? (t.Boot ? "boot" : t.Run == "HighestAvailable" ? "admin-quiet" : "normal");
                 s.Delay = t.Delay; s.Window = m != null ? w.Contains("--window") : !w.Contains("--tray"); s.Paused = !t.Enabled; s.Visible = s.Mode == "boot" && run != null && !Sys.RunOff(App);
                 s.Target = ours ? w[0] : t.Command; s.Copy = ours && Protected.Same(s.Target, Protected.CopyExe);
-                if (!File.Exists(s.Target) || ours && !File.Exists(Protected.Launcher)) s.Problem = "missing";
+                if (OldNameOf(at) is string on && m != null && Protected.Same(t.Command, Path.Combine(Protected.HomeOf(on), "NowStart.exe"))) s.Problem = "renamed";   // 앱의 옛 이름으로 만든 작업: 방식은 그대로, 새 이름으로 다시 만들면 됨
+                else if (!File.Exists(s.Target) || ours && !File.Exists(Protected.Launcher)) s.Problem = "missing";
                 else if (!ours) s.Problem = "old";
                 else if (Protected.Sha(Protected.Launcher) != NowStart.Sha256 || deep && (!Protected.Check(Protected.Home, true, out _) || !s.Copy && !Protected.Check(Path.GetDirectoryName(s.Target), true, out _))) s.Problem = "unsafe";
                 else if (s.Copy && Protected.CopyVersion is Version cv && cv < Updater.Current) s.Problem = "version";
@@ -181,7 +185,7 @@ namespace NowKit
             string run = mode == "boot" ? visible && Spec.Modes.Contains("normal") ? Cmd("normal", 0, false) : null : task || mode == "off" ? null : Cmd(mode, delay, window);
             try
             {
-                bool had = new[] { TaskPath }.Concat(Spec.OldTasks).Any(p => Sys.Task(p) != null);
+                bool had = new[] { TaskPath }.Concat(Olds).Any(p => Sys.Task(p) != null);
                 if (task || had || Directory.Exists(Protected.Home) && !Protected.IsCopy)
                 {
                     // 작업이 없는데 폴더만 남은 경우(끈 뒤 쓰고 있어 못 지운 것)는 관리자 확인을 띄우지 않고 그대로 둠
@@ -208,10 +212,10 @@ namespace NowKit
         /// <summary>지금 등록된 것이 이 설치본(또는 그 복사본)의 것인가</summary>
         public static bool IsMine()
         {
-            foreach (var p in new[] { TaskPath }.Concat(Spec.OldTasks)) { var t = ParseTask(Sys.Task(p)); if (t != null) return Mine(t); }
+            foreach (var p in new[] { TaskPath }.Concat(Olds)) { var t = ParseTask(Sys.Task(p)); if (t != null) return Mine(t); }
             var w = Words(Sys.Run(App)); return MyRun(w);
         }
-        public static bool NeedsAdminToRemove { get { try { return Directory.Exists(Protected.Home) || new[] { TaskPath }.Concat(Spec.OldTasks).Any(p => { var t = ParseTask(Sys.Task(p)); return t != null && Mine(t); }); } catch { return false; } } }
+        public static bool NeedsAdminToRemove { get { try { return Directory.Exists(Protected.Home) || new[] { TaskPath }.Concat(Olds).Any(p => { var t = ParseTask(Sys.Task(p)); return t != null && Mine(t); }); } catch { return false; } } }
         static int Admin(string args) => Sys.Elevated ? Serve(args.Split(' ')) : Sys.Elevate(AdminArg + " " + args);
 
         public static string Why(int code)
@@ -237,6 +241,13 @@ namespace NowKit
             code = 0;
             int af = Array.IndexOf(args, "--after");   // 스스로 업데이트하고 다시 켤 때: 옛 프로세스가 끝나길 기다림
             if (af >= 0 && af + 1 < args.Length && int.TryParse(args[af + 1], out int old)) try { using (var p = Process.GetProcessById(old)) p.WaitForExit(30000); } catch { }
+            if (Kit.Meta.OldNames.Length > 0 && Sys.Elevated && (Protected.OldCopy != null || args.Length == 1 && args[0] == "--take-over"))
+            {
+                try { code = Rename(); } catch (Exception ex) { Kit.Log("자동 실행 이름 바꾸기 실패: " + ex.Message); code = Failed; }
+                if (code == Ok || args.Length == 1 && args[0] == "--take-over") return true;
+                code = 0;   // 못 바꿨으면 이번에는 옛 자리에서 그대로 돎
+            }
+            else if (args.Length == 1 && args[0] == "--take-over") return true;
             if (args.Length < 2 || args[0] != AdminArg) return false;
             if (Sys is SimSys sim) sim.Up = true;
             code = Sys.Elevated ? Serve(args.Skip(1).ToArray()) : Failed;
@@ -257,8 +268,8 @@ namespace NowKit
         {
             string target;
             if (Protected.IsCopy) { target = Protected.CopyExe; Protected.Prepare(null, null, null); }
-            else if (InPlace(out _)) { target = GuiExe; Protected.Prepare(null, null, null); }
-            else if (copy) { StopOthers(); target = Protected.CopyExe; Protected.Prepare(Protected.SelfBytes(), GuiExe, Kit.DataDir); }
+            else if (Protected.OldCopy == null && InPlace(out _)) { target = GuiExe; Protected.Prepare(null, null, null); }
+            else if (copy) { StopOthers(); target = Protected.CopyExe; Protected.Prepare(Protected.SelfBytes(), _source ?? GuiExe, _dataDir ?? Kit.DataDir); }
             else return NeedCopy;
             // 마지막으로 진짜 권한을 읽어 확인한 다음에만 등록
             if (!Protected.Check(Protected.Home, true, out var why) || !Protected.Check(target, false, out why)) { Kit.Log("자동 실행: 보호된 폴더의 권한 확인 실패 — " + why); return Failed; }
@@ -267,7 +278,8 @@ namespace NowKit
             Sys.Register(TaskPath, xml, mode == "boot", Sddl(UserSid));
             TaskInfo got = ParseTask(Sys.Task(TaskPath)), want = ParseTask(xml);
             if (got == null || got.Command != want.Command || got.Args != want.Args || got.Run != want.Run || got.Logon != want.Logon || got.Boot != want.Boot || got.Logon_ != want.Logon_) { Kit.Log("자동 실행: 등록한 작업이 다르게 저장됨"); try { Sys.Delete(TaskPath); } catch { } return Failed; }
-            foreach (var o in Spec.OldTasks) if (Sys.Task(o) != null) Sys.Delete(o);
+            foreach (var o in Olds) if (Sys.Task(o) != null) { if (OldNameOf(o) != null && Protected.OldCopy == null) try { Sys.Stop(o); } catch { } Sys.Delete(o); }
+            if (Protected.OldCopy == null) { StopOld(); foreach (var n in Kit.Meta.OldNames) try { Protected.Wipe(Protected.HomeOf(n)); } catch (Exception ex) { Kit.Log("옛 이름의 보호된 폴더: " + ex.Message); } }
             if (target == GuiExe && File.Exists(Protected.CopyExe)) Protected.DropCopy();
             try { Spec.Installed?.Invoke(target); } catch (Exception ex) { Kit.Log("자동 실행: 뒤처리 실패 — " + ex.Message); }
             if (mode == "boot") try { Sys.Start(TaskPath); } catch (Exception ex) { Kit.Log("자동 실행: 바로 켜기 실패 (다음 부팅부터 켜짐) — " + ex.Message); }
@@ -275,8 +287,8 @@ namespace NowKit
         }
         static void RemoveTasks()
         {
-            foreach (var p in new[] { TaskPath }.Concat(Spec.OldTasks)) if (Sys.Task(p) != null) { try { Sys.Stop(p); } catch { } Sys.Delete(p); }
-            StopOthers(); Protected.Wipe();
+            foreach (var p in new[] { TaskPath }.Concat(Olds)) if (Sys.Task(p) != null) { try { Sys.Stop(p); } catch { } Sys.Delete(p); }
+            StopOthers(); StopOld(); Protected.Wipe();
             try { Spec.Removed?.Invoke(); } catch (Exception ex) { Kit.Log("자동 실행: 치운 뒤 할 일 실패 — " + ex.Message); }
         }
         /// <summary>보호된 폴더에서 돌고 있는 것 끝내기 (나와 나를 켠 NowStart 는 빼고)</summary>
@@ -288,6 +300,32 @@ namespace NowKit
                     using (p) try { if (p.Id != Process.GetCurrentProcess().Id && Protected.Under(p.MainModule.FileName, Protected.Home)) { p.Kill(); p.WaitForExit(8000); } } catch { }
         }
 
+        /// <summary>옛 이름의 보호된 폴더에서 돌고 있는 것 끝내기</summary>
+        static void StopOld()
+        {
+            foreach (var o in Kit.Meta.OldNames)
+                foreach (var n in new[] { "NowStart", o })
+                    foreach (var p in Process.GetProcessesByName(n))
+                        using (p) try { if (p.Id != Process.GetCurrentProcess().Id && Protected.Under(p.MainModule.FileName, Protected.HomeOf(o))) { p.Kill(); p.WaitForExit(8000); } } catch { }
+        }
+
+        /// <summary>(관리자) 옛 이름의 작업을 같은 방식 그대로 새 이름으로. 옛 이름의 보호된 복사본이 스스로 새 버전이 된 직후 · 모든 사용자용 설치 프로그램이 부름 (--take-over). 사용자가 다르면 건드리지 않음</summary>
+        static int Rename()
+        {
+            var s = Read(); if (s.Problem != "renamed") return Ok;
+            string old = Olds.FirstOrDefault(o => Sys.Task(o) != null); if (old == null || Sys.Task(old).IndexOf(UserSid, StringComparison.OrdinalIgnoreCase) < 0) return NotAdminAccount;
+            if (Sys.Task(TaskPath) != null) { Sys.Delete(old); return Ok; }
+            string from = Protected.OldCopy; if (from == null) return Install(s.Mode, s.Delay, s.Window, true);
+            // 원래 앱의 자리 · 설정 폴더: 옛 복사본 옆의 기록(관리자만 쓸 수 있음)에서. 이름이 바뀐 것만 새 이름으로
+            string src = Protected.OldMeta(from, "source") ?? "", data = Protected.OldMeta(from, "data") ?? "", b = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NAMU.LABS");
+            if (src.Length > 0 && !File.Exists(src)) { string to = Path.Combine(Path.GetDirectoryName(src), App + ".exe"); if (File.Exists(to)) src = to; }
+            if (data.Length == 0 || Protected.Same(data, Path.Combine(b, from))) data = Kit.DataDir;
+            _source = src; _dataDir = data;
+            int c = Install(s.Mode, s.Delay, s.Window, true); if (c == Ok) try { Sys.Start(TaskPath); } catch (Exception ex) { Kit.Log("자동 실행: 새 이름으로 켜기 실패 (다음 로그인부터) — " + ex.Message); }
+            return c;
+        }
+        static string _source, _dataDir;
+
         /// <summary>Run 값만 치움 (이 설치본을 가리킬 때만)</summary>
         public static void RemoveRun() { if (MyRun(Words(Sys.Run(App)))) Sys.SetRun(App, null); }
         static bool MyRun(List<string> w) => w.Count > 0 && (Protected.Same(w[0], GuiExe) || Protected.IsCopy && Protected.Same(w[0], Protected.CopySource ?? ""));
@@ -297,7 +335,7 @@ namespace NowKit
             try
             {
                 RemoveRun();
-                bool task = new[] { TaskPath }.Concat(Spec.OldTasks).Any(p => { var t = ParseTask(Sys.Task(p)); return t != null && Mine(t); });
+                bool task = new[] { TaskPath }.Concat(Olds).Any(p => { var t = ParseTask(Sys.Task(p)); return t != null && Mine(t); });
                 if (!task && !Directory.Exists(Protected.Home)) return true;
                 return Admin("remove " + UserSid) == Ok;
             }
@@ -380,8 +418,8 @@ namespace NowKit
         {
             try
             {
-                if (Protected.IsCopy || !File.Exists(Protected.CopyExe)) return;
-                var s = Read(); if (!s.Copy || s.Problem != "version") return;
+                if (Protected.IsCopy || !File.Exists(Protected.CopyExe) && !Kit.Meta.OldNames.Any(n => Directory.Exists(Protected.HomeOf(n)))) return;
+                var s = Read(); if (!s.Copy && s.Problem != "renamed" || s.Problem != "version" && s.Problem != "renamed") return;
                 if (Kit.Get("autostart.asked") == Kit.Version && !Sys.Elevated) return;   // 이 버전에서 이미 취소했음 → 창 안의 띠로만 알림
                 int c = Fix(s); if (c == Ok) Kit.Log("자동 실행 복사본을 " + Kit.Version + " 로 바꿈"); else if (c == Canceled) Kit.Set("autostart.asked", Kit.Version);
             }
@@ -415,7 +453,7 @@ namespace NowKit
             }
         }
         static string ProblemText(string p) => p == "old" ? "예전 방식으로 등록되어 있어, 다른 프로그램이 파일을 바꿔치기하면 관리자 권한으로 실행될 수 있습니다." : p == "unsafe" ? "저절로 켜지는 파일을 다른 프로그램이 바꿀 수 있는 상태입니다."
-            : p == "missing" ? "켜야 할 파일이 없어졌습니다. 다음에는 켜지지 않습니다." : p == "version" ? "저절로 켜지는 복사본이 아직 이전 버전입니다." : p == "moved" ? "다른 폴더에 있는 같은 앱이 켜지도록 되어 있습니다." : null;
+            : p == "missing" ? "켜야 할 파일이 없어졌습니다. 다음에는 켜지지 않습니다." : p == "version" ? "저절로 켜지는 복사본이 아직 이전 버전입니다." : p == "moved" ? "다른 폴더에 있는 같은 앱이 켜지도록 되어 있습니다." : p == "renamed" ? "앱 이름이 바뀌어 자동 실행을 새 이름으로 다시 등록해야 합니다. 고른 방식은 그대로입니다." : null;
         public static string Describe(AutoState s) => I18n.T(Label(s.Mode)) + (s.Mode == "off" ? "" : (s.Mode == "boot" || !Spec.Tray ? "" : " · " + I18n.T(s.Window ? "창 열기" : "알림 영역으로만")) + (s.Delay > 0 ? " · " + I18n.F("{0}초 뒤", s.Delay) : "") + (s.Paused ? " · " + I18n.T("Windows 설정에서 꺼 둠") : ""));
 
         // ═══════════ 화면 ═══════════

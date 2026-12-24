@@ -85,7 +85,7 @@ namespace LauncherNow
             foreach (var o in MiniJson.Arr(MiniJson.Get(root, "apps")) ?? new List<object>())
             {
                 string id = MiniJson.Str(o, "id");
-                var a = Catalog.Apps.FirstOrDefault(x => x.IsPc && string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase));
+                var a = Catalog.Find(Catalog.Apps.Where(x => x.IsPc), id);
                 if (a == null) { if (!string.IsNullOrEmpty(id)) unknown.Add(id); continue; }
                 if (list.Any(x => x.Item1 == a)) continue;
                 list.Add((a, MiniJson.Bool(o, Ops.DefaultAllUsers, "allUsers")));

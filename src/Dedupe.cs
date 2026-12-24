@@ -69,8 +69,8 @@ namespace LauncherNow
         public static List<DupReg> Regs(AppEntry a)
         {
             var l = new List<DupReg>(); if (a.Key == null) return l;
-            foreach (var (h, v) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) })
-                try { using (var b = DupSys.Open(h, v)) using (var k = b?.OpenSubKey(Un + a.Key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3) l.Add(new DupReg { Hive = h, View = v, Key = a.Key, Dir = d.Trim('"', ' ').TrimEnd('\\'), Quiet = k.GetValue("QuietUninstallString") as string ?? (k.GetValue("UninstallString") is string u ? u + " /S" : null), Version = k.GetValue("DisplayVersion") as string ?? "" }); } catch { }
+            foreach (var key in a.Names.Select(n => n.Key).Distinct(StringComparer.OrdinalIgnoreCase)) foreach (var (h, v) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64), (RegistryHive.LocalMachine, RegistryView.Registry32), (RegistryHive.CurrentUser, RegistryView.Default) })
+                try { using (var b = DupSys.Open(h, v)) using (var k = b?.OpenSubKey(Un + key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3) l.Add(new DupReg { Hive = h, View = v, Key = key, Dir = d.Trim('"', ' ').TrimEnd('\\'), Quiet = k.GetValue("QuietUninstallString") as string ?? (k.GetValue("UninstallString") is string u ? u + " /S" : null), Version = k.GetValue("DisplayVersion") as string ?? "" }); } catch { }
             return l;
         }
         /// <summary>검사 결과 → 겹치는 앱마다 남길 것과 지울 만한 것</summary>
@@ -83,7 +83,7 @@ namespace LauncherNow
                 // 다른 사람의 사용자 폴더에 있는 것은 보여 주지도 지우지도 않음
                 foreach (var f in r.Found.Where(f => f.Real && f.App == a && (!In(f.Dir, users) || In(f.Dir, home) || In(f.Dir, Path.Combine(users, "Public")))))
                     g.Copies.Add(new DupCopy { F = f, Reg = regs.FirstOrDefault(x => Same(x.Dir, f.Dir)), HasData = Data(f.Dir), Used = used.TryGetValue(f.Exe, out var t) ? t : default, WholeDir = Whole(f, r) });
-                foreach (var d in regs.Where(x => !Directory.Exists(x.Dir) || !File.Exists(Path.Combine(x.Dir, a.Exe)) && !File.Exists(Path.Combine(x.Dir, "uninstall.exe")))) g.Dead.Add(d);
+                foreach (var d in regs.Where(x => !Directory.Exists(x.Dir) || a.ExeIn(x.Dir) == null && !File.Exists(Path.Combine(x.Dir, "uninstall.exe")))) g.Dead.Add(d);
                 if (g.Copies.Count < 2) { if (g.Copies.Count == 1) g.Keep = g.Copies[0]; if (g.Dead.Count == 0 && g.Setups.Count == 0) continue; g.Copies.Clear(); res.Add(g); continue; }
                 if (measure) foreach (var c in g.Copies) c.Size = c.WholeDir ? Size(c.Dir) : new FileInfo(c.F.Exe).Length;
                 SetKeep(g, g.Copies.OrderByDescending(c => c.Reg != null).ThenByDescending(c => c.F.Running || c.F.LogonRun).ThenByDescending(V).ThenBy(c => c.F.Kind).ThenByDescending(c => c.Used).First()); res.Add(g);
@@ -105,7 +105,7 @@ namespace LauncherNow
         /// <summary>폴더째 지워도 되는지: 특별한 폴더가 아니고, 이름이 앱 이름으로 시작하고, 다른 앱이 섞여 있지 않음</summary>
         static bool Whole(FoundApp f, ScanResult r)
         {
-            string d = f.Dir.TrimEnd('\\'), n = Path.GetFileName(d) ?? ""; if (d.Length < 4 || !n.StartsWith(f.App.Name.Replace(" ", ""), StringComparison.OrdinalIgnoreCase) && !n.StartsWith(f.App.Name, StringComparison.OrdinalIgnoreCase)) return false;
+            string d = f.Dir.TrimEnd('\\'), n = Path.GetFileName(d) ?? ""; if (d.Length < 4 || !f.App.Names.Any(x => x.Shown(n))) return false;
             foreach (Environment.SpecialFolder s in Enum.GetValues(typeof(Environment.SpecialFolder))) { string p = DupSys.Folder(s); if (!string.IsNullOrEmpty(p) && In(p, d)) return false; }
             return !r.Found.Any(o => o != f && In(o.Dir, d) && !(o.App == f.App && Same(o.Dir, d)));
         }

@@ -35,6 +35,8 @@ namespace NowKit
         public AutoStartSpec Auto;
         /// <summary>창 없이 알림 영역으로 켜는 인자 (예: "--tray"). 알림 영역에 있을 때 업데이트하면 이것으로 다시 켬</summary>
         public string TrayArg;
+        /// <summary>이 앱의 옛 이름들 (최근 것부터). 설정 · 자동 실행 · 업데이트를 이어받음 (TakeOver.cs). 이름을 바꾼 적이 없으면 비워 둠</summary>
+        public string[] OldNames = new string[0];
     }
 
     public static class Kit
@@ -60,12 +62,38 @@ namespace NowKit
             get
             {
                 if (_data != null) return _data;
-                _data = Meta.Auto != null && Protected.CopyData is string cd ? cd : Portable ? Path.Combine(ExeDir, "data") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "NAMU.LABS", Meta.Name);
+                _data = Meta.Auto != null && Protected.CopyData is string cd ? cd : Portable ? Path.Combine(ExeDir, "data") : Moved(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Meta.Name);
                 try { Directory.CreateDirectory(_data); } catch { }
                 return _data;
             }
         }
         static string _data;
+        /// <summary>폴더\NAMU.LABS\이름. 옛 이름의 폴더만 있으면 새 이름으로 옮긴 뒤의 폴더 (%LOCALAPPDATA% 를 따로 쓰는 앱도 이것으로)</summary>
+        public static string Moved(string root, string name)
+        {
+            string b = Path.Combine(root, "NAMU.LABS"), to = Path.Combine(b, name);
+            foreach (var o in Meta.OldNames)
+            {
+                string from = Path.Combine(b, o); if (!Directory.Exists(from)) continue;
+                string use = TakeOver.Folder(from, to); lock (_taken) if (!_taken.Any(x => x.Key == from)) _taken.Add(new KeyValuePair<string, string>(from, to));
+                return use;
+            }
+            return to;
+        }
+        static readonly List<KeyValuePair<string, string>> _taken = new List<KeyValuePair<string, string>>();
+        static System.Threading.Timer _takeTimer;
+        /// <summary>창이 뜬 뒤: 30초 동안 잘 돌면 옛 이름의 남은 것을 치움</summary>
+        static void TakeOverDone(int ms = 30000)
+        {
+            if (Meta.OldNames.Length == 0) return;
+            _takeTimer = new System.Threading.Timer(_ =>
+            {
+                bool busy = Meta.OldNames.Any(n => { var ps = Process.GetProcessesByName(n); foreach (var p in ps) p.Dispose(); return ps.Length > 0; }) || Meta.Auto != null && Meta.OldNames.Any(n => Directory.Exists(Protected.HomeOf(n)));
+                lock (_taken) foreach (var t in _taken) TakeOver.Done(t.Key, t.Value, busy);
+                foreach (var n in Meta.OldNames) TakeOver.Port(PortFile.Folder, n);
+                lock (TakeOver.Notes) { foreach (var n in TakeOver.Notes) Log(n); TakeOver.Notes.Clear(); }
+            }, null, ms, Timeout.Infinite);
+        }
 
         // ── 설정 (data\settings.json, 평면 키 → 값) ──
         static Dictionary<string, object> _set;
@@ -378,7 +406,7 @@ namespace NowKit
             Application.ThreadException += (s, e) => { Log("오류: " + e.Exception); Dialogs.Error(null, "예상하지 못한 오류가 났습니다.\n\n" + e.Exception.Message); };
             AppDomain.CurrentDomain.UnhandledException += (s, e) => Log("치명적 오류: " + e.ExceptionObject);
             I18n.Init(Get("lang", "auto"));
-            ApplyTheme();
+            ApplyTheme(); TakeOverDone();
             var ctx = new ApplicationContext();
             Form cur = null;
             Action show = null;

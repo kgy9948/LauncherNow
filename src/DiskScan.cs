@@ -33,7 +33,8 @@ namespace LauncherNow
     public sealed class FoundApp
     {
         public AppEntry App; public string Dir, Version = ""; public FoundKind Kind; public bool AllUsers, Registered, Running, LogonRun, HasHost; public DateTime Time;
-        public string Exe => Path.Combine(Dir, App.Exe);
+        /// <summary>폴더 안의 exe (옛 이름의 것일 수 있음)</summary>
+        public string Exe => _exe ?? (_exe = Path.Combine(Dir, App.ExeIn(Dir) ?? App.Exe)); string _exe;
         public bool Real => Kind <= FoundKind.Copy;
         /// <summary>중복일 때 남겨 쓸 만한 것 (Windows 등록 → 실행 중 → 새 버전 순)</summary>
         public bool Main;
@@ -138,8 +139,8 @@ namespace LauncherNow
         public static ScanResult Run(IEnumerable<string> roots, Action<long, string, int> progress, CancellationToken ct)
         {
             var res = new ScanResult(); var sw = Stopwatch.StartNew(); var apps = Catalog.Apps.Where(a => a.IsPc && !string.IsNullOrEmpty(a.Exe)).ToList();
-            var byExe = apps.GroupBy(a => a.Exe, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
-            var setupRe = new Regex("^(" + string.Join("|", apps.Select(a => Regex.Escape(a.Name.Replace(" ", ""))).Distinct()) + @")-\d+(?:\.\d+)+-(?:Setup\.exe|Portable\.zip)$", RegexOptions.IgnoreCase); var setups = new ConcurrentBag<(AppEntry, string)>();
+            var byExe = apps.Select(a => (a.Exe, a)).Concat(apps.SelectMany(a => a.Was.Select(w => (w.Exe, a)))).GroupBy(x => x.Item1, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().a, StringComparer.OrdinalIgnoreCase);
+            var setupRe = new Regex("^(" + string.Join("|", apps.SelectMany(a => a.Names).Select(n => Regex.Escape(n.Name.Replace(" ", ""))).Distinct()) + @")-\d+(?:\.\d+)+-(?:Setup\.exe|Portable\.zip)$", RegexOptions.IgnoreCase); var setups = new ConcurrentBag<(AppEntry, string)>();
             var groups = new List<List<string>>();
             if (roots != null) groups.Add(roots.Select(Path.GetFullPath).ToList()); else { res.Disks = Disks(); groups = res.Disks.Where(d => d.Roots.Count > 0).Select(d => d.Roots).ToList(); }
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows).TrimEnd('\\'); long folders = 0, denied = 0; var hits = new ConcurrentDictionary<string, AppEntry>(StringComparer.OrdinalIgnoreCase); string now = "";
@@ -171,7 +172,7 @@ namespace LauncherNow
                                             Interlocked.Increment(ref pending); stack.Push(sub);
                                         }
                                         else if (d.name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) && byExe.TryGetValue(d.name, out var a)) hits[dir + (dir.EndsWith(":") ? "\\" : "")] = a;
-                                        else if ((d.name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase) || d.name.EndsWith("-Portable.zip", StringComparison.OrdinalIgnoreCase)) && setupRe.Match(d.name) is var sm && sm.Success) setups.Add((apps.First(x => x.Name.Replace(" ", "").Equals(sm.Groups[1].Value, StringComparison.OrdinalIgnoreCase)), dir + "\\" + d.name));
+                                        else if ((d.name.EndsWith("-Setup.exe", StringComparison.OrdinalIgnoreCase) || d.name.EndsWith("-Portable.zip", StringComparison.OrdinalIgnoreCase)) && setupRe.Match(d.name) is var sm && sm.Success) setups.Add(((apps.FirstOrDefault(x => x.Names.First().Same(sm.Groups[1].Value)) ?? apps.First(x => x.Names.Any(n => n.Same(sm.Groups[1].Value)))), dir + "\\" + d.name));
                                     } while (FindNextFile(h, out d));
                                 }
                                 finally { FindClose(h); }
@@ -198,10 +199,10 @@ namespace LauncherNow
         {
             var regs = new List<(string name, string dir, bool all)>();
             foreach (var (hive, view, all) in new[] { (RegistryHive.LocalMachine, RegistryView.Registry64, true), (RegistryHive.LocalMachine, RegistryView.Registry32, true), (RegistryHive.CurrentUser, RegistryView.Default, false) })
-                foreach (var a in apps.Where(a => a.Key != null))
-                    try { using (var b = DupSys.Open(hive, view)) using (var k = b.OpenSubKey(Un + a.Key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3 && (k.GetValue("DisplayName") as string ?? a.Name).StartsWith(a.Name, StringComparison.OrdinalIgnoreCase) && !regs.Any(r => r.name == a.Name && Same(r.dir, d))) regs.Add((a.Name, d.Trim('"', ' ').TrimEnd('\\'), all)); } catch { }
-            foreach (var r in regs) { var a = apps.First(x => x.Name == r.name); if (!File.Exists(Path.Combine(r.dir, a.Exe))) res.Stale.Add(r); }
-            var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var names = new HashSet<string>(apps.Select(a => Path.GetFileNameWithoutExtension(a.Exe)), StringComparer.OrdinalIgnoreCase);
+                foreach (var (a, n) in apps.Where(a => a.Key != null).SelectMany(a => a.Names.Select(n => (a, n))))
+                    try { using (var b = DupSys.Open(hive, view)) using (var k = b.OpenSubKey(Un + n.Key)) if (k?.GetValue("InstallLocation") is string d && d.Trim('"', ' ').Length > 3 && n.Shown(k.GetValue("DisplayName") as string ?? n.Name) && !regs.Any(r => r.name == a.Name && Same(r.dir, d))) regs.Add((a.Name, d.Trim('"', ' ').TrimEnd('\\'), all)); } catch { }
+            foreach (var r in regs) { var a = apps.First(x => x.Name == r.name); if (a.ExeIn(r.dir) == null) res.Stale.Add(r); }
+            var running = new HashSet<string>(StringComparer.OrdinalIgnoreCase); var names = new HashSet<string>(apps.SelectMany(a => a.Names).Select(n => Path.GetFileNameWithoutExtension(n.Exe)), StringComparer.OrdinalIgnoreCase);
             foreach (var p in Process.GetProcesses()) using (p) try { if (names.Contains(p.ProcessName) && Catalog.ProcessPath(p.Id) is string x) running.Add(x); } catch { }
             string host = HostDir(), temp = Path.GetTempPath().TrimEnd('\\'), pd = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
             // 자리로 먼저 가림: 큰 exe 를 열 때마다 백신이 검사해 느리므로, 개발 빌드 · 임시 사본은 열어 보지 않음. 나머지는 넷씩 동시에
@@ -218,9 +219,9 @@ namespace LauncherNow
                     }
                     var vi = FileVersionInfo.GetVersionInfo(f.Exe); f.Time = File.GetLastWriteTime(f.Exe);
                     f.Version = Regex.Match(vi.ProductVersion ?? vi.FileVersion ?? "", @"^\d+(\.\d+){1,3}").Value; if (f.Version.Split('.').Length == 4) f.Version = f.Version.Substring(0, f.Version.LastIndexOf('.'));
-                    var dat = Dat(dir); bool mine = dat != null && string.Equals(dat("name"), a.Name, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(dir, "uninstall.exe"));
+                    var dat = Dat(dir); bool mine = dat != null && a.Names.Any(n => n.Same(dat("name"))) && File.Exists(Path.Combine(dir, "uninstall.exe"));
                     // 이름만 같은 다른 회사 프로그램은 뺌: 설치 기록이 없으면 파일 정보에 앱 이름이나 만든 곳이 있어야 함
-                    if (!mine && !new[] { vi.ProductName, vi.FileDescription, vi.CompanyName, vi.InternalName }.Any(s => s != null && (s.IndexOf("NAMU.LABS", StringComparison.OrdinalIgnoreCase) >= 0 || string.Equals(Path.GetFileNameWithoutExtension(s.Trim()), a.Name, StringComparison.OrdinalIgnoreCase)))) return;
+                    if (!mine && !new[] { vi.ProductName, vi.FileDescription, vi.CompanyName, vi.InternalName }.Any(s => s != null && (s.IndexOf("NAMU.LABS", StringComparison.OrdinalIgnoreCase) >= 0 || a.Names.Any(n => n.Same(Path.GetFileNameWithoutExtension(s.Trim())))))) return;
                     f.Registered = regs.Any(r => r.name == a.Name && Same(r.dir, dir)); f.AllUsers = mine && dat("scope") == "all";
                     f.Kind = mine ? (dat("tag").Length > 0 ? FoundKind.Test : FoundKind.Installed)
                         : f.Registered || a.InstallType == "exe" && In(dir, Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs")) ? FoundKind.Installed
@@ -229,7 +230,7 @@ namespace LauncherNow
                         : IsBuild(dir) ? FoundKind.Build
                         : File.Exists(Path.Combine(dir, "portable.txt")) ? FoundKind.Portable : FoundKind.Copy;
                     f.Running = running.Contains(f.Exe); f.HasHost = a.Id == "PlayNow" && host != null && In(host, dir);
-                    try { using (var b = DupSys.Open(RegistryHive.CurrentUser, RegistryView.Default)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) if (k?.GetValue(a.Name) is string run) { Ops.SplitCommand(run, out string e, out _); f.LogonRun = Same(e.Trim(), f.Exe); } } catch { }
+                    try { using (var b = DupSys.Open(RegistryHive.CurrentUser, RegistryView.Default)) using (var k = b.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) foreach (var n in a.Names) if (k?.GetValue(n.Key) is string run) { Ops.SplitCommand(run, out string e, out _); f.LogonRun |= Same(e.Trim(), f.Exe); } } catch { }
                     lock (res.Found) res.Found.Add(f);
                 }
                 catch { }
@@ -269,7 +270,7 @@ namespace LauncherNow
         /// <summary>지난 검사에서 찾은 이 앱의 exe (없으면 null)</summary>
         public static string Known(AppEntry a)
         {
-            foreach (var p in Kit.Get("scan.dirs", "").Split('|')) { int i = p.IndexOf('='); if (i > 0 && p.Substring(0, i) == a.Id) return Path.Combine(p.Substring(i + 1), a.Exe); }
+            foreach (var p in Kit.Get("scan.dirs", "").Split('|')) { int i = p.IndexOf('='); if (i > 0 && p.Substring(0, i) == a.Id) { string d = p.Substring(i + 1); return Path.Combine(d, a.ExeIn(d) ?? a.Exe); } }
             return null;
         }
     }

@@ -485,3 +485,20 @@ dedupe --keep <폴더> --remove <폴더>...	dedupe --keep <folder> --remove <fol
 {0}개 열기	Open {0} apps
 --run 과 --no-run 은 함께 쓸 수 없습니다.	Use either --run or --no-run, not both.
 설치는 됐고, Windows 를 다시 시작하면 끝납니다	Installed. Restart Windows to finish
+# 1.9.1: 반만 옮겨지던 말
+선택	optional
+선택 (관리자 모드)	optional (administrator mode)
+선택 (일반 · 관리자 · 서비스)	optional (standard · administrator · service)
+필요할 때만	only when needed
+업데이트 확인만	only checks for updates
+공유할 때 한 번	once, when sharing
+규칙을 바꿀 때	when changing rules
+탐색기 오른쪽 클릭 · 보내기 · 끌기 메뉴	Explorer right-click, Send to and drag menus
+끌어서 놓기를 {0} 가 맡기	Let {0} handle drag and drop
+{0} 세계를 휴지통으로 보낼까요?	Move the {0} world to the Recycle Bin?
+그 세계의 플레이 기록도 함께 갑니다. 되살리려면 휴지통에서 복원하세요. 다른 세계와 마인크래프트는 건드리지 않습니다.	Its play progress goes with it. Restore it from the Recycle Bin to get it back. Other worlds and Minecraft are not touched.
+제거 (설정은 남김)	Uninstall (keeps settings)
+제거 방법을 찾지 못했습니다	No way to uninstall was found
+{0} 옛 기록	{0} old record
+<파일>	<file>
+<폴더>	<folder>

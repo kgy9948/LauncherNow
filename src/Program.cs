@@ -122,7 +122,7 @@ namespace LauncherNow
             return 0;
         }
 
-        static AppEntry Find(string id) => PcApps.FirstOrDefault(x => string.Equals(x.Id, id, StringComparison.OrdinalIgnoreCase) || string.Equals(x.Name, id, StringComparison.OrdinalIgnoreCase));
+        static AppEntry Find(string id) => Catalog.Find(PcApps, id);
 
         /// <summary>launchernow labs [revert]</summary>
         static int LabsCmd(List<string> a)

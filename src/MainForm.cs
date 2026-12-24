@@ -133,8 +133,8 @@ namespace LauncherNow
             foreach (int i in new[] { 0, 1, 6, 8, 2 })
             {
                 if (!a.Flag(i)) continue;
-                string label = (i == 2 ? "런처 실행" : Catalog.FlagNames[i]) + (a.FlagNote(i) != null ? " · " + a.FlagNote(i) : "");
-                label = I18n.T(label);
+                string label = I18n.T(i == 2 ? "런처 실행" : Catalog.FlagNames[i]), note = I18n.T(a.FlagNote(i));
+                if (!string.IsNullOrEmpty(note) && !(I18n.En && note.Any(c => c >= '가' && c <= '힣'))) label += " · " + note;   // 표에 없는 말(새 카탈로그)은 반만 옮겨 보이느니 뺌
                 var sz = TextRenderer.MeasureText(g, label, t.Small, Size.Empty, TextFormatFlags.NoPadding);
                 var r = new Rectangle(cx, cy, sz.Width + T.Dpi(14), T.Fh(20));
                 if (r.Right > right) break;
@@ -280,7 +280,7 @@ namespace LauncherNow
         static bool Match(AppEntry a, string q)
         {
             foreach (var w in q.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
-                if (!new[] { a.Name, a.Id, a.Desc, a.DescEn }.Any(x => x != null && x.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) return false;
+                if (!new[] { a.Name, a.Id, a.Desc, a.DescEn }.Concat(a.Was.Select(n => n.Name)).Any(x => x != null && x.IndexOf(w, StringComparison.OrdinalIgnoreCase) >= 0)) return false;
             return true;
         }
 

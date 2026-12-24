@@ -84,13 +84,13 @@ namespace LauncherNow
         public static bool AutoRun(AppEntry a)
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey))
-                return k?.GetValue(a.Name) is string s && a.ExePath != null && s.Trim('"').StartsWith(a.ExePath, StringComparison.OrdinalIgnoreCase);
+                return k?.GetValue(a.NameNow) is string s && a.ExePath != null && s.Trim('"').StartsWith(a.ExePath, StringComparison.OrdinalIgnoreCase);
         }
         public static void SetAutoRun(AppEntry a, bool on)
         {
             using (var k = Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey))
-                if (on) k.SetValue(a.Name, ("\"" + a.ExePath + "\" " + (a.Raw != null ? MiniJson.Str(a.Raw, "autorunArgs") ?? "" : "")).Trim());   // 예: --tray (창 없이 트레이로 시작)
-                else k.DeleteValue(a.Name, false);
+                if (on) k.SetValue(a.NameNow, ("\"" + a.ExePath + "\" " + (a.Raw != null ? MiniJson.Str(a.Raw, "autorunArgs") ?? "" : "")).Trim());   // 예: --tray (창 없이 트레이로 시작)
+                else k.DeleteValue(a.NameNow, false);
         }
 
         public static void SplitCommand(string cmd, out string exe, out string args)
@@ -275,8 +275,8 @@ namespace LauncherNow
         }
 
         // ── 바로 가기 ──
-        public static string DesktopLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory), a.Name + ".lnk");
-        public static string StartLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonPrograms : Environment.SpecialFolder.Programs), a.Name + ".lnk");
+        public static string DesktopLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory), a.NameNow + ".lnk");
+        public static string StartLink(AppEntry a, bool all) => Path.Combine(Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonPrograms : Environment.SpecialFolder.Programs), a.NameNow + ".lnk");
         public static void MakeShortcut(string lnk, string target, string desc) => ShellLink.Create(lnk, target, "", desc);
 
         /// <summary>수정 항목 상태 (앱 CLI: 종료 코드 0 = 켜짐)</summary>

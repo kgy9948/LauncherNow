@@ -30,7 +30,7 @@ static class DedupeTest
     static void Reg(string hive, string app, string dir, string ver) { using (var k = _root.CreateSubKey(hive + @"\Software\Microsoft\Windows\CurrentVersion\Uninstall\" + app)) { k.SetValue("InstallLocation", dir); k.SetValue("DisplayVersion", ver); k.SetValue("QuietUninstallString", "\"" + dir + "\\uninstall.exe\" /S"); k.SetValue("EstimatedSize", 12, RegistryValueKind.DWord); } }
     [STAThread] static int Main(string[] a)
     {
-        R = Path.GetFullPath(a[0]); _shot = a.Length > 1 ? a[1] : null; if (Directory.Exists(R)) { Console.WriteLine("폴더가 이미 있음: " + R); return 2; } Directory.CreateDirectory(R);
+        Kit.Meta = new AppMeta { Name = "DedupeTest", Repo = "x/y" }; File.WriteAllText(Path.Combine(Kit.ExeDir, "portable.txt"), ""); R = Path.GetFullPath(a[0]); _shot = a.Length > 1 ? a[1] : null; if (Directory.Exists(R)) { Console.WriteLine("폴더가 이미 있음: " + R); return 2; } Directory.CreateDirectory(R);
         try { Run(); } catch (Exception ex) { Console.WriteLine(ex); _bad++; } finally { _root?.Dispose(); GC.Collect(); GC.WaitForPendingFinalizers(); for (int i = 0; i < 10; i++) try { Directory.Delete(R, true); break; } catch { Thread.Sleep(300); } }
         Console.WriteLine(_bad == 0 ? "ALL OK" : _bad + " FAILED"); return _bad;
     }

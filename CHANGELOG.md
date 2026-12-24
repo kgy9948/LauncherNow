@@ -1,5 +1,15 @@
 # LauncherNow 변경 내역
 
+## 1.9.1 (2026-12-24) — 이름이 바뀐 앱 알아보기 · Apps that change their name
+- **이름이 바뀐 앱**: 앱의 이름이 나중에 바뀌어도, 옛 이름으로 설치된 것을 같은 앱으로 보여 주고 업데이트 · 실행 · 제거합니다. 앱 찾기 · 중복 검사, 앱 목록 가져오기, 검색, 명령줄도 두 이름을 모두 알아듣습니다
+- 고침: PlayNow Stream 을 설치해도 '설치 안 됨'으로 보이던 문제. 바로 가기와 로그인할 때 자동 실행도 제대로 알아봅니다
+- 고침: 영어 화면에서 '선택 (Manage자 모드)'처럼 반만 옮겨지던 말들
+
+---
+- **Apps that change their name**: if an app gets a new name later, a copy installed under its old name still shows up as the same app and can be updated, opened and removed. Find apps & duplicates, app list import, search and the command line understand both names
+- Fixed: PlayNow Stream was shown as not installed even when it was. Its shortcuts and login start are recognised too
+- Fixed: texts that were only half translated in English, such as the administrator tag
+
 ## 1.9.0 (2026-12-24) — 업데이트한 뒤 앱 실행 · Open apps after updating
 - **업데이트한 뒤 앱 실행** (기본 켜짐, 설정 › 앱 설치 · 업데이트): 앱 하나를 업데이트하면 끝나고 바로 엽니다. 여러 앱을 함께 업데이트하면 켜져 있던 앱만 다시 켜고, '모두 실행'으로 바꿀 수 있습니다
 - 켜져 있던 앱은 하던 모습 그대로 돌아옵니다: 창은 창으로, 최소화는 최소화로, 알림 영역에 있던 앱은 알림 영역으로

@@ -390,7 +390,9 @@ namespace NowKit
         {
             if (args.Length < 3 || args[0] != "--apply-update") return Resume(args);
             try { if (int.TryParse(args[1], out int pid)) Process.GetProcessById(pid).WaitForExit(30000); } catch { }
-            string target = args[2], src = Kit.ExeDir;
+            string target = args[2], src = Kit.ExeDir, my = Path.GetFileName(Kit.ExePath), run = my;
+            // 옛 이름의 포터블이 이 파일을 불렀음 (zip 안의 옛이름.exe = 새 앱과 같은 파일): 새 이름의 exe 로 바꿔 놓음
+            string was = Kit.Meta.OldNames.FirstOrDefault(n => my.Equals(n + ".exe", StringComparison.OrdinalIgnoreCase)); if (was != null && File.Exists(Path.Combine(src, Kit.Meta.Name + ".exe"))) run = Kit.Meta.Name + ".exe"; else was = null;
             for (int attempt = 0; attempt < 20; attempt++)
             {
                 try
@@ -398,7 +400,7 @@ namespace NowKit
                     foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
                     {
                         string rel = f.Substring(src.Length).TrimStart('\\'), dst = Path.Combine(target, rel);
-                        if (rel.StartsWith("data\\", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (rel.StartsWith("data\\", StringComparison.OrdinalIgnoreCase) || Kit.Meta.OldNames.Any(n => rel.Equals(n + ".exe", StringComparison.OrdinalIgnoreCase))) continue;
                         Directory.CreateDirectory(Path.GetDirectoryName(dst));
                         File.Copy(f, dst, true);
                     }
@@ -406,7 +408,8 @@ namespace NowKit
                 }
                 catch (IOException) { Thread.Sleep(500); }
             }
-            if (args.Contains("--relaunch")) Kit.Open(Path.Combine(target, Path.GetFileName(Kit.ExePath)));
+            if (was != null) TakeOver.Exe(target, was, Kit.Meta.Name);
+            if (args.Contains("--relaunch")) Kit.Open(Path.Combine(target, run));
             return true;
         }
     }
