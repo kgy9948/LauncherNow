@@ -5,6 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -44,8 +45,12 @@ internal val Shape = RoundedCornerShape(16.dp)
 internal val Btn = RoundedCornerShape(11.dp)
 
 class MainActivity : ComponentActivity() {
+    private val installed = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { Updated.result(this, it.resultCode == RESULT_OK) }
+    private val opener: (android.content.Intent) -> Unit = { installed.launch(it) }
+    override fun onDestroy() { if (Store.installer === opener) Store.installer = null; super.onDestroy() }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Store.installer = opener; AfterUpdate.seen(this)
         enableEdgeToEdge()
         setContent {
             val dark = when (Store.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
@@ -108,6 +113,7 @@ private fun Screen(act: MainActivity) {
             }
         }
         item { Variant.cur.Part(Slot.Self, null) { SelfUpdate() } }
+        if (Updated.list.isNotEmpty()) item { UpdatedCard() }
         Store.status?.let { s -> item { Card(p) { Text(s, color = p.warn, fontSize = 14.sp); TextButton(onClick = { Store.status = null }) { Text(t("닫기", "Dismiss")) } } } }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -340,6 +346,7 @@ private fun Settings() {
         Row(verticalAlignment = Alignment.CenterVertically) { Text(t("앱을 켤 때 부팅 애니메이션 보기", "Play the startup animation when the app opens"), Modifier.weight(1f), color = p.text); Toggle(boot, { boot = it; NowBoot.setWanted(ctx, it) }) }
         OutlinedButton(onClick = { Store.wizard = true }, shape = Btn) { Text(t("처음 설정 다시…", "Run first-run setup again…")) }
         SelfVersion()
+        AfterUpdateSettings()
         PurgeAll()
         Labs()
         Text(t("문의 · 후원", "Contact & support"), fontWeight = FontWeight.Bold, color = p.text)

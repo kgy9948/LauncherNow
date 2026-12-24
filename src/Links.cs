@@ -1,6 +1,5 @@
 // 서로 연결되는 앱끼리 자동 설정:
 //   Claude Code ↔ ClaNotiNow        : Claude Code 후크를 설치된 ClaNotiNow 에 연결
-//   ServerNow ↔ ClientNow           : 이 PC 의 ServerNow(NowLink) 접속 정보를 ClientNow 사이트로 등록
 //   ReNow ↔ DeckNow ↔ ClaNotiNow    : 두 앱 테마 맞추기 · DeckNow 클립 탭(ReNow API) 확인 · ClaNotiNow 알림을 DeckNow 로
 using System;
 using System.Collections.Generic;
@@ -63,34 +62,6 @@ namespace LauncherNow
                     {
                         new LinkAction { Text = "자동 설정", Primary = true, Run = () => RunApp(cla, "mode installed") },
                         new LinkAction { Text = "ClaNotiNow 열기 (폰 연결)", Run = () => { if (cla.ExePath != null) Kit.Open(cla.ExePath); return Task.FromResult<string>(null); } },
-                    }
-                });
-
-            // ── ServerNow ↔ ClientNow ──
-            var srv = A("ServerNow"); var cli = A("ClientNow");
-            if (srv != null && cli != null)
-                list.Add(new Link
-                {
-                    Title = "ServerNow ↔ ClientNow",
-                    Desc = "이 PC 의 ServerNow 를 ClientNow 사이트 목록에 'NowLink (이 PC)' 로 등록합니다. 접속 토큰과 인증서 지문까지 함께 넣으므로 비밀번호 없이 바로 연결됩니다.",
-                    Apps = new[] { "ServerNow", "ClientNow" },
-                    Status = () =>
-                    {
-                        if (!srv.Installed || !cli.Installed) return (false, "두 앱이 모두 설치되어 있어야 합니다");
-                        return Kit.Run(cli.ExePath, "site has-local", 10000) == 0 ? (true, "연결됨 — ClientNow 에 이 PC 서버가 등록되어 있습니다") : (false, "아직 등록되지 않았습니다");
-                    },
-                    Actions =
-                    {
-                        new LinkAction { Text = "자동 설정", Primary = true, Run = async () =>
-                        {
-                            string json = null;
-                            int code = await Task.Run(() => Kit.Run(srv.ExePath, "nowlink pair --json", out json, 30000));
-                            if (code != 0 || string.IsNullOrWhiteSpace(json)) return "ServerNow 에서 접속 정보를 받지 못했습니다: " + (json ?? "").Trim();
-                            string tmp = Path.Combine(Path.GetTempPath(), "nowlink-" + Guid.NewGuid().ToString("N") + ".json");
-                            File.WriteAllText(tmp, json.Trim(), new UTF8Encoding(false));
-                            try { return await RunApp(cli, "site import " + Kit.Quote(tmp)); }
-                            finally { try { File.Delete(tmp); } catch { } }
-                        } },
                     }
                 });
 

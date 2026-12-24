@@ -190,7 +190,7 @@ namespace LauncherNow
                 Prewarm.Start();   // 🧪 앱 미리 읽기 (꺼져 있으면 아무것도 안 함)
                 await Catalog.FetchRemoteAsync();
                 await Catalog.FetchReleasesAsync(false);
-                if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update"); }
+                if (Kit.GetBool("apps.autoupdate", false) && !IsDisposed) { var ups = Catalog.Apps.Where(a => a.WantsUpdate).ToList(); if (ups.Count > 0) await Do(ups, "update", null, true); }
                 if (FirstRun.HasWork && !IsDisposed) await AfterWizard();
             };
         }
@@ -396,15 +396,23 @@ namespace LauncherNow
             return row;
         }
 
+        /// <summary>업데이트 결과 띠: 바꾼 앱 · 켠 앱, 켜지 않은 것이 있으면 '열기'</summary>
+        void ShowUpdated(List<AppEntry> good, AfterResult res, Dictionary<string, RunState> was)
+        {
+            string text = I18n.F("업데이트했습니다: {0}", string.Join(", ", good.Select(a => a.Name))) + (res.Text.Length > 0 ? " · " + res.Text : ""); var close = ("닫기", (Action)(() => Banner(null)), false);
+            if (res.Offer.Count == 0) Banner(text, close); else Banner(text, (res.Offer.Count == 1 ? I18n.F("{0} 열기", res.Offer[0].Name) : I18n.F("{0}개 열기", res.Offer.Count), () => { Banner(null); AfterUpdate.Open(res, was); }, true), close);
+        }
+
         /// <summary>설치 · 업데이트 · 재설치 · 제거 (여러 앱 한꺼번에, 관리자 권한은 한 번)</summary>
         /// <param name="scopes">op "import": 앱 아이디 → 모든 사용자로 설치할지 (가져온 목록 그대로, 설치 창 없이)</param>
-        async Task Do(List<AppEntry> apps, string op, Dictionary<string, bool> scopes = null)
+        async Task Do(List<AppEntry> apps, string op, Dictionary<string, bool> scopes = null, bool auto = false)
         {
             foreach (var mc in apps.Where(a => a.IsMc).ToList()) await McDo(mc, op);
             apps = apps.Where(a => !a.IsMc).ToList();
             if (apps.Count == 0) return;
             var errors = new List<string>();
             var jobs = new List<(AppEntry a, Job j)>();
+            var was = new Dictionary<string, RunState>();
             bool ok = Dialogs.Progress(this, op == "uninstall" ? "제거" : op == "install" || op == "import" ? "설치" : op == "reinstall" ? "재설치" : "업데이트", async (progress, ct) =>
             {
                 foreach (var a in apps) a.Busy = I18n.T(op == "uninstall" ? "제거 중…" : "받는 중…");
@@ -435,6 +443,7 @@ namespace LauncherNow
                         jobs.Add((a, Ops.InstallJob(a, files[k], op == "install" && !a.Installed, scope)));
                     }
                 }
+                if (op == "update") was = await Task.Run(() => AfterUpdate.Look(apps));
                 await Ops.RunJobsAsync(jobs.Select(x => x.j).ToList(), progress, ct);
             });
             foreach (var a in apps) a.Busy = null;
@@ -443,6 +452,12 @@ namespace LauncherNow
             History(op, apps, errors);
             Catalog.RefreshInstalled();
             OnCatalog();
+            var good = op == "update" ? jobs.Where(x => x.j.Code == 0).Select(x => x.a).ToList() : null;
+            if (good != null && good.Count > 0)
+            {
+                var res = await AfterUpdate.RunAsync(good, auto ? 2 : apps.Count, was); if (IsDisposed) return;
+                ShowUpdated(good, res, was); if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors)); return;
+            }
             if (errors.Count > 0) Dialogs.Error(this, string.Join("\n", errors));
             else if (ok && cancelled.Count == apps.Count) Banner(null);
             else if (ok) Banner(I18n.T(string.Join(", ", apps.Except(cancelled).Select(a => a.Name)) + (op == "uninstall" ? " 제거를 마쳤습니다." : " 설치를 마쳤습니다.")), ("닫기", () => Banner(null), false));
@@ -613,10 +628,16 @@ namespace LauncherNow
             var scope = new TSegment("모든 사용자 (Program Files)", "나만 (사용자 폴더)") { SelectedIndex = Ops.DefaultAllUsers ? 0 : 1 };
             scope.SelectedIndexChanged += (s, e) => Kit.Set("install.scope", scope.SelectedIndex == 0 ? "all" : "user");
             Row(c, "새로 설치할 위치", scope);
-            Full(c, Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 업데이트해도 요청은 한 번입니다. 관리자 권한이 꼭 필요한 앱(StoraNow · MemNow · QSetNow · ServerNow)은 어느 쪽이든 실행할 때 권한을 요청합니다."));
+            Full(c, Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 업데이트해도 요청은 한 번입니다. 관리자 권한이 꼭 필요한 앱(StoraNow · MemNow · QSetNow)은 어느 쪽이든 실행할 때 권한을 요청합니다."));
             var au = new TCheck("LauncherNow 를 켤 때 업데이트가 있는 앱을 자동으로 업데이트") { Checked = Kit.GetBool("apps.autoupdate", false) };
             au.CheckedChanged += (s, e) => Kit.Set("apps.autoupdate", au.Checked);
             Full(c, au);
+            var ar = new TCheck("업데이트한 뒤 앱 실행") { Checked = AfterUpdate.On };
+            var which = new TSegment("켜져 있던 앱만 다시 켜기", "모두 실행") { SelectedIndex = AfterUpdate.All ? 1 : 0, Enabled = ar.Checked };
+            ar.CheckedChanged += (s, e) => { AfterUpdate.On = ar.Checked; which.Enabled = ar.Checked; };
+            which.SelectedIndexChanged += (s, e) => { if (which.SelectedIndex >= 0) AfterUpdate.All = which.SelectedIndex == 1; };
+            Full(c, ar); Row(c, "여러 앱일 때", which);
+            Full(c, Sub("앱 하나만 업데이트하면 늘 엽니다. 켜져 있던 앱은 창 · 알림 영역 그대로 다시 켜고, 전체 화면 게임 중에는 켜지 않고 버튼만 보여 줍니다."));
             Full(c, Sub("'이 업데이트 건너뛰기'를 고른 버전은 자동 업데이트 · 모두 업데이트에서 빠집니다 (앱의 '관리' 메뉴에서 다시 알리기)."));
             f.Controls.Add(c);
 

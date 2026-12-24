@@ -1,5 +1,23 @@
 # LauncherNow 변경 내역
 
+## 1.9.0 (2026-12-24) — 업데이트한 뒤 앱 실행 · Open apps after updating
+- **업데이트한 뒤 앱 실행** (기본 켜짐, 설정 › 앱 설치 · 업데이트): 앱 하나를 업데이트하면 끝나고 바로 엽니다. 여러 앱을 함께 업데이트하면 켜져 있던 앱만 다시 켜고, '모두 실행'으로 바꿀 수 있습니다
+- 켜져 있던 앱은 하던 모습 그대로 돌아옵니다: 창은 창으로, 최소화는 최소화로, 알림 영역에 있던 앱은 알림 영역으로
+- 전체 화면 게임 중이거나 관리자 확인이 잇달아 필요하면 켜지 않고, 결과 줄에 '열기' 버튼을 보여 줍니다. 실패했거나 취소한 업데이트는 아무것도 켜지 않습니다
+- 명령줄: `launchernow update [앱…] [--run | --no-run]`
+- LauncherNow 자신도 업데이트한 뒤 보던 페이지로 돌아옵니다. '업데이트한 뒤 다시 켜기'에서 끌 수 있습니다
+- 연결: SNCNow 로 합쳐진 두 앱의 옛 연결 항목을 뺐습니다
+- **Android 1.7.0**: 앱 하나를 업데이트하면 설치가 끝나자마자 엽니다. 여러 앱이면 '열기' 목록을, 다른 화면을 보고 있으면 알림을 보여 줍니다. LauncherNow 자신을 업데이트한 뒤에도 알림으로 돌아올 수 있습니다
+
+---
+- **Open apps after updating** (on by default, Settings › App install and update): a single updated app opens when it is done. When several are updated together, only the ones that were open come back; choose 'All of them' to open every one
+- Apps come back the way they were: as a window, minimized, or in the tray
+- During a full-screen game, or when several administrator prompts would be needed, nothing starts and the result line gives you an Open button. Failed and cancelled updates start nothing
+- CLI: `launchernow update [app…] [--run | --no-run]`
+- After its own update LauncherNow returns to the page you were on. Turn this off with 'Reopen after updating'
+- Connect: removed the old link between two apps that are now SNCNow
+- **Android 1.7.0**: a single updated app opens as soon as it is installed. Several apps give you a list to open, and you get a notification if you are elsewhere. After its own update LauncherNow can bring you back with a notification
+
 ## 1.8.0 (2026-12-24) — 새 테마 네 가지 · Four new themes
 - **라이트 플러스 · 다크 플러스**: 미리 만든 색 묶음을 고르거나 색 · 모서리 · 간격을 바꿔 나만의 팔레트로 저장하고, 코드로 주고받을 수 있습니다 (설정 › 화면)
 - **클로드 에디션 라이트 · 다크**: 앱 카드가 종이 위 목록처럼 놓이고, 메뉴는 왼쪽 여백의 책갈피가 됩니다

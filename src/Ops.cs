@@ -213,7 +213,7 @@ namespace LauncherNow
                                         SplitCommand(cmd, out string exe, out _);
                                         if (string.Equals(Path.GetFullPath(exe), f, StringComparison.OrdinalIgnoreCase)) return true;
                                     }
-                                // 같은 항목의 설치 폴더 안 실행 파일 (LauncherNow '수정' 의 관리자 명령: 예 ServerNow autostart)
+                                // 같은 항목의 설치 폴더 안 실행 파일 (LauncherNow '수정' 의 관리자 명령: 예 SNCNow autostart)
                                 if (k.GetValue("InstallLocation") is string loc && loc.Trim('"').Length > 3
                                     && f.StartsWith(Path.GetFullPath(loc.Trim('"')).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase)) return true;
                             }
@@ -299,6 +299,7 @@ namespace LauncherNow
                 case -1223: return "관리자 권한 요청이 취소되었습니다";
                 case -1: return "시간 안에 끝나지 않았습니다";
                 case -10: return "받은 파일이 바뀌었습니다 (해시 불일치)";
+                case 3010: case 1641: return "설치는 됐고, Windows 를 다시 시작하면 끝납니다";
                 case 1223: return "사용자가 취소했습니다";
                 default: return "종료 코드 " + code;
             }

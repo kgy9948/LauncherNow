@@ -28,7 +28,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 open class App : Application() {
-    override fun onCreate() { super.onCreate(); Store.init(this) }
+    override fun onCreate() { super.onCreate(); Store.init(this); AfterUpdate.korean = { t("ko", "en") == "ko" }; Updated.init(this) }
 }
 
 /** 한국어 · English: 설정 언어 (기본 = 폰 언어를 따름) */
@@ -181,11 +181,13 @@ object Store {
 
     // ── 모두 업데이트: 앱마다 Android 설치 화면이 차례로 뜬다 (화면으로 돌아올 때마다 다음 앱) ──
     val updateQueue = mutableStateListOf<String>()
+    /** 여러 앱을 차례로 업데이트하는 중 (끝나도 앱을 저절로 열지 않고 목록으로) */
+    private var batch = false
     suspend fun startUpdateAll(ctx: Context) = startQueue(ctx, updatable().map { it.id })
     /** 여러 앱을 차례로 설치 · 업데이트 */
     suspend fun startQueue(ctx: Context, ids: List<String>) {
         updateQueue.clear(); if (ids.isEmpty() || Variant.cur.installAll(ctx, ids)) return
-        updateQueue.addAll(ids); continueUpdateAll(ctx)
+        batch = ids.size > 1; updateQueue.addAll(ids); continueUpdateAll(ctx)
     }
     fun stopUpdateAll() { updateQueue.clear() }
     suspend fun continueUpdateAll(ctx: Context) {
@@ -439,8 +441,8 @@ object Store {
     fun openUrl(ctx: Context, url: String) { runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
 
     /** APK 를 받아 Android 설치 화면을 연다 (처음 한 번은 '이 출처의 앱 설치 허용') */
-    suspend fun install(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { if (!Variant.cur.installAll(ctx, listOf(key))) installHere(ctx, key, r) }
-    private suspend fun installHere(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { download(ctx, key, r)?.let { openInstaller(ctx, it) }; Unit }
+    suspend fun install(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { if (!Variant.cur.installAll(ctx, listOf(key))) { batch = false; installHere(ctx, key, r) } }
+    private suspend fun installHere(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { (ctx as? MainActivity)?.let { Updated.ask(it) }; download(ctx, key, r)?.let { openInstaller(ctx, it) }; Unit }
 
     /** APK 를 받아 둔 파일 (받지 못했으면 null 이고 까닭은 status 에). ask = Android 설치 화면에 필요한 허용도 확인 */
     suspend fun download(ctx: Context, key: String, r: Release, ask: Boolean = true): File? {
@@ -489,12 +491,16 @@ object Store {
         return file
     }
 
+    /** 결과를 돌려받으며 설치 화면을 여는 길 (MainActivity 가 넣음) */
+    internal var installer: ((Intent) -> Unit)? = null
     /** 받은 APK 로 Android 설치 화면 열기 */
     fun openInstaller(ctx: Context, file: File) {
         try {
             val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".apk", file)
-            ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+            Updated.expect(ctx, ctx.packageManager.getPackageArchiveInfo(file.path, 0)?.packageName, batch)
+            val i = Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            // 화면이 있으면 결과를 받음: 설치가 끝나면 Android 의 '완료' 화면 없이 바로 돌아옴
+            installer?.let { it(i.putExtra(Intent.EXTRA_RETURN_RESULT, true)) } ?: ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) { status = t("설치 화면을 열지 못했습니다: ", "Could not open the installer: ") + (e.message ?: e.javaClass.simpleName) }
     }
 }

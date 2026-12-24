@@ -25,7 +25,7 @@ namespace LauncherNow
         {
             ["ReNow"] = "rec", ["DeckNow"] = "rec", ["RealCam"] = "rec", ["EditNow"] = "rec", ["PlayNow"] = "arcade", ["PlayNowAndroid"] = "arcade", ["ControlNow"] = "arcade", ["NoVRC"] = "arcade", ["PinbNow"] = "arcade",
             ["StoraNow"] = "fix", ["MemNow"] = "fix", ["NetNow"] = "fix", ["MapNow"] = "fix", ["QSetNow"] = "fix", ["TaskNow"] = "fix", ["GOptiNow"] = "fix", ["ZipNow"] = "fix",
-            ["ServerNow"] = "mix", ["ClientNow"] = "mix", ["ShareNow"] = "mix", ["RemoteNow"] = "mix", ["ClaNotiNow"] = "mix", ["AlarmNow"] = "mix",
+            ["SNCNow"] = "mix", ["ShareNow"] = "mix", ["RemoteNow"] = "mix", ["ClaNotiNow"] = "mix", ["AlarmNow"] = "mix",
         };
         public static Zone Of(AppEntry a) { string id = a.Own ? "own" : (a.Raw != null ? MiniJson.Str(a.Raw, "zone") : null) ?? (Map.TryGetValue(a.Id, out var m) ? m : ""); return All.FirstOrDefault(z => z.Id == id) ?? All.Last(); }
     }

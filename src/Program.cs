@@ -80,7 +80,7 @@ namespace LauncherNow
             foreach (var (u, d) in new[] {
                 ("list [--offline]", "Now 시리즈 앱: 설치한 버전 · 최신 버전 · 업데이트 (--offline: 릴리스 확인 안 함)"),
                 ("install <앱>...", "설치 (모든 사용자용은 관리자 권한 요청 한 번)"),
-                ("update [<앱>... | --all]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두)"),
+                ("update [<앱>... | --all] [--run | --no-run]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두). --run: 끝나면 앱 실행, --no-run: 실행 안 함 (기본: 설정대로)"),
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
                 ("import <파일>", "목록 파일의 앱 중 설치 안 된 것을 목록에 적힌 위치로 설치"),
@@ -227,7 +227,7 @@ namespace LauncherNow
 
         static int DoCmd(List<string> a, string op, CancellationToken ct)
         {
-            bool all = Cli.Flag(a, "--all");
+            bool all = Cli.Flag(a, "--all"), yes = op == "update" && Cli.Flag(a, "--run"), no = op == "update" && Cli.Flag(a, "--no-run"); if (yes && no) { Cli.Err("--run 과 --no-run 은 함께 쓸 수 없습니다."); return 2; }
             Load(op != "uninstall");
             var apps = new List<AppEntry>();
             foreach (var id in a)
@@ -255,12 +255,14 @@ namespace LauncherNow
                 string file = Ops.DownloadAsync(x, prog, ct).GetAwaiter().GetResult();
                 jobs.Add((x, Ops.InstallJob(x, file)));
             }
+            var was = op == "update" ? AfterUpdate.Look(apps) : null;
             Ops.RunJobsAsync(jobs.Select(j => j.j).ToList(), prog, ct).GetAwaiter().GetResult();
             Cli.ProgressEnd();
             foreach (var (x, j) in jobs) { string why = Ops.Explain(j.Code); if (why != null) errors.Add(x.Name + ": " + I18n.T(why) + (string.IsNullOrEmpty(j.Output) ? "" : " — " + I18n.T(j.Output))); }
             Catalog.RefreshInstalled();
             foreach (var (x, j) in jobs.Where(j => Ops.Explain(j.j.Code) == null))
                 Cli.Out(x.Name + ": " + (op == "uninstall" ? I18n.T("제거함") : I18n.F("설치함 v{0}", x.InstalledVersion ?? "?")));
+            if (was != null) { var res = AfterUpdate.RunAsync(jobs.Where(j => j.j.Code == 0).Select(j => j.a).ToList(), apps.Count, was, yes ? true : no ? false : (bool?)null).GetAwaiter().GetResult(); if (res.Text.Length > 0) Cli.Out(res.Text); }
             foreach (var e in errors) Cli.Err("! " + e);
             return errors.Count > 0 ? 1 : 0;
         }
