@@ -1,5 +1,37 @@
 # LauncherNow 변경 내역
 
+## 1.11.1 · Android 1.8.1 (2026-12-25) — 업데이트를 더 믿을 수 있게 · Updates you can rely on
+- 고침: **폴더를 직접 고른 모든 사용자용 설치에서 앱 안의 업데이트를 누르면 사용자 폴더에 하나 더 깔리고, 쓰던 것은 옛 버전으로 남던 문제.** 이제 지금 있는 폴더의 것을 업데이트합니다
+- 고침: **받은 설치 파일을 릴리스의 확인 값(SHA-256)과 견줍니다.** 다르면 설치하지 않고 지웁니다. Android 도 같습니다
+- **켜 둔 앱을 업데이트할 때 먼저 물어봅니다**: 저장할 틈을 주고, 켜진 앱만 빼고 업데이트할 수도 있습니다. 'NowDock 을 켤 때 자동으로 업데이트'는 쓰고 있는 앱을 건너뜁니다
+- 고침: 여러 앱을 업데이트할 때 하나를 받지 못하면 나머지도 하지 않던 문제. 무엇이 왜 안 됐는지 앱 이름과 함께 알려 줍니다
+- 고침: 받지 못했거나 취소한 것이 업데이트 기록에 '성공'으로 남던 문제
+- 고침: 설치하는 중에 취소하면 알 수 없는 종료 코드가 나오고 뒤에서 설치가 계속되던 문제
+- 고침: 인터넷이 중간에 멈추면 받기가 끝나지 않던 문제. 30초 동안 아무것도 오지 않으면 스스로 한 번 다시 받고, 그래도 안 되면 알려 줍니다
+- 고침: 인터넷이 없으면 나온 앱도 '출시 준비 중', 확인하지 못했는데도 '모두 최신'이라고 하던 문제. '다시 확인' 단추가 생겼고, 이미 알고 있던 새 버전은 그대로 보입니다. 명령줄 `update` 도 확인하지 못했다고 말합니다
+- 베타를 쓰는 앱은 '베타'라고 적습니다. '재설치'가 베타를 옛 정식 버전으로 되돌리지 않습니다
+- 고침: 가장 새 릴리스에 Windows 파일이 없으면 그 앱이 '출시 준비 중'으로 보이던 문제
+- 설치하기 전에 디스크에 자리가 있는지, 고른 폴더에 쓸 수 있는지 봅니다. 일주일 넘은 받은 설치 파일은 지웁니다
+- 고침: 최대화하거나 최소화했다가 돌아올 때마다 창이 조금씩 길어져 아래쪽이 화면 밖으로 나가던 문제
+- 고침: `nowdock folder D:\My Apps` 처럼 빈칸이 있는 폴더를 따옴표 없이 쓰면 앞부분만 쓰던 문제
+- **Android 1.8.1**: 모두 업데이트가 받지 못한 앱에서 멈추지 않고 이어 갑니다. '이 출처의 앱 설치 허용'을 켜고 돌아오면 첫 앱부터 이어집니다
+
+---
+- Fixed: **for an all-users install in a folder you chose, updating from inside the app put a second copy into your user folder and left the one you use at the old version.** The copy you use is updated now
+- Fixed: **downloaded installers are checked against the release's SHA-256.** A file that doesn't match is deleted, not installed. Android does the same
+- **NowDock asks before it closes an open app to update it**, so you can save first, or leave open apps out. Automatic updates at start skip apps you are using
+- Fixed: when several apps were updated and one could not be downloaded, none were. Each app that failed is now named with the reason
+- Fixed: failed downloads and cancelled updates were listed as OK in the history
+- Fixed: cancelling during an installation showed a strange exit code while the installer went on in the background
+- Fixed: a download never ended when the connection stopped. After 30 seconds without data it is tried once more, then you are told
+- Fixed: without internet, released apps were shown as 'Coming soon' and the list as 'up to date'. There is a 'Check again' button, and new versions already found stay visible. `update` on the command line says so too
+- Apps on a beta version say so, and 'Reinstall' no longer takes a beta back to the older stable version
+- Fixed: an app looked unreleased when its newest release had no Windows file yet
+- Free disk space and write access to the chosen folder are checked before installing. Downloaded installers older than a week are removed
+- Fixed: the window grew a little taller each time it came back from maximised or minimised, until its lower part was off the screen
+- Fixed: `nowdock folder D:\My Apps` without quotes used only the first part of a path with spaces
+- **Android 1.8.1**: Update all goes on after an app that can't be downloaded, and continues with the first app once you allow installing from NowDock
+
 ## 1.11.0 (2026-12-25) — 설치할 폴더를 한 번만 정하기 · Choose the install folder once
 - **설치할 폴더를 한 번만 정하면 됩니다** (설정 › 앱 설치 · 업데이트): 정한 폴더 아래에 앱마다 폴더를 만들어, 설치 창을 띄우지 않고 바로 설치합니다. 이미 여러 앱을 넣어 둔 폴더가 있으면 단추 하나로 고를 수 있습니다
 - 같은 이름의 폴더에 다른 파일이 있으면 섞지 않고 옆에 새 폴더를 만듭니다. 드라이브가 빠져 있으면 설치 창으로 물어봅니다

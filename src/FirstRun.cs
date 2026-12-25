@@ -287,7 +287,7 @@ namespace LauncherNow
         {
             Step = step; _apply = null;
             _count.Text = I18n.F("{0} / {1} 단계", Step + 1, Count);
-            _title.Text = Titles[Step]; _desc.Text = Descs[Step];
+            _title.Text = Titles[Step]; _desc.Text = Step == 1 && !Kit.Meta.SelfUpdate ? "Windows 를 켤 때 NowDock 을 함께 켤지 고릅니다." : Descs[Step];
             _dots.Invalidate();
             _back.Enabled = Step > 0;
             _skip.Visible = _close.Visible = Step < Count - 1;
@@ -371,13 +371,17 @@ namespace LauncherNow
             mn.Enabled = run.Checked;
             run.CheckedChanged += (s, e) => mn.Enabled = run.Checked;
             if (Kit.Portable) Sub("포터블로 실행 중: 이 폴더의 NowDock.exe 를 등록합니다. 폴더를 옮기면 다시 켜 주세요.");
-            Section("NowDock 업데이트");
-            var auto = Check("NowDock 새 버전을 자동으로 확인 (하루 한 번)", Updater.AutoCheck);
-            var inst = Check("받아 둔 새 버전을 창을 닫을 때 자동 설치", Updater.AutoInstall);
+            KCheck auto = null, inst = null;
+            if (Kit.Meta.SelfUpdate)   // 이 스위치가 하는 일이 없는 판에서는 보이지 않음
+            {
+                Section("NowDock 업데이트");
+                auto = Check("NowDock 새 버전을 자동으로 확인 (하루 한 번)", Updater.AutoCheck);
+                inst = Check("받아 둔 새 버전을 창을 닫을 때 자동 설치", Updater.AutoInstall);
+            }
             _apply = () =>
             {
                 if (run.Checked != on || (run.Checked && mn.Checked != min)) Startup.Set(run.Checked, run.Checked && mn.Checked);
-                SetBool("update.auto", auto.Checked, true); SetBool("update.install", inst.Checked, true);
+                if (auto != null) { SetBool("update.auto", auto.Checked, true); SetBool("update.install", inst.Checked, true); }
             };
         }
 
@@ -388,11 +392,12 @@ namespace LauncherNow
             Field("새로 설치할 위치", scope);
             Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 설치 · 업데이트해도 요청은 한 번입니다.");
             var au = Check("NowDock 을 켤 때 업데이트가 있는 앱을 자동으로 업데이트", Kit.GetBool("apps.autoupdate", false), "'이 업데이트 건너뛰기'를 고른 버전은 빠집니다.");
-            Section("앱 목록");
+            // 목록 모양이 따로 있는 판(왼쪽 목록 + 오른쪽 내용)에서는 보기 · 정렬이 하는 일이 없음
+            bool plain = Kit.Meta.SelfUpdate; if (plain) Section("앱 목록");
             var view = new KSeg(MainForm.ViewNames) { SelectedIndex = Math.Max(0, Array.IndexOf(MainForm.ViewIds, MainForm.View)) };
-            Field("보기", view);
+            if (plain) Field("보기", view);
             var sort = new TCombo(260, MainForm.SortNames.Cast<object>().ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(MainForm.SortIds, MainForm.SortBy)) };
-            Field("정렬", sort);
+            if (plain) Field("정렬", sort);
             _apply = () =>
             {
                 SetIf("install.scope", scope.SelectedIndex == 0 ? "all" : "user", "all");

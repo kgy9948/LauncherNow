@@ -524,3 +524,23 @@ dedupe --keep <폴더> --remove <폴더>...	dedupe --keep <folder> --remove <fol
 Windows 폴더나 임시 폴더에는 설치할 수 없습니다.	Apps can't be installed in the Windows folder or a temporary folder.
 이 폴더에는 '모든 사용자' 로만 설치할 수 있습니다.	Only installs for all users can go into this folder.
 새로 설치할 폴더 보기 · 정하기 (그 아래에 앱마다 폴더, off: 기본 위치)	Show or set the folder for new apps (one folder per app in there, off: default place)
+성공 · 다시 시작하면 끝남	OK · finishes after a restart
+다시 시작하면 끝남	finishes after a restart
+지금 버전 v{0} 의 설치 파일을 찾지 못했습니다. 새 버전이 나오면 업데이트하세요.	The installer for your version, v{0}, was not found. Update when a newer version is out.
+베타 (정식은 v{0})	beta (stable is v{0})
+베타	beta
+새 버전을 확인하지 못했어요	Couldn't check for new versions
+새 버전을 확인하지 못했습니다. {0}	Couldn't check for new versions. {0}
+이 폴더에 쓸 권한이 없습니다. 다른 폴더를 고르거나 '모든 사용자' 로 설치하세요.	You can't write to this folder. Pick another one, or install for all users.
+Windows 를 다시 시작하면 끝납니다: {0}	Restart Windows to finish: {0}
+지금 켜져 있어 닫고 업데이트할 앱: {0}	These apps are open and will be closed to update: {0}
+저장하지 않은 것이 있으면 먼저 저장하세요.	Save your work in them first.
+끝나면 다시 엽니다.	They open again when the update is done.
+닫고 업데이트	Close and update
+켜진 앱은 빼기	Leave open apps out
+{0} 드라이브에 자리가 모자랍니다. {1} 더 필요하고 {2} 남았습니다.	Not enough space on drive {0}. {1} more is needed and {2} is free.
+설치 프로그램이 마치지 못했습니다. 폴더에 쓸 수 있는지, 디스크에 자리가 있는지 확인하고 다시 해 보세요 (종료 코드 1)	The installer could not finish. Check that the folder can be written to and the disk has space, then try again (exit code 1)
+설치할 폴더에 쓸 수 없습니다	The install folder can't be written to
+디스크에 자리가 모자랍니다	The disk is full
+시작하지 못했습니다	It could not be started
+Windows 를 켤 때 NowDock 을 함께 켤지 고릅니다.	Choose whether NowDock starts with Windows.

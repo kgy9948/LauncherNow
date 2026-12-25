@@ -38,7 +38,18 @@ namespace LauncherNow
             string win = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
             if (Under(dir, win) || Under(dir, Path.GetTempPath())) return "Windows 폴더나 임시 폴더에는 설치할 수 없습니다.";
             if (me && new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.CommonApplicationData }.Any(x => Under(dir, Environment.GetFolderPath(x)))) return "이 폴더에는 '모든 사용자' 로만 설치할 수 있습니다.";
+            if (me && !CanWrite(dir)) return "이 폴더에 쓸 권한이 없습니다. 다른 폴더를 고르거나 '모든 사용자' 로 설치하세요.";
             return null;
+        }
+        /// <summary>관리자 권한 없이 그 폴더(없으면 가장 가까운 위 폴더)에 폴더를 만들 수 있는가</summary>
+        static bool CanWrite(string dir)
+        {
+            try
+            {
+                while (!Directory.Exists(dir)) { dir = Path.GetDirectoryName(dir); if (string.IsNullOrEmpty(dir)) return false; }
+                string t = Path.Combine(dir, ".nowdock-" + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(t); Directory.Delete(t); return true;
+            }
+            catch (Exception) { return false; }
         }
         static bool Under(string p, string dir) => dir.Length > 0 && (p.TrimEnd('\\') + "\\").StartsWith(dir.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase);
 

@@ -29,6 +29,7 @@ namespace LauncherNow
         public static Func<Task> Fetch;                                                         // 목록을 새로 받을 때 같이 할 일
         public static Func<string, Task<ReleaseInfo>> Release;                                  // 저장소의 최신 릴리스를 다르게 읽을 때 (null = 보통대로)
         public static Func<AppEntry, string, string, CancellationToken, Task<bool>> Download;   // 설치 파일을 다르게 받을 때 (false = 보통대로)
+        public static Func<string, List<ReleaseInfo>> Recent;                                   // 이 판에서만 다루는 저장소의 아는 릴리스 (베타 포함)
         public static (string, string)[] Help = new (string, string)[0];
     }
 }

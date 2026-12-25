@@ -40,17 +40,75 @@ namespace LauncherNow
         public static async Task<string> DownloadAsync(AppEntry a, Action<double, string> progress, CancellationToken ct)
         {
             if (a.LatestAssetUrl == null) throw new InvalidOperationException(a.Name + " 은(는) 아직 받을 수 있는 릴리스가 없습니다.");
-            return await DownloadAsync(a, a.LatestAssetUrl, a.LatestAssetName, a.Latest.VerText, a.LatestAssetSize, progress, ct);
+            return await DownloadAsync(a, a.LatestAssetUrl, a.LatestAssetName, a.Latest.VerText, a.LatestAssetSize, progress, ct, a.LatestAssetSha);
         }
 
         /// <summary>정해진 릴리스의 설치 파일 받기 (실험실 '이전 버전' 등)</summary>
-        public static async Task<string> DownloadAsync(AppEntry a, string url, string name, string ver, long size, Action<double, string> progress, CancellationToken ct)
+        /// <remarks>sha = 릴리스에 적힌 SHA-256 (모르면 null): 다르면 설치하지 않음</remarks>
+        public static async Task<string> DownloadAsync(AppEntry a, string url, string name, string ver, long size, Action<double, string> progress, CancellationToken ct, string sha = null)
         {
             string path = Path.Combine(DownDir, ver, name ?? Path.GetFileName(new Uri(url).LocalPath));
             progress(0, a.Name + " v" + ver + " 받는 중…");
-            if (Edition.Download != null && await Edition.Download(a, url, path, ct)) return path;
-            await Updater.DownloadAsync(url, path, size, new Progress<double>(p => progress(p * 0.8, null)), ct);
+            if (Edition.Download != null)
+            {
+                var t = Edition.Download(a, url, path, ct);
+                while (await Task.WhenAny(t, Task.Delay(250)) != t) if (size > 0) try { var f = new FileInfo(path); if (f.Exists) progress(Math.Min(1, f.Length / (double)size) * 0.8, null); } catch (IOException) { }
+                if (await t)
+                {
+                    if (sha != null && await Task.Run(() => Protected.Sha(path)) != sha) { try { File.Delete(path); } catch (IOException) { } throw new IOException(I18n.T("받은 파일이 릴리스의 것과 달라 지웠습니다. 잠시 뒤 다시 해 보세요.")); }
+                    return path;
+                }
+            }
+            await Updater.DownloadAsync(url, path, size, new Progress<double>(p => progress(p * 0.8, null)), ct, sha);
             return path;
+        }
+
+        /// <summary>일주일 넘은 받은 설치 파일 치우기 (임시 폴더에 계속 쌓이지 않게)</summary>
+        public static void CleanDownloads()
+        {
+            try
+            {
+                if (!Directory.Exists(DownDir)) return; var old = DateTime.UtcNow.AddDays(-7);
+                foreach (var f in Directory.GetFiles(DownDir, "*", SearchOption.AllDirectories)) try { if (File.GetLastWriteTimeUtc(f) < old && File.GetCreationTimeUtc(f) < old) File.Delete(f); } catch { }
+                foreach (var d in Directory.GetDirectories(DownDir)) try { if (!Directory.EnumerateFileSystemEntries(d).Any()) Directory.Delete(d); } catch { }
+            }
+            catch (Exception ex) { Kit.Log("받은 파일 치우기: " + ex.Message); }
+        }
+
+        // ── 디스크 자리 ──
+        /// <summary>우리 설치 파일(껍데기 exe + zip + 길이 + "RNSETUP1")이 풀어 놓을 파일들 (이름 · 크기). 우리 것이 아니면 null</summary>
+        internal static List<KeyValuePair<string, long>> Contents(string setup)
+        {
+            try
+            {
+                using (var s = new FileStream(setup, FileMode.Open, FileAccess.Read, FileShare.Read))
+                using (var r = new BinaryReader(s, Encoding.UTF8))
+                {
+                    if (s.Length < 64) return null; s.Position = s.Length - 16; long len = r.ReadInt64(); if (Encoding.ASCII.GetString(r.ReadBytes(8)) != "RNSETUP1") return null;
+                    long zip = s.Length - 16 - len, end = s.Length - 16 - 22; if (zip <= 0) return null;
+                    s.Position = end; if (r.ReadUInt32() != 0x06054b50) return null; s.Position = end + 10; int n = r.ReadUInt16(); r.ReadUInt32(); s.Position = zip + r.ReadUInt32();
+                    var l = new List<KeyValuePair<string, long>>();
+                    for (; n > 0; n--)
+                    {
+                        if (r.ReadUInt32() != 0x02014b50) return null; s.Position += 20; long size = r.ReadUInt32(); int name = r.ReadUInt16(), extra = r.ReadUInt16() + r.ReadUInt16(); s.Position += 12;
+                        string f = Encoding.UTF8.GetString(r.ReadBytes(name)); s.Position += extra; if (f.StartsWith("app/") && !f.EndsWith("/")) l.Add(new KeyValuePair<string, long>(f.Substring(4).Replace('/', '\\'), size));
+                    }
+                    return l;
+                }
+            }
+            catch (Exception) { return null; }
+        }
+        /// <summary>그 드라이브에 남은 자리 (시험에서 바꿈). 모르면 -1</summary>
+        internal static Func<string, long> FreeBytes = dir => { try { return new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dir))).AvailableFreeSpace; } catch (Exception) { return -1; } };
+        /// <summary>설치할 자리가 모자라면 그 말 (넉넉하면 null). 복사하다 멈추면 쓰던 앱까지 망가지므로 시작하기 전에 봄</summary>
+        internal static string Room(AppEntry a, Job j)
+        {
+            var files = Contents(j.Exe); if (files == null) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(j.Args ?? "", "\"/D=([^\"]+)\""); bool all = (j.Args ?? "").Contains("/allusers");
+            string dir = m.Success ? m.Groups[1].Value : a.Installed && !string.IsNullOrEmpty(a.InstallDir) ? a.InstallDir : Environment.GetFolderPath(all ? Environment.SpecialFolder.ProgramFiles : Environment.SpecialFolder.LocalApplicationData);
+            long need = 5L << 20, free = FreeBytes(dir);
+            foreach (var f in files) { need += f.Value; try { var i = new FileInfo(Path.Combine(dir, f.Key)); if (i.Exists) need -= i.Length; } catch (Exception) { } }   // 덮어쓸 파일만큼은 덜 필요함
+            return free >= 0 && free < need ? I18n.F("{0} 드라이브에 자리가 모자랍니다. {1} 더 필요하고 {2} 남았습니다.", dir.Substring(0, Math.Min(2, dir.Length)), Kit.Size(need), Kit.Size(free)) : null;
         }
 
         /// <summary>설치 또는 업데이트 작업 만들기 (받은 파일로)</summary>
@@ -109,18 +167,22 @@ namespace LauncherNow
             var plain = jobs.Where(j => !j.Elevate).ToList();
             var elev = jobs.Where(j => j.Elevate).ToList();
             int i = 0;
-            foreach (var j in plain)
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                progress(0.8 + 0.2 * i++ / jobs.Count, j.Label + " 중…");
-                await Task.Run(() => RunOne(j));
+                foreach (var j in plain)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    progress(0.8 + 0.2 * i++ / jobs.Count, j.Label + " 중…");
+                    await Task.Run(() => RunOne(j));
+                }
+                if (elev.Count > 0)
+                {
+                    ct.ThrowIfCancellationRequested();
+                    progress(0.85, "관리자 권한 요청 중 (UAC)…");
+                    await Task.Run(() => RunElevated(elev));
+                }
             }
-            if (elev.Count > 0)
-            {
-                progress(0.85, "관리자 권한 요청 중 (UAC)…");
-                await Task.Run(() => RunElevated(elev));
-            }
-            foreach (var j in jobs) Kit.Log(j.Label + ": " + j.Exe + " " + j.Args + " → " + j.Code);
+            finally { foreach (var j in jobs) Kit.Log(j.Label + ": " + j.Exe + " " + j.Args + " → " + (j.Code == int.MinValue ? "안 함" : j.Code.ToString())); }
         }
 
         static void RunOne(Job j)
@@ -162,7 +224,8 @@ namespace LauncherNow
                 var res = File.Exists(result) ? MiniJson.Arr(MiniJson.Parse(File.ReadAllText(result, Encoding.UTF8))) : null;
                 for (int i = 0; i < jobs.Count; i++) { jobs[i].Code = res != null && i < res.Count ? (int)MiniJson.Num(res[i], -3, "code") : -3; jobs[i].Output = res != null && i < res.Count ? MiniJson.Str(res[i], "out") : "작업자 결과 없음"; }
             }
-            catch (System.ComponentModel.Win32Exception) { foreach (var j in jobs) { j.Code = -1223; j.Output = "관리자 권한 요청이 취소되었습니다"; } }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223) { foreach (var j in jobs) { j.Code = -1223; j.Output = "관리자 권한 요청이 취소되었습니다"; } }
+            catch (Exception ex) { Kit.Log("작업자 실행 실패: " + ex.Message); foreach (var j in jobs) if (j.Code == int.MinValue) { j.Code = -2; j.Output = ex.Message; } }
             finally { try { File.Delete(jobFile); File.Delete(result); } catch { } }
         }
 
@@ -299,6 +362,11 @@ namespace LauncherNow
             switch (code)
             {
                 case 0: return null;
+                case 1: return "설치 프로그램이 마치지 못했습니다. 폴더에 쓸 수 있는지, 디스크에 자리가 있는지 확인하고 다시 해 보세요 (종료 코드 1)";
+                case 5: return "설치할 폴더에 쓸 수 없습니다";
+                case 112: return "디스크에 자리가 모자랍니다";
+                case -2: return "시작하지 못했습니다";
+                case int.MinValue: return "취소했습니다";
                 case -1223: return "관리자 권한 요청이 취소되었습니다";
                 case -1: return "시간 안에 끝나지 않았습니다";
                 case -10: return "받은 파일이 바뀌었습니다 (해시 불일치)";

@@ -14,7 +14,7 @@ namespace NowKit
 {
     public sealed class ReleaseInfo
     {
-        public string Tag = "", Url = "", Notes = "", SetupUrl, PortableUrl, Error; public long SetupSize, PortableSize; public Version Ver; public DateTime Published;
+        public string Tag = "", Url = "", Notes = "", SetupUrl, PortableUrl, Error; public long SetupSize, PortableSize; public Version Ver; public DateTime Published; public bool Pre;
         public string VerText => Ver?.ToString(3) ?? Tag;
         public List<KeyValuePair<string, string>> Assets = new();
         /// <summary>파일 이름 → 크기 · SHA-256 (소문자 16진수, 모르면 null)</summary>
@@ -58,6 +58,12 @@ namespace NowKit
             if (DateTime.TryParse(MiniJson.Str(rel, "published_at") ?? "", null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var pub)) r.Published = pub;
             foreach (var a in MiniJson.Arr(MiniJson.Get(rel, "assets")) ?? new List<object>()) r.Add(a);
             if (r.Ver == null) r.Error = "릴리스 태그에서 버전을 읽지 못했습니다: " + r.Tag; return r;
+        }
+        /// <summary>정해진 시간 안에 끝나지 않으면 그만 기다림 (Windows 판과 같은 이름)</summary>
+        public static async Task<TR> Within<TR>(Task<TR> t, int seconds = 20)
+        {
+            if (await Task.WhenAny(t, Task.Delay(seconds * 1000)).ConfigureAwait(false) == t) return await t.ConfigureAwait(false);
+            _ = t.ContinueWith(x => x.Exception, TaskContinuationOptions.OnlyOnFaulted); throw new TimeoutException(I18n.T("응답 시간 초과"));
         }
         static async Task<string> GetAsync(string url, int seconds = 20) { using var ct = new CancellationTokenSource(TimeSpan.FromSeconds(seconds)); return await Http.GetStringAsync(url, ct.Token).ConfigureAwait(false); }
 

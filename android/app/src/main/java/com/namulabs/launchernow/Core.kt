@@ -70,6 +70,8 @@ data class Overlap(val id: String, val name: String, val items: List<OverlapItem
 /** 릴리스 파일 정보의 "digest": "sha256:…" */
 fun sha256Of(asset: JSONObject): String? = asset.optString("digest").lowercase().removePrefix("sha256:").takeIf { Regex("[0-9a-f]{64}").matches(it) }
 
+fun sha256(f: File): String { val d = java.security.MessageDigest.getInstance("SHA-256"); f.inputStream().use { i -> val b = ByteArray(64 * 1024); while (true) { val n = i.read(b); if (n < 0) break; d.update(b, 0, n) } }; return d.digest().joinToString("") { "%02x".format(it) } }
+
 fun parseVersion(s: String?): List<Int>? {
     val m = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(s ?: "") ?: return null
     return listOf(m.groupValues[1].toInt(), m.groupValues[2].toInt(), m.groupValues[3].ifEmpty { "0" }.toInt())
@@ -96,6 +98,8 @@ object Store {
     private var catalogApps: List<AppItem> = emptyList()
     private fun setCatalog(list: List<AppItem>) { catalogApps = list; apps = Variant.cur.apps(list) }
     val releases = mutableStateMapOf<String, Release>()
+    /** 마지막 확인에서 알아보지 못한 것과 까닭 (알고 있던 새 버전은 releases 에 그대로 남음) */
+    val checkErrors = mutableStateMapOf<String, String>()
     val installed = mutableStateMapOf<String, String?>()     // 패키지 → 설치된 versionName (없으면 null)
     val icons = mutableStateMapOf<String, Bitmap>()
     /** 받는 중: 앱 id → 0..100 */
@@ -187,15 +191,28 @@ object Store {
     /** 여러 앱을 차례로 설치 · 업데이트 */
     suspend fun startQueue(ctx: Context, ids: List<String>) {
         updateQueue.clear(); if (ids.isEmpty() || Variant.cur.installAll(ctx, ids)) return
-        batch = ids.size > 1; updateQueue.addAll(ids); continueUpdateAll(ctx)
+        batch = ids.size > 1; failed.clear(); asked = false; updateQueue.addAll(ids); continueUpdateAll(ctx)
     }
     fun stopUpdateAll() { updateQueue.clear() }
+    /** 차례로 하다가 받지 못한 앱 */
+    private val failed = mutableListOf<String>()
+    private var asked = false
     suspend fun continueUpdateAll(ctx: Context) {
         if (progress.isNotEmpty()) return
-        val next = updateQueue.firstOrNull() ?: return
-        updateQueue.removeAt(0)
-        val r = releases[next] ?: return continueUpdateAll(ctx)
-        installHere(ctx, next, r)
+        // 설치 허용이 아직이면 그것부터 (첫 앱을 잃지 않게). 켜지 않고 돌아왔으면 그만둠
+        if (updateQueue.isNotEmpty() && !allowed(ctx, !asked)) { if (asked) updateQueue.clear(); asked = true; return }
+        while (updateQueue.isNotEmpty()) {
+            val next = updateQueue.removeAt(0); val r = releases[next] ?: continue
+            if (installHere(ctx, next, r)) return   // 설치 화면이 열림 → 돌아오면 다음 앱
+            failed.add(apps.firstOrNull { it.id == next }?.name ?: next)   // 하나를 받지 못해도 나머지는 이어 감
+        }
+        if (failed.isNotEmpty()) { status = t("받지 못한 앱: ", "Couldn't download: ") + failed.joinToString(", ") + (status?.let { " · $it" } ?: ""); failed.clear() }
+    }
+    private fun allowed(ctx: Context, ask: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()) return true
+        status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for NowDock, then come back and tap again")
+        if (ask) runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        return false
     }
 
     internal fun parse(json: String): List<AppItem> {
@@ -222,6 +239,9 @@ object Store {
     /** 웹 카탈로그 · 설치 상태 · 최신 릴리스 · 아이콘을 다시 읽는다 */
     suspend fun refresh(ctx: Context, force: Boolean = false) {
         loading = true
+        try { refreshAll(ctx, force) } finally { loading = false }   // 화면을 떠나 중간에 끊겨도 '확인하는 중'으로 남지 않게
+    }
+    private suspend fun refreshAll(ctx: Context, force: Boolean) {
         if (Variant.cur.fetch(ctx)) setCatalog(catalogApps)
         withContext(Dispatchers.IO) {
             runCatching {
@@ -263,14 +283,15 @@ object Store {
             val pattern = if (key == SELF) Variant.cur.selfApk
                 else if (key.contains('/')) app!!.editions.first { it.id == key.substringAfter('/') }.apkPattern else app!!.apkPattern
             val r = latest(repo, pattern, fetched)
-            releases[key] = r
-            if (r.error == null) p.edit().putLong("rel.at.$key", System.currentTimeMillis()).apply()
+            // 잠깐 끊긴 것 때문에 알고 있던 새 버전까지 잊지 않음
+            if (r.error == null || releases[key]?.takeIf { it.error == null } == null) releases[key] = r
+            if (r.error == null) { checkErrors.remove(key); p.edit().putLong("rel.at.$key", System.currentTimeMillis()).apply() } else checkErrors[key] = r.error
         }
         syncEditions()
-        checkedAt = System.currentTimeMillis()
+        if (checkErrors.isEmpty()) checkedAt = System.currentTimeMillis()
+        else if (force) status = t("새 버전을 확인하지 못했습니다: ", "Couldn't check for new versions: ") + checkErrors.values.first()
         for (a in apps) if (!icons.containsKey(a.id)) Variant.cur.icon(ctx, a)?.let { icons[a.id] = it }
         if (lab("shortcuts")) updateShortcuts(ctx)
-        loading = false
     }
 
     fun checkInstalled(ctx: Context) {
@@ -443,17 +464,14 @@ object Store {
 
     /** APK 를 받아 Android 설치 화면을 연다 (처음 한 번은 '이 출처의 앱 설치 허용') */
     suspend fun install(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { if (!Variant.cur.installAll(ctx, listOf(key))) { batch = false; installHere(ctx, key, r) } }
-    private suspend fun installHere(ctx: Context, key: String, r: Release) = withContext(Variant.cur.installContext) { (ctx as? MainActivity)?.let { Updated.ask(it) }; download(ctx, key, r)?.let { openInstaller(ctx, it) }; Unit }
+    /** 받아서 설치 화면을 열었으면 true */
+    private suspend fun installHere(ctx: Context, key: String, r: Release): Boolean = withContext(Variant.cur.installContext) { (ctx as? MainActivity)?.let { Updated.ask(it) }; download(ctx, key, r)?.let { openInstaller(ctx, it); true } ?: false }
 
     /** APK 를 받아 둔 파일 (받지 못했으면 null 이고 까닭은 status 에). ask = Android 설치 화면에 필요한 허용도 확인 */
     suspend fun download(ctx: Context, key: String, r: Release, ask: Boolean = true): File? {
         val url = r.apkUrl ?: run { status = t("이 릴리스에는 안드로이드 앱(APK)이 없습니다", "This release has no Android app (APK)"); return null }
         if (progress.containsKey(key)) return null
-        if (ask && Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
-            status = t("설치하려면 '이 출처의 앱 설치 허용'을 켜고 돌아와 다시 누르세요", "Allow 'Install unknown apps' for NowDock, then come back and tap again")
-            runCatching { ctx.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-            return null
-        }
+        if (ask && !allowed(ctx, true)) return null
         // 🧪 Wi‑Fi 에서만 받기: 데이터 요금이 드는 연결(모바일 데이터 · 핫스팟)이면 받지 않음
         if (lab("wifiOnly")) {
             val cm = ctx.getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
@@ -482,6 +500,8 @@ object Store {
                     }
                     if (total > 0 && done != total) throw java.io.IOException(t("받은 크기가 맞지 않습니다", "Size mismatch") + " ($done / $total)")
                 }
+                // 릴리스에 적힌 확인 값과 다르면 설치 화면에 넘기지 않음
+                if (r.sha256 != null && sha256(part) != r.sha256) { part.delete(); throw java.io.IOException(t("받은 파일이 릴리스의 것과 달라 지웠습니다", "The file doesn't match the release, so it was deleted")) }
                 f.delete(); if (!part.renameTo(f)) throw java.io.IOException("rename")
                 f
             }

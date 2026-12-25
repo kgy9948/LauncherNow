@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 받기 · 묶음 설치 · 새 버전 고르기 시험: 127.0.0.1 의 가짜 서버와 가짜 설치 파일만 씀.  Updates.Test.exe <빈 폴더> -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType><TargetFramework>net48</TargetFramework><LangVersion>latest</LangVersion><StartupObject>UpdatesTest</StartupObject><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath><DebugType>none</DebugType><SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" /></ItemGroup>
+  <ItemGroup><Reference Include="System.Windows.Forms" /><Reference Include="System.Drawing" /><Reference Include="System.Net.Http" /><Reference Include="System.Security" /><Reference Include="System.IO.Compression" /><Reference Include="System.IO.Compression.FileSystem" /></ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\**\*.cs" LinkBase="src" />
+    <EmbeddedResource Include="..\..\src\i18n_en.tsv" LogicalName="i18n_en.tsv" /><EmbeddedResource Include="..\..\src\Kit\kit.i18n_en.tsv" LogicalName="kit.i18n_en.tsv" /><EmbeddedResource Include="..\..\catalog.json" LogicalName="catalog.json" />
+  </ItemGroup>
+</Project>

@@ -110,17 +110,18 @@ namespace LauncherNow
             var apps = PcApps.ToList();
             if (Cli.Json)
             {
-                Cli.JsonOut(apps.Select(x => (object)new Dictionary<string, object> { ["id"] = x.Id, ["installed"] = x.Installed, ["version"] = x.InstalledVersion, ["latest"] = x.Latest?.Ver?.ToString(3), ["update"] = x.HasUpdate, ["skipped"] = x.Skipped, ["allUsers"] = x.AllUsers, ["dir"] = x.InstallDir }).ToList());
+                Cli.JsonOut(apps.Select(x => (object)new Dictionary<string, object> { ["id"] = x.Id, ["installed"] = x.Installed, ["version"] = x.InstalledVersion, ["latest"] = x.Latest?.Ver?.ToString(3), ["beta"] = x.Beta, ["update"] = x.HasUpdate, ["error"] = x.CheckError, ["skipped"] = x.Skipped, ["allUsers"] = x.AllUsers, ["dir"] = x.InstallDir }).ToList());
                 return 0;
             }
             Cli.Table(new[] { I18n.T("앱"), I18n.T("설치한 버전"), I18n.T("최신"), "" }, apps.Select(x => (IList<string>)new[]
             {
-                x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (x.AllUsers ? "" : " (" + I18n.T("사용자") + ")") : "-",
-                x.Latest == null ? (online ? "?" : "") : x.Latest.Error != null ? I18n.T("릴리스 없음") : x.Latest.VerText,
+                x.Name, x.Installed ? (x.InstalledVersion ?? "?") + (x.Beta ? " " + I18n.T("베타") : "") + (x.AllUsers ? "" : " (" + I18n.T("사용자") + ")") : "-",
+                x.Latest == null ? (online ? "?" : "") : x.Latest.Error != null ? I18n.T(x.CheckError == null ? "릴리스 없음" : "확인 실패") : x.Latest.VerText,
                 x.HasUpdate ? I18n.T(x.Skipped ? "업데이트 있음 (건너뜀)" : "업데이트 있음") : ""
             }));
             int n = apps.Count(x => x.HasUpdate && !x.Skipped);
             if (n > 0) Cli.Out(I18n.F("업데이트 {0}개 — nowdock update --all", n));
+            if (online && Catalog.CheckError != null) Cli.Err("! " + I18n.F("새 버전을 확인하지 못했습니다. {0}", I18n.T(Catalog.CheckError)));
             return 0;
         }
 
@@ -211,27 +212,25 @@ namespace LauncherNow
             if (want.Count == 0) { Cli.Out(I18n.T("새로 설치할 앱이 없습니다.")); return 0; }
             foreach (var x in want) Cli.Out("  " + x.a.Name + "  " + I18n.T(x.allUsers ? "모든 사용자" : "나만"));
             if (!Cli.Confirm(I18n.F("위 {0}개를 설치할까요?", want.Count))) return 1;
-            var jobs = new List<(AppEntry a, Job j)>();
-            Action<double, string> prog = (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); };
-            foreach (var x in want) jobs.Add((x.a, Ops.InstallJob(x.a, Ops.DownloadAsync(x.a, prog, ct).GetAwaiter().GetResult(), false, x.allUsers)));
-            Ops.RunJobsAsync(jobs.Select(j => j.j).ToList(), prog, ct).GetAwaiter().GetResult();
-            Cli.ProgressEnd();
-            Catalog.RefreshInstalled();
-            int bad = 0;
-            foreach (var (x, j) in jobs)
-            {
-                string why = Ops.Explain(j.Code);
-                if (why == null) Cli.Out(x.Name + ": " + I18n.F("설치함 v{0}", x.InstalledVersion ?? "?"));
-                else { bad++; Cli.Err("! " + x.Name + ": " + I18n.T(why)); }
-            }
-            return bad > 0 ? 1 : 0;
+            var res = Ops.BatchAsync(want.Select(x => x.a).ToList(), "import", a => want.First(x => x.a == a).allUsers, false, false, (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct).GetAwaiter().GetResult();
+            return Report(res, "import");
+        }
+
+        /// <summary>앱마다 결과 한 줄. 모두 됐으면 0, 하나라도 안 됐으면 1, 취소했으면 130</summary>
+        static int Report(List<BatchItem> res, string op)
+        {
+            Cli.ProgressEnd(); Catalog.RefreshInstalled();
+            foreach (var x in res.Where(x => x.Good)) Cli.Out(x.App.Name + ": " + (op == "uninstall" ? I18n.T("제거함") : I18n.F("설치함 v{0}", x.App.InstalledVersion ?? "?")) + (x.Restart ? " · " + I18n.T("다시 시작하면 끝남") : ""));
+            foreach (var x in res.Where(x => x.Error != null)) Cli.Err("! " + x.App.Name + ": " + x.Error);
+            foreach (var x in res.Where(x => x.Cancelled)) Cli.Err(x.App.Name + ": " + I18n.T("취소했습니다"));
+            return res.Any(x => x.Error != null) ? 1 : res.Any(x => x.Cancelled) ? 130 : 0;
         }
 
         static int FolderCmd(List<string> a)
         {
             if (a.Count > 0)
             {
-                bool off = a[0].Equals("off", StringComparison.OrdinalIgnoreCase); string d = off ? "" : InstallTo.Clean(a[0]), why = off ? null : InstallTo.Problem(d, !Ops.DefaultAllUsers);
+                bool off = a[0].Equals("off", StringComparison.OrdinalIgnoreCase); string d = off ? "" : InstallTo.Clean(string.Join(" ", a)), why = off ? null : InstallTo.Problem(d, !Ops.DefaultAllUsers);
                 if (why != null) { Cli.Err("! " + I18n.T(why)); return 2; }
                 InstallTo.Base = d;
             }
@@ -250,34 +249,20 @@ namespace LauncherNow
                 apps.Add(x);
             }
             if (op == "update" && (all || apps.Count == 0)) apps = PcApps.Where(x => x.HasUpdate && !x.Skipped).ToList();   // 건너뛴 버전은 이름을 주면 업데이트
+            if (op == "update" && apps.Count == 0 && Catalog.CheckError != null) { Cli.Err("! " + I18n.F("새 버전을 확인하지 못했습니다. {0}", I18n.T(Catalog.CheckError))); return 1; }
             if (apps.Count == 0) { Cli.Out(op == "update" ? I18n.T("모두 최신입니다.") : I18n.T("앱 이름을 주세요.")); return op == "update" ? 0 : 2; }
             foreach (var x in apps.ToList())
             {
-                string why = op == "install" && x.Installed ? I18n.T("이미 설치됨 (업데이트는 update)") : op != "install" && !x.Installed ? I18n.T("설치되어 있지 않음") : op != "uninstall" && !x.Released ? I18n.T("받을 수 있는 릴리스가 없음") : op == "update" && !x.HasUpdate ? I18n.T("이미 최신") : null;
+                string why = op == "install" && x.Installed ? I18n.T("이미 설치됨 (업데이트는 update)") : op != "install" && !x.Installed ? I18n.T("설치되어 있지 않음") : op != "uninstall" && !x.Released ? I18n.T(x.CheckError ?? "받을 수 있는 릴리스가 없음") : op == "update" && !x.HasUpdate ? I18n.T("이미 최신") : null;
                 if (why != null) { Cli.Out(x.Name + ": " + why); apps.Remove(x); }
             }
             if (apps.Count == 0) return 0;
             if (op == "uninstall" && !Cli.Confirm(I18n.F("{0} 을(를) 제거할까요?", string.Join(", ", apps.Select(x => x.Name))))) return 1;
-            var jobs = new List<(AppEntry a, Job j)>();
-            var errors = new List<string>();
-            Action<double, string> prog = (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); };
-            for (int i = 0; i < apps.Count; i++)
-            {
-                var x = apps[i];
-                if (op == "uninstall") { var j = Ops.UninstallJob(x); if (j != null) jobs.Add((x, j)); else errors.Add(x.Name + ": " + I18n.T("제거 방법을 찾지 못했습니다")); continue; }
-                string file = Ops.DownloadAsync(x, prog, ct).GetAwaiter().GetResult();
-                jobs.Add((x, Ops.InstallJob(x, file)));
-            }
-            var was = op == "update" ? AfterUpdate.Look(apps) : null;
-            Ops.RunJobsAsync(jobs.Select(j => j.j).ToList(), prog, ct).GetAwaiter().GetResult();
-            Cli.ProgressEnd();
-            foreach (var (x, j) in jobs) { string why = Ops.Explain(j.Code); if (why != null) errors.Add(x.Name + ": " + I18n.T(why) + (string.IsNullOrEmpty(j.Output) ? "" : " — " + I18n.T(j.Output))); }
-            Catalog.RefreshInstalled();
-            foreach (var (x, j) in jobs.Where(j => Ops.Explain(j.j.Code) == null))
-                Cli.Out(x.Name + ": " + (op == "uninstall" ? I18n.T("제거함") : I18n.F("설치함 v{0}", x.InstalledVersion ?? "?")));
-            if (was != null) { var res = AfterUpdate.RunAsync(jobs.Where(j => j.j.Code == 0).Select(j => j.a).ToList(), apps.Count, was, yes ? true : no ? false : (bool?)null).GetAwaiter().GetResult(); if (res.Text.Length > 0) Cli.Out(res.Text); }
-            foreach (var e in errors) Cli.Err("! " + e);
-            return errors.Count > 0 ? 1 : 0;
+            Dictionary<string, RunState> was = null;
+            var res = Ops.BatchAsync(apps, op, null, false, false, (p, m) => { if (m != null) Cli.Progress(I18n.T(m)); }, ct, () => { if (op == "update") was = AfterUpdate.Look(apps); return System.Threading.Tasks.Task.CompletedTask; }).GetAwaiter().GetResult();
+            int code = Report(res, op);
+            if (was != null) { var after = AfterUpdate.RunAsync(res.Where(x => x.Good && !x.Restart).Select(x => x.App).ToList(), apps.Count, was, yes ? true : no ? false : (bool?)null).GetAwaiter().GetResult(); if (after.Text.Length > 0) Cli.Out(after.Text); }
+            return code;
         }
     }
 }

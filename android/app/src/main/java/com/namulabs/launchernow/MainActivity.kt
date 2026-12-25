@@ -312,7 +312,7 @@ private fun SelfVersion() {
     Text(t("NowDock 업데이트", "NowDock updates"), fontWeight = FontWeight.Bold, color = p.text)
     val line = when {
         Store.loading -> t("확인하는 중…", "Checking…")
-        rel?.error != null -> t("확인하지 못했습니다: ", "Couldn't check: ") + rel.error
+        !upd && Store.checkErrors[Store.SELF] != null -> t("확인하지 못했습니다: ", "Couldn't check: ") + Store.checkErrors[Store.SELF]
         upd -> t("새 버전 v${rel!!.versionText} 이 있습니다 (지금 v$cur)", "Version ${rel!!.versionText} is available (now $cur)")
         rel != null -> t("최신 버전입니다 · v$cur", "Up to date · v$cur")
         else -> t("지금 v$cur", "Now v$cur")

@@ -38,7 +38,7 @@ namespace LauncherNow
             }
             else
             {
-                if (guess != null) { var g = new TButton(I18n.F("{0} 쓰기", guess), BtnKind.Normal); g.Click += (s, e) => Use(guess); Row(c, "설치할 폴더", L.Row(L.Text("기본 위치", true, 120), pick, g)); }
+                if (guess != null) { var g = new TButton(I18n.F("{0} 쓰기", guess.Length <= 40 ? guess : guess.Substring(0, 3) + "…\\" + guess.Substring(guess.LastIndexOf('\\') + 1)), BtnKind.Normal); g.Click += (s, e) => Use(guess); Row(c, "설치할 폴더", L.Row(L.Text("기본 위치", true, 120), pick, g)); }
                 else Row(c, "설치할 폴더", L.Row(L.Text("기본 위치", true, 120), pick));
                 Full(c, Sub("폴더를 한 번 정해 두면 설치할 때마다 고르지 않아도 됩니다. 그 아래에 앱마다 폴더가 생기고, 설치 창 없이 바로 설치합니다."));
             }
