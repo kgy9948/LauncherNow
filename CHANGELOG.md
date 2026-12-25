@@ -1,5 +1,17 @@
 # LauncherNow 변경 내역
 
+## 1.11.0 (2026-12-25) — 설치할 폴더를 한 번만 정하기 · Choose the install folder once
+- **설치할 폴더를 한 번만 정하면 됩니다** (설정 › 앱 설치 · 업데이트): 정한 폴더 아래에 앱마다 폴더를 만들어, 설치 창을 띄우지 않고 바로 설치합니다. 이미 여러 앱을 넣어 둔 폴더가 있으면 단추 하나로 고를 수 있습니다
+- 같은 이름의 폴더에 다른 파일이 있으면 섞지 않고 옆에 새 폴더를 만듭니다. 드라이브가 빠져 있으면 설치 창으로 물어봅니다
+- 앱마다 직접 고르고 싶으면 "설치 창을 띄우지 않고 바로 설치" 를 끄세요. 설치한 앱의 업데이트는 지금 있는 자리에서 합니다
+- 명령줄: `nowdock folder D:\앱`, 기본 위치로 되돌리기는 `nowdock folder off`
+
+---
+- **Choose the install folder once** (Settings › Install and update): every app gets its own folder in there and is installed at once, without the setup window. If you already keep several apps in one folder, one button picks it
+- If a folder with the app's name already holds other files, a new folder is made next to it. If the drive is missing, the setup window asks
+- To decide for each app, turn off "Install at once, without the setup window". Apps you already have are updated where they are
+- Command line: `nowdock folder D:\Apps`, and `nowdock folder off` for the default place
+
 ## 1.10.0 · Android 1.8.0 (2026-12-25) — 새 이름 NowDock (옛 이름 LauncherNow) · New name: NowDock (formerly LauncherNow)
 - **이름이 NowDock 으로 바뀌었습니다** (옛 이름 LauncherNow). 설정 · 기록 · 설치한 앱은 그대로 이어집니다. 업데이트하면 바로 가기 이름도 함께 바뀝니다. 명령줄 이름은 `nowdock` 이고, `launchernow` 도 계속 됩니다
 - **앱 목록이 새 이름으로 나옵니다**: MemUp (MemNow), Rewynd (ReNow), PackRat (ZipNow) 등. 옛 이름으로 설치된 앱도 설치된 것으로 보이고, 업데이트하면 새 이름으로 이어집니다

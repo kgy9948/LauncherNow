@@ -55,6 +55,7 @@ namespace LauncherNow
                 {
                     case "list": case "ls": return ListCmd(a);
                     case "install": return DoCmd(a, "install", cts.Token);
+                    case "folder": return FolderCmd(a);
                     case "update": case "upgrade": return DoCmd(a, "update", cts.Token);
                     case "uninstall": case "remove": return DoCmd(a, "uninstall", cts.Token);
                     case "export": return ExportCmd(a);
@@ -80,6 +81,7 @@ namespace LauncherNow
             foreach (var (u, d) in new[] {
                 ("list [--offline]", "Now 시리즈 앱: 설치한 버전 · 최신 버전 · 업데이트 (--offline: 릴리스 확인 안 함)"),
                 ("install <앱>...", "설치 (모든 사용자용은 관리자 권한 요청 한 번)"),
+                ("folder [<폴더> | off]", "새로 설치할 폴더 보기 · 정하기 (그 아래에 앱마다 폴더, off: 기본 위치)"),
                 ("update [<앱>... | --all] [--run | --no-run]", "업데이트 (--all 또는 앱을 안 주면 업데이트가 있는 것 모두). --run: 끝나면 앱 실행, --no-run: 실행 안 함 (기본: 설정대로)"),
                 ("uninstall <앱>...", "제거 (설정은 남김)"),
                 ("export [<파일>]", "설치한 앱 목록을 파일(JSON)로 저장 (파일을 안 주면 화면에)"),
@@ -223,6 +225,17 @@ namespace LauncherNow
                 else { bad++; Cli.Err("! " + x.Name + ": " + I18n.T(why)); }
             }
             return bad > 0 ? 1 : 0;
+        }
+
+        static int FolderCmd(List<string> a)
+        {
+            if (a.Count > 0)
+            {
+                bool off = a[0].Equals("off", StringComparison.OrdinalIgnoreCase); string d = off ? "" : InstallTo.Clean(a[0]), why = off ? null : InstallTo.Problem(d, !Ops.DefaultAllUsers);
+                if (why != null) { Cli.Err("! " + I18n.T(why)); return 2; }
+                InstallTo.Base = d;
+            }
+            Cli.Out(I18n.T("새로 설치할 폴더") + ": " + (InstallTo.On ? InstallTo.Base : I18n.T("기본 위치"))); return 0;
         }
 
         static int DoCmd(List<string> a, string op, CancellationToken ct)

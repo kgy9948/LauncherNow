@@ -57,12 +57,15 @@ namespace LauncherNow
         public static Job InstallJob(AppEntry a, string file, bool interactive = false, bool? allUsers = null)
         {
             // 새로 설치 (창에서): 설치 프로그램의 창을 그대로 — 나만/모든 사용자 · 설치 위치 · 바탕 화면 · 자동 실행을 사용자가 고름 (UAC 는 설치 프로그램이 직접)
-            if (interactive && a.InstallType == "setup")
-                return new Job { Exe = file, Args = "/lang=" + (I18n.En ? "en" : "ko"), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false, Interactive = true, Timeout = 3 * 3600 * 1000 };
+            // 설정에서 설치할 폴더를 정해 두었으면 묻지 않고 바로 그 아래에 (그 폴더를 쓸 수 없으면 설치 창으로)
+            bool here = !a.Installed && a.InstallType == "setup" && InstallTo.On; string bad = here ? InstallTo.Problem(InstallTo.Base, !(allUsers ?? DefaultAllUsers)) : null;
+            if (interactive && a.InstallType == "setup" && (!here || bad != null || InstallTo.Ask))
+                return new Job { Exe = file, Args = "/lang=" + (I18n.En ? "en" : "ko") + (here && bad == null ? (DefaultAllUsers ? " /allusers" : " /me") + InstallTo.Arg(a.NameNow) : ""), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false, Interactive = true, Timeout = 3 * 3600 * 1000 };
             if (a.InstallType == "exe")
                 return new Job { Exe = file, Args = a.InstallArgs, Hash = Sha256(file), Label = a.Name + " 설치", Elevate = false };
             bool all = a.Installed ? a.AllUsers : allUsers ?? DefaultAllUsers;   // allUsers: 가져온 앱 목록에 적힌 위치
-            return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me") + SameDir(a), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
+            if (bad != null) throw new InvalidOperationException(I18n.F("설정한 설치 폴더 {0} 을(를) 쓸 수 없습니다. ", InstallTo.Base) + I18n.T(bad));
+            return new Job { Exe = file, Args = a.InstallArgs + (all ? " /allusers" : " /me") + (here ? InstallTo.Arg(a.NameNow) + (InstallTo.Desktop ? " /desktop" : "") : SameDir(a)), Hash = Sha256(file), Label = a.Name + " 설치", Elevate = all && !Kit.IsAdmin };
         }
 
         /// <summary>업데이트 · 재설치는 지금 폴더에. 설치 프로그램은 다른 범위에 남은 옛 등록(폴더는 이미 없음)을 먼저 보고 기본 폴더에 새로 깔 수 있어서 직접 알려 줌</summary>

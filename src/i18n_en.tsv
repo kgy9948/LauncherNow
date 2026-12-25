@@ -502,3 +502,25 @@ dedupe --keep <폴더> --remove <폴더>...	dedupe --keep <folder> --remove <fol
 {0} 옛 기록	{0} old record
 <파일>	<file>
 <폴더>	<folder>
+설치할 폴더	Install folder
+새로 설치할 폴더	Folder for new apps
+기본 위치	Default place
+기본 위치로	Use the default place
+폴더 정하기…	Choose a folder…
+바꾸기…	Change…
+{0} 쓰기	Use {0}
+설치 창을 띄우지 않고 바로 설치	Install at once, without the setup window
+바탕 화면 바로 가기도 만들기	Also make a desktop shortcut
+앱을 넣을 폴더를 골라 주세요. 그 아래에 앱마다 폴더가 생깁니다.	Choose where apps should go. Each app gets its own folder in there.
+새 앱은 이 아래에 앱마다 폴더를 만들어 설치합니다. 예: {0}	New apps are installed in here, each in its own folder. Example: {0}
+폴더를 한 번 정해 두면 설치할 때마다 고르지 않아도 됩니다. 그 아래에 앱마다 폴더가 생기고, 설치 창 없이 바로 설치합니다.	Choose a folder once and you won't be asked again for each app. Every app gets its own folder in there and is installed without the setup window.
+이미 설치한 앱은 지금 있는 곳에서 업데이트합니다. PingMen 은 정해진 자리에만 설치됩니다.	Apps you already have are updated where they are. PingMen always goes to its own fixed place.
+설정한 설치 폴더 {0} 을(를) 쓸 수 없습니다. 	The install folder {0} can't be used. 
+드라이브부터 적힌 폴더를 골라 주세요 (예: D:\\앱).	Choose a folder with its drive letter (for example D:\\Apps).
+폴더 이름에 쓸 수 없는 글자가 있습니다.	The folder name has characters that can't be used.
+폴더 경로가 너무 깁니다.	The folder path is too long.
+그 드라이브가 연결되어 있지 않습니다.	That drive isn't connected.
+이 PC 의 디스크를 골라 주세요.	Choose a disk of this PC.
+Windows 폴더나 임시 폴더에는 설치할 수 없습니다.	Apps can't be installed in the Windows folder or a temporary folder.
+이 폴더에는 '모든 사용자' 로만 설치할 수 있습니다.	Only installs for all users can go into this folder.
+새로 설치할 폴더 보기 · 정하기 (그 아래에 앱마다 폴더, off: 기본 위치)	Show or set the folder for new apps (one folder per app in there, off: default place)

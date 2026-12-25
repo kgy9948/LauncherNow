@@ -628,6 +628,7 @@ namespace LauncherNow
             var scope = new TSegment("모든 사용자 (Program Files)", "나만 (사용자 폴더)") { SelectedIndex = Ops.DefaultAllUsers ? 0 : 1 };
             scope.SelectedIndexChanged += (s, e) => Kit.Set("install.scope", scope.SelectedIndex == 0 ? "all" : "user");
             Row(c, "새로 설치할 위치", scope);
+            InstallDirRows(c);
             Full(c, Sub("모든 사용자로 설치할 때만 관리자 권한(UAC)을 한 번 요청합니다. 여러 앱을 한꺼번에 업데이트해도 요청은 한 번입니다. 관리자 권한이 꼭 필요한 앱(SpaceUp · MemUp · QuickSup)은 어느 쪽이든 실행할 때 권한을 요청합니다."));
             var au = new TCheck("NowDock 을 켤 때 업데이트가 있는 앱을 자동으로 업데이트") { Checked = Kit.GetBool("apps.autoupdate", false) };
             au.CheckedChanged += (s, e) => Kit.Set("apps.autoupdate", au.Checked);
