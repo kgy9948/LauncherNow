@@ -1,5 +1,5 @@
 {
-  "version": 45,
+  "version": 46,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -50,6 +50,7 @@
       "id": "SNCNow",
       "name": "SyncPier",
       "repo": "kgy9948/SyncPier",
+      "linux": {"asset": "^SyncPier-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "syncpier", "cli": true},
       "color": "#1F5BD8",
       "group": "pc",
       "zone": "mix",
