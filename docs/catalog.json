@@ -1,5 +1,5 @@
 {
-  "version": 42,
+  "version": 43,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -328,7 +328,7 @@
       "was": [{"name": "PlayNowStream", "key": "PlayNowStream", "exe": "PlayNowStream.exe", "cli": "PlayNowStream"}]
     },
     {
-      "id": "MapNow", "name": "SwiftHaul", "repo": "kgy9948/SwiftHaul", "color": "#0A6FB8", "group": "pc",
+      "id": "MapNow", "name": "SwiftHaul", "repo": "kgy9948/SwiftHaul", "linux": {"asset": "^SwiftHaul-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "swifthaul", "cli": true}, "color": "#0A6FB8", "group": "pc",
       "desc": "탐색기보다 빠른 파일 복사 · 이동 — SSD · HDD 를 알아보고, 기다리지 않고, 검증 · 대기열 · 끌어서 놓기 대체 (CLI 지원)", "descEn": "File copy and move that beats Explorer: disk-aware, no waiting, with verification, a queue and optional drag-and-drop replacement (CLI)",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^SwiftHaul-[\\d.]+-Setup\\.exe$", "args": "/S" },
