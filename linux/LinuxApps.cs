@@ -52,15 +52,17 @@ namespace LauncherNow
         {
             var a = All.FirstOrDefault(x => x.Repo == repo); if (a == null) return null; if (Catalog.Manifest != null) return Catalog.RecentReleases(a).FirstOrDefault(r => r.Match(a.AssetPattern) != null);
             // 사이트의 목록을 못 받음: GitHub 에 최근 릴리스를 물어 같은 규칙으로 고름
-            try { return (MiniJson.Arr(MiniJson.Parse(await Updater.Http.GetStringAsync("https://api.github.com/repos/" + repo + "/releases?per_page=20").ConfigureAwait(false))) ?? new List<object>()).Where(o => !MiniJson.Bool(o, false, "draft") && (Edition.Prerelease || !MiniJson.Bool(o, false, "prerelease"))).Select(o => Catalog.ParseRelease(o, repo)).Where(r => r?.Match(a.AssetPattern) != null).OrderByDescending(r => r.Ver).FirstOrDefault(); }
-            catch (Exception ex) { Kit.Log("릴리스 목록 확인 실패 " + repo + ": " + Kit.Why(ex)); return null; }
+            try { return (MiniJson.Arr(MiniJson.Parse(await Updater.Within(Updater.Http.GetStringAsync("https://api.github.com/repos/" + repo + "/releases?per_page=20")).ConfigureAwait(false))) ?? new List<object>()).Where(o => !MiniJson.Bool(o, false, "draft") && (Edition.Prerelease || !MiniJson.Bool(o, false, "prerelease"))).Select(o => Catalog.ParseRelease(o, repo)).Where(r => r?.Match(a.AssetPattern) != null).OrderByDescending(r => r.Ver).FirstOrDefault() ?? new ReleaseInfo { Error = Catalog.NoRelease }; }
+            catch (Exception ex) { return new ReleaseInfo { Error = Kit.Why(ex) }; }   // 같은 것을 다시 묻느라 오래 기다리지 않게 여기서 끝
         }
         /// <summary>리눅스 파일이 베타에만 있고 베타를 받지 않는 중이면 그 베타. 아니면 null</summary>
         public static ReleaseInfo OnlyBeta(AppEntry a) => a.Released || a.Installed || Edition.Prerelease ? null : Catalog.Betas(a).FirstOrDefault(r => r.Match(a.AssetPattern) != null);
         public static void SetBeta(bool on) { Edition.Prerelease = on; Kit.Set(Edition.BetaKey, on); }
 
         /// <summary>인터넷 · GitHub 문제로 새 버전을 확인하지 못함 (릴리스가 없는 것과 다름)</summary>
-        public static bool NotChecked(AppEntry a) => a.Latest == null || a.Latest.Error != null && !a.Latest.Error.Contains("릴리스");
+        public static bool NotChecked(AppEntry a) => a.Latest == null || a.CheckError != null;
+        /// <summary>이 앱에서 고를 수 있는 버전 (리눅스 파일이 있는 것, 높은 것 먼저, 베타 포함). 다른 판은 Edition.Choices 로 다르게 물음</summary>
+        public static async System.Threading.Tasks.Task<List<ReleaseInfo>> ChoicesAsync(AppEntry a) => ((Edition.Choices == null ? null : await Edition.Choices(a).ConfigureAwait(false)) ?? Catalog.Known(a)).Where(r => r.Match(a.AssetPattern) != null).OrderByDescending(r => r.Ver).ThenBy(r => r.Pre).ToList();
 
         // ── 설치 기록 ──
         static string RecordPath(AppEntry a) => Path.Combine(DirOf(a), "app.json");
@@ -73,7 +75,7 @@ namespace LauncherNow
         static string Ask(AppEntry a, string file)
         {
             double st = Stamp(file); lock (Asked) if (Asked.TryGetValue(file, out var k) && k.stamp == st) return k.ver; string v = null;
-            if (Of(a).Cli) { var env = file.EndsWith(".AppImage") && !DesktopEntry.FuseOk ? new[] { "env", "APPIMAGE_EXTRACT_AND_RUN=1", file } : new[] { file }; if (Kit.Run(env[0], env.Skip(1).Concat(new[] { "version", "--json" }), out string o, 15000) == 0) try { v = MiniJson.Str(MiniJson.Parse(o.Substring(Math.Max(0, o.IndexOf('{')))), "version"); } catch (FormatException) { } }
+            if (Of(a).Cli) { var env = file.EndsWith(".AppImage") && !DesktopEntry.FuseOk ? new[] { "env", "APPIMAGE_EXTRACT_AND_RUN=1", file } : new[] { file }; if (Kit.Run(env[0], env.Skip(1).Concat(new[] { "version", "--json" }), out string o, 8000) == 0) try { v = MiniJson.Str(MiniJson.Parse(o.Substring(Math.Max(0, o.IndexOf('{')))), "version"); } catch (FormatException) { } }
             lock (Asked) Asked[file] = (st, v); return v;
         }
         public static void Fill(AppEntry a)
@@ -98,8 +100,8 @@ namespace LauncherNow
     public static partial class Catalog
     {
         /// <summary>베타까지 넣은 최근 릴리스 (높은 버전 먼저)</summary>
-        public static List<ReleaseInfo> Betas(AppEntry a) => Parsed(Manifest, a.Repo, true).OrderByDescending(r => r.Ver).ToList();
-        public static void RefreshInstalled() { foreach (var a in Apps) LinuxApps.Fill(a); }
+        public static List<ReleaseInfo> Betas(AppEntry a) => Known(a);
+        public static void RefreshInstalled() { foreach (var a in Apps) LinuxApps.Fill(a); Mark(); }
         /// <summary>앱 아이콘 PNG: 프로그램 안 → 받아 둔 것. 없으면 null (화면이 색 타일을 그림)</summary>
         public static byte[] IconPng(AppEntry a)
         {
@@ -112,6 +114,10 @@ namespace LauncherNow
     {
         /// <summary>다른 판이 앱을 더할 때 (목록을 읽을 때마다)</summary>
         public static Action<List<AppEntry>> More;
+        /// <summary>설치 파일을 다르게 받을 때, 진행률까지 (앱, 주소, 저장할 곳, 크기, 진행 0~1). false = 보통대로</summary>
+        public static Func<AppEntry, string, string, long, Action<double>, System.Threading.CancellationToken, System.Threading.Tasks.Task<bool>> Get;
+        /// <summary>앱에서 고를 수 있는 버전을 다르게 물을 때 (null 을 돌려주면 보통대로)</summary>
+        public static Func<AppEntry, System.Threading.Tasks.Task<List<ReleaseInfo>>> Choices;
         /// <summary>'베타 버전도 받기' 설정의 이름</summary>
         public static string BetaKey = "apps.beta";
         static partial void OnApps(List<AppEntry> list) { More?.Invoke(list); LinuxApps.Prepare(list); }

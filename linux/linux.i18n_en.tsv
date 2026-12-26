@@ -1,4 +1,4 @@
-# NowDock 리눅스 판에만 있는 말의 영어 (나머지는 ../src/i18n_en.tsv)
+# NowDock L에만 있는 말의 영어 (나머지는 ../src/i18n_en.tsv)
 Now 시리즈 앱을 설치 · 업데이트 · 실행하는 런처	Install, update and open the Now apps
 내 앱	My apps
 둘러보기	Browse
@@ -44,14 +44,10 @@ Android 앱	Android apps
 앱 둘러보기	Browse apps
 앱 찾기	Find an app
 찾는 앱이 없습니다.	No app matches.
-리눅스 앱에는 없습니다. 다른 기기용 앱 {0}개가 'Windows 앱' · 'Android 앱'에 있습니다.	Not among the Linux apps. {0} matching apps for other devices are under 'Windows apps' and 'Android apps'.
 앱 목록을 새로 받는 중입니다.	Refreshing the app list.
 인터넷에 연결되면 설치할 수 있습니다.	Connect to the internet to install apps.
 더 설치할 수 있는 앱이 {0}개 있습니다. 내 계정에만 설치하므로 암호를 묻지 않습니다.	Apps you can still install: {0}. They go into your account only, so no password is needed.
 설치할 수 있는 앱을 모두 설치했습니다.	You have installed every available app.
-리눅스 판이 없는 앱입니다. Windows PC 의 NowDock 으로 설치하세요.	These apps have no Linux version. Install them with NowDock on a Windows PC.
-폰과 태블릿용 앱입니다. Android 의 NowDock 으로 설치하세요.	Apps for phones and tablets. Install them with NowDock on Android.
-세계 파일입니다. 웹사이트의 안내대로 내 마인크래프트에 넣으세요.	World files. Follow the website to add them to your Minecraft.
 아직 기록이 없습니다. 앱을 설치하면 여기에 남습니다.	No history yet. Installs will show up here.
 이 런처로 한 설치 · 업데이트 · 제거 {0}건, 최근 것부터.	{0} installs, updates and removals by this launcher, newest first.
 시간	Time
@@ -163,3 +159,42 @@ beta on 또는 beta off	Use beta on or beta off
 앱의 베타 버전도 받기	Include app betas
 먼저 써 보는 판이라 멈추거나 설정이 바뀔 수 있습니다. 끄면 다음 정식 버전부터 받습니다.	Early versions: they may crash or change settings. When off, you get the next stable version.
 베타 버전만 있는 앱도 보기	Also show apps that only have a beta
+설치된 {0} 은(는) v{1} 입니다. 지금 켠 v{2} 로 바꿀까요?	The installed {0} is v{1}. Replace it with this v{2}?
+바꾸고 다시 켜기	Replace and restart
+그대로	Keep it
+버전 골라 설치…	Install a chosen version…
+앱 {0}개의 새 버전을 확인하지 못했습니다. 잠시 뒤 새로 고쳐 보세요.	Couldn't check {0} app(s) for new versions. Refresh in a moment.
+지금 설치할 수 있는 리눅스 앱이 없습니다. 나오면 여기에 보입니다.	There are no Linux apps to install yet. They will appear here.
+리눅스판이 있는 앱에는 없습니다. 아래를 켜면 다른 기기용 앱에서도 찾습니다.	No match among the Linux apps. Turn on the switch below to search the apps for other devices too.
+리눅스판이 있는 앱에는 없습니다.	No match among the Linux apps.
+아직 리눅스판이 없는 앱도 보기 ({0}개)	Also show apps without a Linux version ({0})
+아직 리눅스판 없음	No Linux version yet
+이 컴퓨터에서 지우기	Remove from this computer
+설치한 앱은 그대로 둡니다. 앱을 지우려면 '내 앱'에서 먼저 제거하세요.	Installed apps stay. To remove them, use 'My apps' first.
+{0} 지우기…	Remove {0}…
+{0}개는 끝났고, 아래 앱은 하지 못했습니다.	{0} finished; these apps failed:
+버전 고르기	Choose a version
+버전 목록을 받는 중…	Getting the list of versions…
+설치할 수 있는 버전이 없습니다.	There is no version to install.
+{0} 의 어느 버전을 설치할까요? (지금 v{1})	Which version of {0} should be installed? (now v{1})
+지금 버전	current
+{0} 을(를) v{1} 로 되돌릴까요?	Go back to v{1} of {0}?
+옛 버전은 새 버전이 만든 설정을 읽지 못할 수 있습니다.	An older version may not be able to read settings made by the newer one.
+되돌리기	Go back
+버전 바꾸기	Change version
+{0} v{1} 을(를) 설치했습니다.	Installed {0} v{1}.
+받은 파일은 직접 지우세요: {0}	Delete the downloaded file yourself: {0}
+versions <앱>	versions <app>
+고를 수 있는 버전 (베타 포함)	Versions you can choose (including betas)
+switch <앱> <버전>	switch <app> <version>
+그 버전으로 설치 · 바꾸기	Install or switch to that version
+notes <앱>	notes <app>
+달라진 점	What's new
+이 런처로 한 설치 · 업데이트 · 제거	Installs, updates and removals by this launcher
+런처 자신을 지우기 (설치한 앱은 그대로, --data: 설정 · 기록까지)	Remove the launcher itself (installed apps stay, --data: also settings and logs)
+앱 이름과 버전을 주세요.	Give an app name and a version.
+날짜	Date
+{0} 에 v{1} 이(가) 없습니다.	{0} has no v{1}.
+변경 내역이 없습니다.	There are no release notes.
+새 버전을 확인하지 못했습니다	Couldn't check for new versions
+취소했습니다	Cancelled

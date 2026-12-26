@@ -31,7 +31,7 @@ nowdock import apps.json     # 새 PC 에서 한 번에 설치
 nowdock labs revert          # 실험 기능 모두 끄고 바꾼 시스템 값 되돌리기
 ```
 
-## 리눅스
+## 리눅스 — NowDock L
 AppImage · deb · rpm · pacman · tar.gz (x64 · arm64). 리눅스 앱이 있는 Now 앱을 관리자 암호 없이 설치 · 업데이트 · 실행합니다 → [linux/README.md](linux/README.md)
 
 ## 앱 성격
@@ -51,7 +51,7 @@ AppImage · deb · rpm · pacman · tar.gz (x64 · arm64). 리눅스 앱이 있�
 ## English
 NowDock installs, updates, reinstalls and removes Now series apps from their GitHub releases, asks for admin rights only once per batch, wires up apps that work together, and has a CLI (list, install, update --all, uninstall). Windows 10/11, ~0.4 MB, no runtime to install.
 
-**Linux**: AppImage, deb, rpm, pacman and tar.gz for x64 and arm64. Installs, updates and opens the Now apps that have a Linux version, without root ([linux/README.md](linux/README.md)).
+**Linux (NowDock L)**: AppImage, deb, rpm, pacman and tar.gz for x64 and arm64. Installs, updates and opens the Now apps that have a Linux version, without root ([linux/README.md](linux/README.md)).
 
 Themes: Auto, Simple light/dark, Light Plus / Dark Plus with palettes you can make and share, and Claude Edition light/dark with its own layout.
 

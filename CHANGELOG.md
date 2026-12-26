@@ -1,5 +1,19 @@
 # LauncherNow 변경 내역
 
+## NowDock L 1.11.1 (리눅스 첫 시험판 · first Linux test version)
+- **리눅스용 NowDock 이 나왔습니다.** 리눅스판이 있는 Now 앱을 관리자 암호 없이 내 계정에 설치 · 업데이트 · 제거합니다. AppImage · deb · rpm · pacman · tar.gz, x64 와 arm64
+- 버전 골라 설치 · 되돌리기, 베타, 변경 내역, 기록, 앱 목록 내보내기 · 가져오기(Windows 의 NowDock 과 같은 파일), 터미널 명령 `nowdock`
+- 받은 파일은 크기와 SHA-256 을 확인하고, 업데이트 도중에 꺼져도 온전한 한 판이 남습니다
+- 아직 리눅스판이 없는 앱은 '둘러보기' 맨 아래에서 켤 때만 보입니다
+- 여러 배포판에서 화면 없이 시험했고 실제 노트북에서의 확인은 이제부터입니다. 이상한 점은 설정의 '버그 리포트'로 알려 주세요
+
+---
+- **NowDock for Linux.** Installs, updates and removes the Now apps that have a Linux version, in your own account and without a password. AppImage, deb, rpm, pacman and tar.gz for x64 and arm64
+- Choose or go back to a version, betas, release notes, history, app list export and import (same file as NowDock for Windows), and the `nowdock` command
+- Downloads are checked by size and SHA-256, and an interrupted update leaves one complete version
+- Apps without a Linux version show up only when you turn that on at the bottom of Browse
+- Tested on several distributions without a real screen; tests on real laptops start now. Use 'Bug report' in Settings if something is off
+
 ## Android 1.8.2 (2026-12-26) — Android 개발자 확인 안내 · Android developer verification notice
 - 앱을 켜면 Google 의 'Android 개발자 확인' 제도를 알려 주는 안내가 나옵니다. 이번만 닫기 · 다음 업데이트까지 닫기 · 평생 보지 않기 중에서 고르고, 설정에서 다시 볼 수 있습니다
 
