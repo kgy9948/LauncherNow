@@ -1,5 +1,5 @@
 {
-  "version": 44,
+  "version": 45,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -365,7 +365,7 @@
       "was": [{"name": "StackNow", "key": "StackNow", "exe": "StackNow.exe"}]
     },
     {
-      "id": "DNCNow", "name": "DropIn", "repo": "kgy9948/DropIn", "color": "#D1364A", "group": "pc", "zone": "rec",
+      "id": "DNCNow", "name": "DropIn", "repo": "kgy9948/DropIn", "linux": {"asset": "^DropIn-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "dropin", "cli": true}, "color": "#D1364A", "group": "pc", "zone": "rec",
       "desc": "링크로 영상 · 음원을 받고, 가진 파일은 MP3 · MP4 · WAV · OGG 등으로 변환", "descEn": "Get video and audio from links, and convert files to MP3, MP4, WAV, OGG and more",
       "flags": ["X", "X", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^DropIn-[\\d.]+-Setup\\.exe$", "args": "/S" },
