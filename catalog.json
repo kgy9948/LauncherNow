@@ -1,5 +1,5 @@
 {
-  "version": 41,
+  "version": 42,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -33,7 +33,7 @@
       "was": [{"name": "QSetNow", "key": "QSetNow", "exe": "QSetNow.exe", "cli": "QSetNow"}]
     },
     {
-      "id": "ZipNow", "name": "PackRat", "repo": "kgy9948/PackRat", "color": "#1F5BD8", "group": "pc",
+      "id": "ZipNow", "name": "PackRat", "repo": "kgy9948/PackRat", "linux": {"asset": "^PackRat-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "packrat", "cli": true}, "color": "#1F5BD8", "group": "pc",
       "desc": "가볍고 빠른 압축 · 압축 풀기 · ZIP 고치기 (모든 코어 사용, CLI 지원)", "descEn": "Light, fast archiver using every core: edit ZIPs in place, with a CLI",
       "flags": ["O:선택적", "X", "O", "O", "O", "O", "O", "O", "O"],
       "install": { "type": "setup", "asset": "^PackRat-[\\d.]+-Setup\\.exe$", "args": "/S" },
