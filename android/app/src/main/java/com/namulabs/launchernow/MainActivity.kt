@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.ui.text.font.FontFamily
@@ -67,7 +68,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         Variant.cur.boot(this, savedInstanceState, when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(this) })
+        FreeDroidWarn.korean = { t("한", "en") == "한" }
+        FreeDroidWarn.attach(this, savedInstanceState, { warnLook(this) }, ready = { Variant.cur.active && !Store.wizard && !NowBoot.showing })
     }
+    override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); FreeDroidWarn.newIntent(this, intent) }
 
     override fun onResume() {
         super.onResume()
@@ -82,6 +86,13 @@ class MainActivity : ComponentActivity() {
             if (Store.updateQueue.isNotEmpty()) Store.continueUpdateAll(this@MainActivity)
         }
     }
+}
+
+/** 켤 때 나오는 'Android 개발자 확인' 안내의 색 (설정 '안내 다시 보기'도 같이 씀) */
+private fun warnLook(c: android.content.Context): FreeDroidWarn.Look {
+    val dark = when (Store.theme) { "dark" -> true; "light" -> false; else -> NowBoot.systemDark(c) }
+    val p = if (dark) Variant.cur.dark else Variant.cur.light
+    return FreeDroidWarn.Look(p.surface.toArgb(), p.text.toArgb(), p.sub.toArgb(), p.border.toArgb(), p.accent.toArgb(), 16f)
 }
 
 @Composable
@@ -355,6 +366,9 @@ private fun Settings() {
             OutlinedButton(onClick = { Store.openUrl(ctx, "https://x.com/daenamu_Labs") }, shape = Btn) { Text("X") }
             OutlinedButton(onClick = { Store.openUrl(ctx, "https://kgy9948.github.io/#support") }, shape = Btn) { Text(t("후원", "Support")) }
         }
+        Text(t("Android 개발자 확인 안내", "Android developer verification notice"), fontWeight = FontWeight.Bold, color = p.text)
+        OutlinedButton(onClick = { FreeDroidWarn.again(ctx) { warnLook(ctx) } }, shape = Btn) { Text(t("안내 다시 보기", "Show the notice again")) }
+        Text(t("이 안내의 문장과 링크: ", "Text and links of this notice: ") + "FreeDroidWarn, woheller69, Apache License 2.0", fontSize = 12.sp, color = p.sub)
         Text("NAMU.LABS · MIT · " + t("버전 ", "version ") + (Store.installed[ctx.packageName] ?: ""), fontSize = 12.sp, color = p.sub)
     }
 }

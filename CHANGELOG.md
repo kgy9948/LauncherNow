@@ -1,5 +1,11 @@
 # LauncherNow 변경 내역
 
+## Android 1.8.2 (2026-12-26) — Android 개발자 확인 안내 · Android developer verification notice
+- 앱을 켜면 Google 의 'Android 개발자 확인' 제도를 알려 주는 안내가 나옵니다. 이번만 닫기 · 다음 업데이트까지 닫기 · 평생 보지 않기 중에서 고르고, 설정에서 다시 볼 수 있습니다
+
+---
+- A notice about Google's Android developer verification appears when the app opens. Close it once, until the next update or for good; Settings can bring it back
+
 ## 1.11.1 · Android 1.8.1 (2026-12-25) — 업데이트를 더 믿을 수 있게 · Updates you can rely on
 - 고침: **폴더를 직접 고른 모든 사용자용 설치에서 앱 안의 업데이트를 누르면 사용자 폴더에 하나 더 깔리고, 쓰던 것은 옛 버전으로 남던 문제.** 이제 지금 있는 폴더의 것을 업데이트합니다
 - 고침: **받은 설치 파일을 릴리스의 확인 값(SHA-256)과 견줍니다.** 다르면 설치하지 않고 지웁니다. Android 도 같습니다
