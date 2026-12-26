@@ -1,5 +1,5 @@
 {
-  "version": 43,
+  "version": 44,
   "flagNames": ["관리자 권한", "자동 실행", "런처에서 실행", "런처에서 관리", "런처에서 업데이트", "자체 자동 업데이트", "추가 테마", "클로드 에디션 테마", "CLI"],
   "apps": [
     {
@@ -279,7 +279,7 @@
       "site": "https://kgy9948.github.io/TapCare/"
     },
     {
-      "id": "ShareNow", "name": "PassOver", "repo": "kgy9948/PassOver", "color": "#3647C9", "group": "pc",
+      "id": "ShareNow", "name": "PassOver", "repo": "kgy9948/PassOver", "linux": {"asset": "^PassOver-[\\d.]+-linux-{arch}\\.AppImage$", "cmd": "passover", "cli": true}, "color": "#3647C9", "group": "pc",
       "desc": "어떤 기기든 주고받기 — 파일 · 글 · 클립보드를 QR · 링크 · 웹 · Wi-Fi · 블루투스로, 받는 쪽은 앱이 없어도", "descEn": "Send files, text and your clipboard to any device by QR, link, web, Wi-Fi or Bluetooth; no app needed on the other side",
       "flags": ["X", "O:선택", "O", "O", "O", "O", "X", "X", "O"],
       "install": { "type": "setup", "asset": "^PassOver-[\\d.]+-Setup\\.exe$", "args": "/S" },
